@@ -1,0 +1,74 @@
+/* Peças comuns das páginas que usam Shell (guias, 404, retorno). Cores e fontes vêm de precos.css (.hp). */
+.hp .skip { position: absolute; left: 16px; top: -80px; z-index: 100; background: var(--ivory); color: var(--bg); padding: 12px 18px; font-weight: 600; transition: top 0.2s; }
+.hp .skip:focus { top: 16px; }
+.hp main:focus { outline: none; }
+
+/* ---------- Página simples (404, retorno) ---------- */
+.hp .plain { position: relative; overflow: hidden; padding: 120px 0 140px; }
+.hp .plain::before { content: ""; position: absolute; right: -10%; top: -20%; width: 70%; height: 90%; pointer-events: none; background: radial-gradient(closest-side, rgba(var(--brass-rgb), 0.09), transparent); }
+.hp .plain .wrap { position: relative; max-width: 760px; }
+.hp .plain h1 { margin-top: 22px; font: 300 clamp(40px, 5vw, 64px)/1.06 var(--display); letter-spacing: -0.02em; }
+.hp .plain h1 em, .hp .g-head h1 em { font-style: italic; color: var(--brass); }
+.hp .plain p.lead-p { margin-top: 22px; max-width: 34em; font-size: 17px; color: var(--stone); }
+.hp .plain .actions { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 40px; }
+.hp .plain .actions .btn, .hp .g-cta .btn { width: auto; padding: 0 30px; }
+.hp .plain .links { display: grid; gap: 4px; margin-top: 56px; padding-top: 28px; border-top: 1px solid var(--hair); list-style: none; }
+.hp .plain .links a { display: inline-flex; min-height: 44px; align-items: center; color: var(--text-2); border-bottom: 1px solid transparent; transition: color 0.35s ease; }
+.hp .plain .links a:hover { color: var(--ivory); }
+
+/* ---------- Guias ---------- */
+.hp .g-main { padding: 88px 0 120px; }
+.hp .g-main .wrap { max-width: 800px; }
+.hp .crumbs { display: flex; flex-wrap: wrap; gap: 8px; font-size: 13.5px; color: var(--stone); }
+.hp .crumbs a { transition: color 0.35s ease; }
+.hp .crumbs a:hover { color: var(--ivory); }
+.hp .g-head h1 { margin-top: 22px; font: 300 clamp(36px, 4.6vw, 58px)/1.08 var(--display); letter-spacing: -0.02em; }
+.hp .g-head .g-lead { margin-top: 20px; font-size: 18px; color: var(--stone); max-width: 36em; }
+.hp .g-date { margin-top: 18px; font-size: 13.5px; color: var(--stone); }
+
+.hp .g-list { display: grid; gap: 16px; margin-top: 56px; list-style: none; }
+.hp .g-card { position: relative; display: block; padding: 30px 32px 34px; background: var(--hair-2); --cut: polygon(0 0, 100% 0, 100% calc(100% - 30px), calc(100% - 15px) 100%, 0 100%); clip-path: var(--cut); transition: background-color 0.45s ease; }
+.hp .g-card::before { content: ""; position: absolute; inset: 1px; clip-path: var(--cut); background: var(--bg); transition: background-color 0.45s ease; }
+.hp .g-card > * { position: relative; }
+.hp .g-card:hover { background: rgba(var(--brass-rgb), 0.6); }
+.hp .g-card:hover::before { background: var(--surface); }
+.hp .g-card h2 { font: 400 clamp(22px, 2.2vw, 28px)/1.2 var(--display); }
+.hp .g-card p { margin-top: 10px; color: var(--stone); }
+
+.hp .prose { margin-top: 48px; font-size: 18px; line-height: 1.75; color: var(--text-2); }
+.hp .prose > * + * { margin-top: 1.1em; }
+.hp .prose h2 { margin-top: 2.2em; font: 400 clamp(26px, 2.6vw, 32px)/1.2 var(--display); color: var(--ivory); }
+.hp .prose ul, .hp .prose ol { padding-left: 1.3em; }
+.hp .prose li + li { margin-top: 0.5em; }
+.hp .prose li::marker { color: var(--brass); }
+.hp .prose strong { font-weight: 600; color: var(--ivory); }
+.hp .prose a, .hp .faq a { color: var(--ivory); text-decoration: underline; text-decoration-color: rgba(var(--brass-rgb), 0.7); text-underline-offset: 3px; transition: text-decoration-color 0.35s ease; }
+.hp .prose a:hover { text-decoration-color: var(--ivory); }
+
+.hp .faq { margin-top: 72px; padding-top: 40px; border-top: 1px solid var(--hair); }
+.hp .faq h2, .hp .more h2 { font: 400 clamp(26px, 2.6vw, 32px)/1.2 var(--display); }
+.hp .faq dl { display: grid; gap: 28px; margin-top: 28px; }
+.hp .faq dt { font-weight: 600; font-size: 17px; }
+.hp .faq dd { margin-top: 8px; color: var(--stone); }
+
+.hp .g-cta { position: relative; margin-top: 72px; padding: 40px 40px 44px; background: rgba(var(--brass-rgb), 0.55); --cut: polygon(0 0, 100% 0, 100% calc(100% - 40px), calc(100% - 20px) 100%, 0 100%); clip-path: var(--cut); }
+.hp .g-cta::before { content: ""; position: absolute; inset: 1px; clip-path: var(--cut); background: linear-gradient(170deg, var(--raise), var(--surface)); }
+.hp .g-cta > * { position: relative; }
+.hp .g-cta p.t { font: 300 clamp(26px, 2.8vw, 34px)/1.15 var(--display); }
+.hp .g-cta p.t em { font-style: italic; color: var(--brass); }
+.hp .g-cta p.d { margin-top: 12px; color: var(--stone); max-width: 34em; }
+.hp .g-cta .btn { margin-top: 28px; }
+
+.hp .more { margin-top: 72px; }
+.hp .more ul { display: grid; margin-top: 18px; list-style: none; border-top: 1px solid var(--hair); }
+.hp .more a { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 56px; border-bottom: 1px solid var(--hair); color: var(--text-2); transition: color 0.35s ease; }
+.hp .more a:hover { color: var(--ivory); }
+.hp .more svg { width: 16px; height: 16px; flex: none; fill: none; stroke: var(--brass); stroke-width: 1.8; }
+
+@media (max-width: 760px) {
+  .hp .plain { padding: 72px 0 96px; }
+  .hp .g-main { padding: 56px 0 88px; }
+  .hp .prose { font-size: 17px; }
+  .hp .g-card { padding: 24px 22px 30px; }
+  .hp .g-cta { padding: 30px 24px 36px; }
+}

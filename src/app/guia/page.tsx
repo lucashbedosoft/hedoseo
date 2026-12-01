@@ -1,39 +1,80 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Shell } from "@/components/site/Shell";
 import { GUIAS } from "@/content/guias";
-import { AuditCta, SiteHeader } from "./SiteHeader";
+import { languageAlternates } from "@/lib/i18n";
+import { SITE_NAME, SITE_URL } from "@/lib/site";
+import { AuditCta } from "./AuditCta";
 
 export const metadata: Metadata = {
   title: "Guias de SEO em português",
   description:
     "Guias práticos de SEO: como fazer auditoria de SEO, analisar o SEO de um site, checklist de SEO técnico e as melhores ferramentas de SEO.",
-  alternates: { canonical: "/guia" },
+  alternates: { canonical: "/guia", languages: languageAlternates("/guia") },
+  openGraph: { url: "/guia", title: "Guias de SEO em português | Hedoseo" },
 };
 
 export default function GuiasIndex() {
+  const url = `${SITE_URL}/guia`;
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "CollectionPage",
+        "@id": `${url}#page`,
+        name: "Guias de SEO em português",
+        url,
+        inLanguage: "pt-BR",
+        isPartOf: { "@id": `${SITE_URL}/#site` },
+        publisher: { "@type": "Organization", name: SITE_NAME, url: SITE_URL },
+        mainEntity: {
+          "@type": "ItemList",
+          itemListElement: GUIAS.map((g, i) => ({
+            "@type": "ListItem",
+            position: i + 1,
+            url: `${SITE_URL}/guia/${g.slug}`,
+            name: g.title,
+          })),
+        },
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Início", item: `${SITE_URL}/` },
+          { "@type": "ListItem", position: 2, name: "Guias", item: url },
+        ],
+      },
+    ],
+  };
+
   return (
-    <div className="min-h-screen bg-neutral-950 text-neutral-100">
-      <SiteHeader />
-      <main className="mx-auto max-w-3xl px-4 py-14">
-        <h1 className="text-4xl font-semibold">Guias de SEO</h1>
-        <p className="mt-3 text-lg text-neutral-400">
-          Tudo o que você precisa para o seu site aparecer no Google e no Bing, explicado sem enrolação.
-        </p>
-        <ul className="mt-10 space-y-4">
-          {GUIAS.map((g) => (
-            <li key={g.slug}>
-              <Link
-                href={`/guia/${g.slug}`}
-                className="block rounded-xl border border-neutral-800 p-6 transition hover:border-neutral-600"
-              >
-                <h2 className="text-xl font-semibold">{g.title}</h2>
-                <p className="mt-2 text-neutral-400">{g.description}</p>
-              </Link>
-            </li>
-          ))}
-        </ul>
-        <AuditCta />
+    <Shell current="guia">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      <main id="conteudo" tabIndex={-1} className="g-main">
+        <div className="wrap">
+          <header className="g-head">
+            <p className="eyebrow">Guias</p>
+            <h1>
+              SEO explicado <em>sem enrolação.</em>
+            </h1>
+            <p className="g-lead">
+              O que fazer para o seu site aparecer no Google e no Bing: como achar os erros, em que ordem corrigir e que
+              ferramentas usar. Cada guia termina com perguntas frequentes.
+            </p>
+          </header>
+          <ul className="g-list">
+            {GUIAS.map((g) => (
+              <li key={g.slug}>
+                <Link className="g-card" href={`/guia/${g.slug}`}>
+                  <h2>{g.title}</h2>
+                  <p>{g.description}</p>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <AuditCta />
+        </div>
       </main>
-    </div>
+    </Shell>
   );
 }

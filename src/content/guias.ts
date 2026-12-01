@@ -5,8 +5,10 @@
 
 export interface Guia {
   slug: string;
-  /** <title> e H1 */
+  /** H1 da página */
   title: string;
+  /** <title> quando o H1 passa de ~50 caracteres (o site soma " | Hedoseo" e o Google corta perto de 60) */
+  seoTitle?: string;
   /** meta description (até ~155 caracteres) */
   description: string;
   /** busca principal que o guia mira */
@@ -21,6 +23,7 @@ export const GUIAS: Guia[] = [
   {
     slug: "auditoria-de-seo",
     title: "Auditoria de SEO: o que é e como fazer passo a passo",
+    seoTitle: "Auditoria de SEO: o que é e como fazer",
     description:
       "Aprenda a fazer uma auditoria de SEO completa: indexação, títulos, links, velocidade e dados estruturados. Com checklist e ferramenta grátis.",
     keyword: "auditoria de seo",
@@ -148,6 +151,7 @@ Anote os problemas, corrija primeiro o que impede a indexação e depois o que a
   {
     slug: "ferramentas-de-seo",
     title: "Ferramentas de SEO: as melhores grátis e pagas em 2026",
+    seoTitle: "Ferramentas de SEO grátis e pagas em 2026",
     description:
       "Conheça as ferramentas de SEO que valem a pena: Search Console, Bing Webmaster, PageSpeed, auditoria técnica, pesquisa de palavras-chave e backlinks.",
     keyword: "ferramenta de seo",
@@ -196,6 +200,7 @@ Se você quer uma ferramenta de SEO em português, com preço em reais e pagamen
   {
     slug: "checklist-seo-tecnico",
     title: "Checklist de SEO técnico: 25 itens para revisar no seu site",
+    seoTitle: "Checklist de SEO técnico: 25 itens",
     description:
       "Checklist completo de SEO técnico para 2026: robots.txt, sitemap, canonical, títulos, links, redirecionamentos, HTTPS, celular e velocidade.",
     keyword: "checklist seo técnico",
