@@ -197,3 +197,15 @@ describe("PageSpeed Insights", () => {
     expect(r.issues.find((i) => i.id === "lh-unused-javascript")!.fix!.items[0].code).toContain("app.js");
   });
 });
+
+describe("PageSpeed sem chave", () => {
+  it("não chama o Google e devolve null (checks de velocidade real ficam de fora)", async () => {
+    const { fetchPageSpeed } = await import("@/lib/crawler/pagespeed");
+    const old = process.env.PAGESPEED_API_KEY;
+    delete process.env.PAGESPEED_API_KEY;
+    const t = Date.now();
+    expect(await fetchPageSpeed("https://exemplo.com.br/", { timeoutMs: 5000 })).toBeNull();
+    expect(Date.now() - t).toBeLessThan(50);
+    if (old !== undefined) process.env.PAGESPEED_API_KEY = old;
+  });
+});

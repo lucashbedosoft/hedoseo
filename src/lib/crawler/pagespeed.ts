@@ -18,13 +18,16 @@ export async function fetchPageSpeed(
   const q = new URLSearchParams({ url, strategy, locale: "pt_BR" });
   for (const c of ["performance", "accessibility", "best-practices", "seo"]) q.append("category", c);
   const key = opts.apiKey ?? process.env.PAGESPEED_API_KEY;
-  if (key) q.set("key", key);
+  // Sem chave o Google quase sempre responde 429: nem tenta. Os checks de velocidade real
+  // ficam de fora (não contam em checksRun) e ligam sozinhos quando a chave for configurada.
+  if (!key) return null;
+  q.set("key", key);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), opts.timeoutMs);
   try {
     const res = await fetch(`${ENDPOINT}?${q}`, { signal: controller.signal });
     if (!res.ok) {
-      console.warn(`[pagespeed] ${res.status} para ${url}${key ? "" : " (sem PAGESPEED_API_KEY)"}`);
+      console.warn(`[pagespeed] ${res.status} para ${url}`);
       return null;
     }
     return parsePageSpeed(await res.json(), url, strategy);
