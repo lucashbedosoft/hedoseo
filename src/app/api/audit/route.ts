@@ -7,8 +7,11 @@ import { normalizeInputUrl } from "@/lib/crawler/url";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-/** Vercel: o crawl tem orçamento de 45s; damos folga para os checks. */
-export const maxDuration = 60;
+/**
+ * Vercel: o orçamento do crawl depende do plano (45 s no Grátis, até 270 s no Agência);
+ * damos folga para os checks. 300 s exige Fluid Compute (padrão em projetos novos).
+ */
+export const maxDuration = 300;
 
 const Body = z.object({ url: z.string().min(1).max(2048) });
 
@@ -53,7 +56,7 @@ export async function POST(req: Request) {
   }
 
   try {
-    const report = await runAudit(parsed.data.url, { maxPages: plan.limits.maxPagesPerAudit });
+    const report = await runAudit(parsed.data.url, { maxPages: plan.limits.maxPagesPerAudit, ...plan.limits.crawl });
     return NextResponse.json(report, {
       headers: {
         "x-plan": plan.id,

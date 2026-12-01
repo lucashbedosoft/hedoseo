@@ -15,6 +15,8 @@ export interface PlanLimits {
   maxSitesPerMonth: number;
   /** relatórios sem a marca Hedoseo (a geração do relatório ainda não existe) */
   whiteLabel: boolean;
+  /** profundidade do crawl: quanto tempo e quantas requisições simultâneas o plano ganha */
+  crawl: { budgetMs: number; concurrency: number; maxDepth: number; maxLinkChecks: number };
 }
 
 export interface Plan {
@@ -30,19 +32,37 @@ export const PLANS: Record<PlanId, Plan> = {
     id: "free",
     name: "Grátis",
     priceBRL: 0,
-    limits: { auditsPerMonth: 3, maxPagesPerAudit: 10, maxSitesPerMonth: 1, whiteLabel: false },
+    limits: {
+      auditsPerMonth: 5,
+      maxPagesPerAudit: 25,
+      maxSitesPerMonth: 1,
+      whiteLabel: false,
+      crawl: { budgetMs: 45_000, concurrency: 4, maxDepth: 4, maxLinkChecks: 60 },
+    },
   },
   pro: {
     id: "pro",
     name: "Pro",
-    priceBRL: 79,
-    limits: { auditsPerMonth: 100, maxPagesPerAudit: 50, maxSitesPerMonth: 5, whiteLabel: false },
+    priceBRL: 147,
+    limits: {
+      auditsPerMonth: 200,
+      maxPagesPerAudit: 1_000,
+      maxSitesPerMonth: 10,
+      whiteLabel: false,
+      crawl: { budgetMs: 240_000, concurrency: 8, maxDepth: 8, maxLinkChecks: 500 },
+    },
   },
   agency: {
     id: "agency",
     name: "Agência",
-    priceBRL: 249,
-    limits: { auditsPerMonth: 500, maxPagesPerAudit: 100, maxSitesPerMonth: 50, whiteLabel: true },
+    priceBRL: 397,
+    limits: {
+      auditsPerMonth: 1_000,
+      maxPagesPerAudit: 2_500,
+      maxSitesPerMonth: 50,
+      whiteLabel: true,
+      crawl: { budgetMs: 270_000, concurrency: 12, maxDepth: 12, maxLinkChecks: 1_500 },
+    },
   },
 };
 

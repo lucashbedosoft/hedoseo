@@ -101,7 +101,7 @@ describe("cobrança", () => {
 
   it("cota zera no mês seguinte", async () => {
     const { subject } = await newAccount();
-    for (let i = 0; i < 3; i++) await billing.reserveAudit(subject, new URL("https://a.com"));
+    for (let i = 0; i < PLANS.free.limits.auditsPerMonth; i++) await billing.reserveAudit(subject, new URL("https://a.com"));
     expect((await billing.reserveAudit(subject, new URL("https://a.com"))).result.ok).toBe(false);
     clock = new Date("2027-01-05T15:00:00Z");
     expect((await billing.reserveAudit(subject, new URL("https://a.com"))).result.ok).toBe(true);

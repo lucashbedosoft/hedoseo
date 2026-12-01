@@ -54,14 +54,21 @@ sem confirmação e merecem revisão.
 ### Planos **[SUPOSIÇÃO]** (preços e limites em `src/lib/billing/plans.ts`)
 | | Grátis | Pro | Agência |
 |---|---|---|---|
-| Preço | R$ 0 | R$ 79/mês | R$ 249/mês |
-| Auditorias por mês | 3 | 100 | 500 |
-| Páginas por auditoria | 10 | 50 | 100 |
-| Sites diferentes por mês | 1 | 5 | 50 |
+| Preço | R$ 0 | R$ 147/mês | R$ 397/mês |
+| Auditorias por mês | 5 | 200 | 1.000 |
+| Páginas por auditoria (teto) | 25 | 1.000 | 2.500 |
+| Sites diferentes por mês | 1 | 10 | 50 |
+| Tempo de crawl / requisições simultâneas | 45 s / 4 | 240 s / 8 | 270 s / 12 |
+| Profundidade de links / links verificados | 4 / 60 | 8 / 500 | 12 / 1.500 |
 | Relatório com a marca do cliente | não | não | sim (a flag existe; o relatório ainda não) |
 
+- O Bedo pediu (01/12) preços mais altos com benefícios à altura; os números acima são a
+  proposta, ainda a confirmar. Os planos pagos ganham auditoria mais profunda, não só mais cota.
+- O teto de páginas é atingido só se couber no tempo de crawl do plano: num site lento o
+  crawl para antes. Sites acima de ~2.000 páginas vão precisar da fila de jobs.
+- `/api/audit` usa `maxDuration = 300` (precisa de Fluid Compute na Vercel, padrão em
+  projetos novos).
 - Cota zera na virada do mês-calendário de São Paulo. "Site" = host sem `www.`.
-- Páginas por auditoria acima de ~100 não cabem nos 60 s da Vercel; aumentar exige a fila de jobs.
 - Visitante sem conta usa o plano Grátis contado por IP (guardamos só um hash do IP com sal).
 - Auditoria que falha (site fora do ar, URL errada) devolve a cota e o "site".
 - Acima da cota, `/api/audit` responde **402** com `code: quota_audits | quota_sites`.
