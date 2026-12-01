@@ -66,6 +66,8 @@ export function Shell({
             <Link href="/auditoria">Auditoria de SEO grátis</Link>
             <Link href="/precos">Planos</Link>
             <Link href="/guia">Guias de SEO</Link>
+            <Link href="/termos">Termos</Link>
+            <Link href="/privacidade">Privacidade</Link>
             <a href="/">Início</a>
           </nav>
         </div>
