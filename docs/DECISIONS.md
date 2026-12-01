@@ -59,3 +59,21 @@ sem confirmação e merecem revisão.
 5. Checks extras: hreflang, Open Graph, páginas órfãs, conteúdo duplicado, tamanho de imagens,
    redirect http→https, Search Console.
 6. Rate limit e cache por domínio.
+
+## "Conserta pra mim" e perda em R$
+- **Cada problema traz `fix`** (`src/lib/fixes/`): passo a passo simples, trechos prontos para
+  colar montados com os dados reais do site (título, subtítulos, imagens, links, redirects) e
+  **prompts para IA** com a URL, o código que existe hoje e o que deve ficar. Há um prompt por
+  destino: editor de código com IA, ChatGPT/painel (WordPress, Shopify...), servidor/hospedagem e
+  textos. A plataforma do site (WordPress, Shopify, Wix, Next.js...) é detectada pelo HTML da home.
+- Checks sem gerador saem sem `fix`; a `recommendation` continua valendo. Para adicionar, registre
+  um gerador em `GENERATORS` com o id do check.
+- **Perda em R$** (`src/lib/loss.ts`) é estimativa e a frase da tela diz isso. Premissas padrão
+  **[SUPOSIÇÃO]**: 60 visitas/página/mês (mínimo 300), 1,5% de conversão, R$ 150 por cliente; o
+  usuário pode mandar os números dele em `business` no POST /api/audit. Impacto de cada check
+  **[SUPOSIÇÃO]** está na tabela do arquivo. Problemas não somam a mesma visita duas vezes.
+- **Por plano** (`src/lib/plan-features.ts`): Pro e Agência veem tudo; Grátis vê a correção do
+  problema mais importante e as demais trancadas (`fix.locked`). A perda em R$ aparece para todos.
+  Enquanto o módulo de assinatura não entra, a rota trata todos como Grátis (`CURRENT_PLAN`).
+- Próximos passos: alerta da reauditoria semanal com o prompt de correção do problema novo;
+  prompts de conteúdo para palavras-chave onde o site não aparece (exige Search Console).

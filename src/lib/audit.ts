@@ -4,6 +4,8 @@ import { toIssue } from "./checks/types";
 import { crawlSite } from "./crawler/crawler";
 import type { CrawlOptions, CrawlResult } from "./crawler/types";
 import type { AuditReport, Issue, Severity } from "./report-types";
+import { buildFix, createFixContext } from "./fixes";
+import { estimateLoss, type BusinessInput } from "./loss";
 import { scoreReport } from "./scoring";
 
 const SEVERITY_ORDER: Record<Severity, number> = { critical: 0, warning: 1, notice: 2 };
@@ -27,8 +29,24 @@ export async function runChecks(crawl: CrawlResult, checks: Check[] = ALL_CHECKS
   );
 }
 
-export function buildReport(crawl: CrawlResult, issues: Issue[]): AuditReport {
-  const { score, categories } = scoreReport(issues, crawl.pages.length);
+/**
+ * Monta o relatório: nota, correção pronta ("Conserta pra mim") e perda estimada em R$.
+ * O relatório sai completo; o corte por plano é feito na borda (ver plan-features.ts).
+ */
+export function buildReport(crawl: CrawlResult, rawIssues: Issue[], business: BusinessInput = {}): AuditReport {
+  const { score, categories } = scoreReport(rawIssues, crawl.pages.length);
+  const fixCtx = createFixContext(crawl);
+  const { perIssue, total } = estimateLoss(rawIssues, crawl.pages.length, business);
+  const issues = rawIssues.map((issue) => {
+    let fix;
+    try {
+      fix = buildFix(issue, fixCtx);
+    } catch (err) {
+      // Um gerador com bug não derruba a auditoria: o problema sai só com a recomendação
+      console.error(`[audit] correção de ${issue.id} falhou`, err);
+    }
+    return { ...issue, ...(fix && { fix }), loss: perIssue.get(issue) };
+  });
   return {
     url: crawl.startUrl,
     scannedAt: new Date().toISOString(),
@@ -36,10 +54,15 @@ export function buildReport(crawl: CrawlResult, issues: Issue[]): AuditReport {
     score,
     categories,
     issues,
+    loss: total,
   };
 }
 
-export async function runAudit(url: string, options: Partial<CrawlOptions> = {}): Promise<AuditReport> {
+export async function runAudit(
+  url: string,
+  options: Partial<CrawlOptions> = {},
+  business: BusinessInput = {},
+): Promise<AuditReport> {
   const crawl = await crawlSite(url, options);
-  return buildReport(crawl, await runChecks(crawl));
+  return buildReport(crawl, await runChecks(crawl), business);
 }

@@ -1,0 +1,117 @@
+/**
+ * "Quanto você está perdendo em R$": traduz os problemas em visitas e dinheiro por mês.
+ *
+ * É uma ESTIMATIVA, e a tela deve dizer isso. Não temos o tráfego real do site
+ * (isso vem depois, com o Google Search Console); usamos premissas que o usuário pode trocar.
+ *
+ * Conta: cada problema tira uma fração das visitas das páginas que ele atinge
+ * (impacto x fatia de páginas afetadas). Os problemas se somam sem contar duas vezes
+ * a mesma visita: perda total = 1 - produto de (1 - perda de cada um).
+ */
+import type { Issue, LossAssumptions, LossRange, ReportLoss, Severity } from "./report-types";
+
+/** [SUPOSIÇÃO] Premissas padrão para um site pequeno/médio brasileiro. */
+export const DEFAULT_ASSUMPTIONS = {
+  /** visitas por página por mês quando o usuário não informa o total */
+  visitsPerPage: 60,
+  minMonthlyVisits: 300,
+  conversionRate: 0.015,
+  averageTicketBRL: 150,
+};
+
+/** A faixa vai de metade a 1,5x o valor central: deixa claro que é ordem de grandeza. */
+const RANGE = { min: 0.5, max: 1.5 };
+
+/** [SUPOSIÇÃO] Fração das visitas de uma página afetada que o problema custa. */
+const IMPACT_BY_SEVERITY: Record<Severity, number> = { critical: 0.25, warning: 0.06, notice: 0.01 };
+const IMPACT_BY_CHECK: Record<string, number> = {
+  "robots-blocks-all": 0.9,
+  "robots-error": 0.5,
+  noindex: 0.9,
+  "page-4xx": 0.6,
+  "page-5xx": 0.6,
+  "page-unreachable": 0.6,
+  "not-https": 0.15,
+  "title-missing": 0.3,
+  "viewport-missing": 0.25,
+  "viewport-not-responsive": 0.15,
+  "broken-internal-links": 0.05,
+  "thin-content": 0.1,
+  "title-duplicate": 0.08,
+  "canonical-broken": 0.2,
+  "canonical-cross-domain": 0.3,
+  "meta-description-missing": 0.04,
+  "h1-missing": 0.05,
+  "slow-ttfb": 0.05,
+  "mixed-content": 0.05,
+  "sitemap-missing": 0.05,
+  "canonical-missing": 0.02,
+  "img-missing-alt": 0.02,
+  "structured-data-missing": 0.03,
+  "redirect-chain": 0.03,
+  "broken-external-links": 0.01,
+};
+
+/** Problemas do site inteiro: o "URL afetada" é o robots.txt ou o sitemap, não uma página. */
+const SITE_WIDE = new Set(["robots-missing", "robots-error", "robots-blocks-all", "robots-no-sitemap", "sitemap-missing", "no-hsts"]);
+
+export interface BusinessInput {
+  monthlyVisits?: number;
+  conversionRate?: number;
+  averageTicketBRL?: number;
+}
+
+export function resolveAssumptions(pagesCrawled: number, input: BusinessInput = {}): LossAssumptions {
+  const provided = input.monthlyVisits !== undefined || input.conversionRate !== undefined || input.averageTicketBRL !== undefined;
+  return {
+    monthlyVisits: Math.round(
+      input.monthlyVisits ?? Math.max(DEFAULT_ASSUMPTIONS.minMonthlyVisits, pagesCrawled * DEFAULT_ASSUMPTIONS.visitsPerPage),
+    ),
+    conversionRate: input.conversionRate ?? DEFAULT_ASSUMPTIONS.conversionRate,
+    averageTicketBRL: input.averageTicketBRL ?? DEFAULT_ASSUMPTIONS.averageTicketBRL,
+    provided,
+  };
+}
+
+/** Fração das visitas do site que este problema custa (0-1). */
+export function issueLossShare(issue: Issue, pagesCrawled: number): number {
+  const impact = IMPACT_BY_CHECK[issue.id] ?? IMPACT_BY_SEVERITY[issue.severity];
+  const share = SITE_WIDE.has(issue.id) ? 1 : Math.min(1, issue.affectedUrls.length / Math.max(1, pagesCrawled));
+  return Math.min(0.95, impact * share);
+}
+
+/** Arredonda reais para algo que pareça estimativa, não centavo exato. */
+function roundBRL(value: number): number {
+  if (value < 100) return Math.round(value / 5) * 5;
+  if (value < 1000) return Math.round(value / 10) * 10;
+  return Math.round(value / 50) * 50;
+}
+
+function toRange(visits: number, a: LossAssumptions): LossRange {
+  const brl = visits * a.conversionRate * a.averageTicketBRL;
+  return { visits: Math.round(visits), minBRL: roundBRL(brl * RANGE.min), maxBRL: roundBRL(brl * RANGE.max) };
+}
+
+const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+
+export function estimateLoss(
+  issues: Issue[],
+  pagesCrawled: number,
+  input: BusinessInput = {},
+): { perIssue: Map<Issue, LossRange>; total: ReportLoss } {
+  const a = resolveAssumptions(pagesCrawled, input);
+  const perIssue = new Map<Issue, LossRange>();
+  let keep = 1;
+  for (const issue of issues) {
+    const share = issueLossShare(issue, pagesCrawled);
+    keep *= 1 - share;
+    perIssue.set(issue, toRange(a.monthlyVisits * share, a));
+  }
+  const total = toRange(a.monthlyVisits * Math.min(0.95, 1 - keep), a);
+  const basis = `Conta feita com ${a.monthlyVisits.toLocaleString("pt-BR")} visitas por mês, ${(a.conversionRate * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}% delas virando cliente e ${brl(a.averageTicketBRL)} por cliente`;
+  const headline =
+    total.maxBRL === 0
+      ? "Não encontramos problemas que estejam custando visitas ao seu site."
+      : `Estimativa: estes problemas podem estar custando entre ${brl(total.minBRL)} e ${brl(total.maxBRL)} por mês (cerca de ${total.visits.toLocaleString("pt-BR")} visitas). ${basis}${a.provided ? "." : ". Coloque os números do seu negócio para uma conta mais certa."}`;
+  return { perIssue, total: { ...total, assumptions: a, headline } };
+}
