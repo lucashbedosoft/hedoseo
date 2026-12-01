@@ -1,114 +1,161 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import Link from "next/link";
-import { AnimatePresence, motion } from "framer-motion";
 import { useState } from "react";
-import { Gauge, Layers, ShieldCheck, Sparkles } from "lucide-react";
-import { UrlForm } from "@/components/report/UrlForm";
-import { ScanProgress } from "@/components/report/ScanProgress";
-import { Dashboard } from "@/components/report/Dashboard";
-import { runAudit } from "@/lib/run-audit";
-import { scoreColor } from "@/lib/report-meta";
+import { Arrow, Check, Constellation } from "@/components/hedo/chrome";
+import { Report } from "@/components/report/Report";
+import { normalizeUrl, runAudit } from "@/lib/run-audit";
 import type { AuditReport } from "@/lib/report-types";
-
-const BackgroundScene = dynamic(() => import("@/components/ui3d/BackgroundScene"), { ssr: false });
 
 type State =
   | { phase: "idle"; error?: string }
   | { phase: "scanning"; url: string }
   | { phase: "report"; report: AuditReport; isMock: boolean };
 
-const FEATURES = [
-  { icon: Layers, label: "Rastreabilidade e indexação" },
-  { icon: Gauge, label: "Core Web Vitals" },
-  { icon: ShieldCheck, label: "HTTPS e segurança" },
-  { icon: Sparkles, label: "Dados estruturados" },
+const CHECKS = [
+  "Rastreamento e indexação no Google",
+  "Títulos, descrições e cabeçalhos",
+  "Links quebrados e redirecionamentos",
+  "Velocidade e celular",
+  "HTTPS e segurança",
+  "Dados estruturados",
 ];
 
-export default function Home() {
-  const [state, setState] = useState<State>({ phase: "idle" });
+const STEPS = [
+  "Abrindo o site e checando o HTTPS",
+  "Lendo robots.txt e sitemap",
+  "Rastreando as páginas",
+  "Checando indexação e canonicals",
+  "Medindo a velocidade",
+  "Validando dados estruturados",
+  "Montando o relatório",
+];
 
-  async function start(url: string) {
+function Scanning({ url }: { url: string }) {
+  const host = url.replace(/^https?:\/\//, "").replace(/\/$/, "");
+  return (
+    <div className="scan" role="status" aria-live="polite">
+      <p className="vlabel">Analisando</p>
+      <p className="scan-host">{host}</p>
+      <div className="r-meter scan-bar" aria-hidden="true">
+        <i />
+      </div>
+      <ul>
+        {STEPS.map((s, i) => (
+          <li key={s} style={{ ["--i" as string]: i }}>
+            {s}
+          </li>
+        ))}
+      </ul>
+      <p className="side-note">Pode levar até 1 minuto em sites maiores. Não feche a página.</p>
+    </div>
+  );
+}
+
+export default function Auditoria() {
+  const [state, setState] = useState<State>({ phase: "idle" });
+  const [value, setValue] = useState("");
+
+  async function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    const url = normalizeUrl(value);
+    if (!url) {
+      setState({ phase: "idle", error: "Digite um endereço válido, por exemplo: seusite.com.br" });
+      return;
+    }
     setState({ phase: "scanning", url });
     try {
       const { report, isMock } = await runAudit(url);
       setState({ phase: "report", report, isMock });
+      window.scrollTo({ top: 0 });
     } catch (err) {
-      setState({ phase: "idle", error: err instanceof Error ? err.message : "Falha ao analisar" });
+      setState({ phase: "idle", error: err instanceof Error ? err.message : "Não foi possível analisar esse site." });
     }
   }
 
-  const accent = state.phase === "report" ? scoreColor(state.report.score) : "#7c5cff";
+  if (state.phase === "report") {
+    return (
+      <main id="conteudo" className="wrap app-main">
+        <Report
+          report={state.report}
+          isMock={state.isMock}
+          actions={
+            <button type="button" className="btn btn-ghost" onClick={() => setState({ phase: "idle" })}>
+              Nova análise
+            </button>
+          }
+        />
+      </main>
+    );
+  }
 
   return (
-    <main className="relative min-h-dvh overflow-x-hidden">
-      <BackgroundScene mode={state.phase} accent={accent} />
-
-      <nav className="relative z-10 mx-auto flex max-w-6xl items-center justify-between px-4 py-5 sm:px-6">
-        <button onClick={() => setState({ phase: "idle" })} className="flex items-center gap-2">
-          <span className="h-7 w-7 rounded-lg bg-gradient-to-br from-violet-500 via-cyan-400 to-fuchsia-500 shadow-[0_0_24px_rgba(124,92,255,0.7)]" />
-          <span className="font-display text-lg font-semibold tracking-tight text-white">Hedoseo</span>
-        </button>
-        <div className="flex items-center gap-3 text-sm">
-          <Link href="/precos" className="text-white/60 hover:text-white">Planos</Link>
-          <Link href="/painel" className="glass rounded-full px-3 py-1 text-white/80 hover:text-white">Meus sites</Link>
-        </div>
-      </nav>
-
-      <AnimatePresence mode="wait">
-        {state.phase !== "report" ? (
-          <motion.section
-            key="hero"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0, y: -30, filter: "blur(8px)" }}
-            transition={{ duration: 0.5 }}
-            className="relative z-10 mx-auto flex min-h-[calc(100dvh-80px)] max-w-6xl flex-col justify-end px-4 pb-12 pt-[38vh] text-center sm:px-6 lg:items-start lg:justify-center lg:pt-0 lg:pb-16 lg:text-left"
-          >
-            <AnimatePresence mode="wait">
-              {state.phase === "idle" ? (
-                <motion.div
-                  key="form"
-                  initial={{ opacity: 0, y: 24 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -16 }}
-                  transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-                  className="flex flex-col items-center lg:max-w-[560px] lg:items-start"
-                >
-                  <span className="glass mb-6 rounded-full px-4 py-1.5 text-xs uppercase tracking-[0.25em] text-cyan-200/80">
-                    Auditoria SEO técnica
-                  </span>
-                  <h1 className="font-display text-4xl font-semibold leading-[1.05] tracking-tight text-white sm:text-6xl">
-                    Encontre <span className="text-gradient">todos</span> os problemas do seu site.
-                  </h1>
-                  <p className="mt-5 max-w-xl text-base text-white/55 sm:text-lg">
-                    Rastreamos cada página e mostramos o que impede o Google de te encontrar, em ordem de impacto.
+    <main id="conteudo">
+      <div className="hero">
+        <Constellation />
+        <section className="wrap hero-in" aria-labelledby="aud-title">
+          <div>
+            <p className="eyebrow">Auditoria de SEO grátis</p>
+            <h1 id="aud-title">
+              Veja o que impede seu site de <em>aparecer no Google</em>.
+            </h1>
+            <p className="sub">
+              Cole o endereço do site. A Hedoseo rastreia as páginas, mostra os erros em ordem de impacto e quanto eles
+              podem estar custando em R$.
+            </p>
+            {state.phase === "scanning" ? (
+              <Scanning url={state.url} />
+            ) : (
+              <form className="aud-form" onSubmit={onSubmit} noValidate>
+                <label htmlFor="aud-url" className="vlabel">
+                  Endereço do site
+                </label>
+                <div className="field">
+                  <input
+                    id="aud-url"
+                    value={value}
+                    onChange={(e) => setValue(e.target.value)}
+                    placeholder="seusite.com.br"
+                    autoComplete="url"
+                    inputMode="url"
+                    aria-invalid={!!state.error}
+                    aria-describedby={state.error ? "aud-err" : undefined}
+                  />
+                  <button type="submit" className="btn btn-solid">
+                    Analisar <Arrow />
+                  </button>
+                </div>
+                {state.error && (
+                  <p id="aud-err" className="pay-err" role="alert">
+                    {state.error}
                   </p>
-                  <div className="mt-10 flex w-full justify-center lg:justify-start">
-                    <UrlForm onSubmit={start} />
-                  </div>
-                  {state.error && <p className="mt-3 text-sm text-rose-400">{state.error}</p>}
-                  <ul className="mt-10 grid grid-cols-2 gap-x-6 gap-y-3 text-left text-sm text-white/45">
-                    {FEATURES.map((f) => (
-                      <li key={f.label} className="flex items-center gap-2">
-                        <f.icon className="h-4 w-4 text-violet-300/70" />
-                        {f.label}
-                      </li>
-                    ))}
-                  </ul>
-                </motion.div>
-              ) : (
-                <ScanProgress key="scan" url={state.url} />
-              )}
-            </AnimatePresence>
-          </motion.section>
-        ) : (
-          <div key="report" className="relative z-10">
-            <Dashboard report={state.report} isMock={state.isMock} onReset={() => setState({ phase: "idle" })} />
+                )}
+              </form>
+            )}
           </div>
-        )}
-      </AnimatePresence>
+
+          <div className="ticket-wrap" aria-hidden={state.phase === "scanning"}>
+            <div className="ticket">
+              <p className="vlabel">O que a auditoria verifica</p>
+              <ul className="aud-checks">
+                {CHECKS.map((c) => (
+                  <li key={c}>
+                    <Check />
+                    {c}
+                  </li>
+                ))}
+              </ul>
+              <div className="aud-gets">
+                <p className="vlabel">E você recebe</p>
+                <p>
+                  A nota de 0 a 100, a perda estimada em R$ e a correção pronta do problema mais importante. Com o{" "}
+                  <Link href="/precos">plano Pro</Link>, todos os problemas vêm com correção e prompts para IA.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
     </main>
   );
 }

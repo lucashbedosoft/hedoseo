@@ -1,5 +1,5 @@
 /* =========================================================
-   /precos no mesmo sistema visual da home (public/landing.html):
+   Sistema visual da home (public/landing.html) para as páginas do app:
    5 cores, 2 fontes, 1 ângulo de corte. Tudo dentro de .hp para não vazar.
    ========================================================= */
 .hp {
@@ -280,6 +280,9 @@
   .hp .logo { padding: 0 52px 0 16px; }
   .hp .nav { gap: 20px; padding-right: 20px; }
   .hp .nav a.hide-m { display: none; }
+  .hp .nav { gap: 16px; padding-right: 16px; }
+  .hp .nav a { white-space: nowrap; letter-spacing: 0.1em; font-size: 11.5px; }
+  .hp .logo small { letter-spacing: 0.28em; white-space: nowrap; }
   .hp .corner { display: none; }
   .hp .hero { padding-top: 64px; --cut: polygon(0 0, 100% 0, 100% calc(100% - 48px), 58% calc(100% - 48px), calc(58% - 24px) 100%, 0 100%); }
   .hp .hero-in { padding-top: 40px; padding-bottom: 110px; gap: 56px; }
