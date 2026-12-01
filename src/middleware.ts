@@ -30,6 +30,15 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  // Não roda em assets, nem nas rotas de API que não usam sessão do navegador
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|api/cron|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"],
+  // Só nas páginas e APIs que usam a sessão. A home, os guias, o sitemap e os arquivos estáticos
+  // não precisam esperar a consulta ao Supabase a cada visita.
+  matcher: [
+    "/painel/:path*",
+    "/entrar/:path*",
+    "/auth/:path*",
+    "/precos/:path*",
+    "/auditoria/:path*",
+    "/assinatura/:path*",
+    "/api/((?!cron).*)",
+  ],
 };

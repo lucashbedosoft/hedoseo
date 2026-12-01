@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { GUIAS } from "@/content/guias";
+import { languageAlternates } from "@/lib/i18n";
 import { SITE_URL } from "@/lib/site";
 
 /** Só páginas públicas e indexáveis. Painel, login e API ficam de fora (ver robots.ts). */
@@ -16,5 +17,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     changeFrequency: "monthly",
     priority: 0.7,
   }));
-  return [...fixed, ...guias];
+  // hreflang no sitemap: quando houver página traduzida (src/lib/i18n.ts), ela aparece aqui sozinha
+  return [...fixed, ...guias].map((e) => {
+    const path = e.url.slice(SITE_URL.length) || "/";
+    return { ...e, alternates: { languages: languageAlternates(path) } };
+  });
 }

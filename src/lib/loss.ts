@@ -9,6 +9,7 @@
  * a mesma visita: perda total = 1 - produto de (1 - perda de cada um).
  */
 import type { Issue, LossAssumptions, LossRange, ReportLoss, Severity } from "./report-types";
+import { formatMoney, formatNumber } from "./i18n";
 
 /** [SUPOSIÇÃO] Premissas padrão para um site pequeno/médio brasileiro. */
 export const DEFAULT_ASSUMPTIONS = {
@@ -92,7 +93,7 @@ function toRange(visits: number, a: LossAssumptions): LossRange {
   return { visits: Math.round(visits), minBRL: roundBRL(brl * RANGE.min), maxBRL: roundBRL(brl * RANGE.max) };
 }
 
-const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+const brl = (v: number) => formatMoney(v);
 
 export function estimateLoss(
   issues: Issue[],
@@ -108,10 +109,10 @@ export function estimateLoss(
     perIssue.set(issue, toRange(a.monthlyVisits * share, a));
   }
   const total = toRange(a.monthlyVisits * Math.min(0.95, 1 - keep), a);
-  const basis = `Conta feita com ${a.monthlyVisits.toLocaleString("pt-BR")} visitas por mês, ${(a.conversionRate * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}% delas virando cliente e ${brl(a.averageTicketBRL)} por cliente`;
+  const basis = `Conta feita com ${formatNumber(a.monthlyVisits)} visitas por mês, ${formatNumber(a.conversionRate * 100, undefined, 1)}% delas virando cliente e ${brl(a.averageTicketBRL)} por cliente`;
   const headline =
     total.maxBRL === 0
       ? "Não encontramos problemas que estejam custando visitas ao seu site."
-      : `Estimativa: estes problemas podem estar custando entre ${brl(total.minBRL)} e ${brl(total.maxBRL)} por mês (cerca de ${total.visits.toLocaleString("pt-BR")} visitas). ${basis}${a.provided ? "." : ". Coloque os números do seu negócio para uma conta mais certa."}`;
+      : `Estimativa: estes problemas podem estar custando entre ${brl(total.minBRL)} e ${brl(total.maxBRL)} por mês (cerca de ${formatNumber(total.visits)} visitas). ${basis}${a.provided ? "." : ". Coloque os números do seu negócio para uma conta mais certa."}`;
   return { perIssue, total: { ...total, assumptions: a, headline } };
 }
