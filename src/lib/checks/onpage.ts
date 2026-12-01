@@ -1,0 +1,147 @@
+import type { PageData } from "../crawler/types";
+import { defineCheck, pagesWhere, type CheckContext } from "./types";
+
+/** Limites usuais (aprox. o que o Google exibe nos resultados). */
+export const LIMITS = { titleMin: 15, titleMax: 60, descMin: 70, descMax: 160, thinWords: 200 };
+
+function duplicates(ctx: CheckContext, key: (p: PageData) => string | null) {
+  const groups = new Map<string, string[]>();
+  for (const p of ctx.htmlPages) {
+    const k = key(p)?.toLowerCase();
+    if (!k) continue;
+    groups.set(k, [...(groups.get(k) ?? []), p.url]);
+  }
+  return { affectedUrls: [...groups.values()].filter((g) => g.length > 1).flat() };
+}
+
+export const onpageChecks = [
+  defineCheck({
+    id: "title-missing",
+    category: "onpage",
+    severity: "critical",
+    title: "Páginas sem <title>",
+    description: "O título é o principal texto do resultado no Google e um forte sinal de relevância.",
+    recommendation: "Escreva um título único e descritivo, de 30 a 60 caracteres, com a palavra-chave principal no início.",
+    run: (ctx) => pagesWhere(ctx, (p) => !p.title),
+  }),
+  defineCheck({
+    id: "title-too-long",
+    category: "onpage",
+    severity: "warning",
+    title: `Títulos longos demais (> ${LIMITS.titleMax} caracteres)`,
+    description: "Títulos longos são cortados com \"...\" no resultado de busca.",
+    recommendation: `Reduza para até ${LIMITS.titleMax} caracteres mantendo a informação principal no começo.`,
+    run: (ctx) => pagesWhere(ctx, (p) => !!p.title && p.title.length > LIMITS.titleMax),
+  }),
+  defineCheck({
+    id: "title-too-short",
+    category: "onpage",
+    severity: "notice",
+    title: `Títulos curtos demais (< ${LIMITS.titleMin} caracteres)`,
+    description: "Títulos muito curtos desperdiçam espaço para descrever a página.",
+    recommendation: "Inclua a palavra-chave principal e um diferencial (marca, local, benefício).",
+    run: (ctx) => pagesWhere(ctx, (p) => !!p.title && p.title.length < LIMITS.titleMin),
+  }),
+  defineCheck({
+    id: "title-duplicate",
+    category: "onpage",
+    severity: "warning",
+    title: "Títulos duplicados",
+    description: "Várias páginas usam o mesmo título, o que confunde o Google sobre qual mostrar.",
+    recommendation: "Dê a cada página um título único que descreva seu conteúdo específico.",
+    run: (ctx) => duplicates(ctx, (p) => p.title),
+  }),
+  defineCheck({
+    id: "title-multiple",
+    category: "onpage",
+    severity: "warning",
+    title: "Mais de um <title> na página",
+    description: "A página tem mais de uma tag <title>; só a primeira é considerada.",
+    recommendation: "Deixe apenas uma tag <title> no <head>.",
+    run: (ctx) => pagesWhere(ctx, (p) => p.titleCount > 1),
+  }),
+  defineCheck({
+    id: "meta-description-missing",
+    category: "onpage",
+    severity: "warning",
+    title: "Páginas sem meta description",
+    description: "Sem meta description, o Google monta o trecho do resultado sozinho, geralmente com menos poder de clique.",
+    recommendation: `Escreva uma descrição única de ${LIMITS.descMin} a ${LIMITS.descMax} caracteres com uma chamada para ação.`,
+    run: (ctx) => pagesWhere(ctx, (p) => !p.metaDescription),
+  }),
+  defineCheck({
+    id: "meta-description-length",
+    category: "onpage",
+    severity: "notice",
+    title: "Meta description com tamanho fora do ideal",
+    description: `Descrições abaixo de ${LIMITS.descMin} ou acima de ${LIMITS.descMax} caracteres tendem a ser ignoradas ou cortadas.`,
+    recommendation: `Ajuste para ${LIMITS.descMin}-${LIMITS.descMax} caracteres.`,
+    run: (ctx) =>
+      pagesWhere(
+        ctx,
+        (p) => !!p.metaDescription && (p.metaDescription.length < LIMITS.descMin || p.metaDescription.length > LIMITS.descMax),
+      ),
+  }),
+  defineCheck({
+    id: "meta-description-duplicate",
+    category: "onpage",
+    severity: "notice",
+    title: "Meta descriptions duplicadas",
+    description: "Várias páginas compartilham a mesma meta description.",
+    recommendation: "Escreva uma descrição específica para cada página.",
+    run: (ctx) => duplicates(ctx, (p) => p.metaDescription),
+  }),
+  defineCheck({
+    id: "h1-missing",
+    category: "onpage",
+    severity: "warning",
+    title: "Páginas sem H1",
+    description: "O H1 diz ao usuário e ao Google qual é o assunto principal da página.",
+    recommendation: "Adicione um único H1 que resuma o conteúdo da página.",
+    run: (ctx) => pagesWhere(ctx, (p) => !p.headings.some((h) => h.level === 1 && h.text)),
+  }),
+  defineCheck({
+    id: "h1-multiple",
+    category: "onpage",
+    severity: "notice",
+    title: "Mais de um H1 na página",
+    description: "Vários H1 diluem qual é o tema principal da página.",
+    recommendation: "Use um H1 e organize os subtítulos com H2/H3.",
+    run: (ctx) => pagesWhere(ctx, (p) => p.headings.filter((h) => h.level === 1).length > 1),
+  }),
+  defineCheck({
+    id: "heading-level-skip",
+    category: "onpage",
+    severity: "notice",
+    title: "Hierarquia de headings pula níveis",
+    description: "A página pula níveis de heading (ex: H1 direto para H3), o que prejudica a estrutura e a acessibilidade.",
+    recommendation: "Siga a ordem H1 > H2 > H3 sem pular níveis.",
+    run: (ctx) =>
+      pagesWhere(ctx, (p) => p.headings.some((h, i) => i > 0 && h.level > p.headings[i - 1].level + 1)),
+  }),
+  defineCheck({
+    id: "thin-content",
+    category: "onpage",
+    severity: "notice",
+    title: `Conteúdo raso (< ${LIMITS.thinWords} palavras)`,
+    description: "Páginas com pouco texto têm dificuldade de ranquear. Pode ser normal em páginas de contato ou login.",
+    recommendation: "Aprofunde o conteúdo das páginas que deveriam ranquear.",
+    run: (ctx) => pagesWhere(ctx, (p) => p.wordCount < LIMITS.thinWords),
+  }),
+  defineCheck({
+    id: "img-missing-alt",
+    category: "onpage",
+    severity: "warning",
+    title: "Imagens sem atributo alt",
+    description: "Imagens sem alt são invisíveis para leitores de tela e para a busca de imagens do Google.",
+    recommendation: "Adicione alt descritivo em imagens de conteúdo e alt=\"\" em imagens decorativas.",
+    run: (ctx) => {
+      const pages = ctx.htmlPages.filter((p) => p.images.some((i) => i.alt === null));
+      const count = pages.reduce((n, p) => n + p.images.filter((i) => i.alt === null).length, 0);
+      return {
+        affectedUrls: pages.map((p) => p.url),
+        description: count ? `${count} imagem(ns) sem atributo alt. Imagens sem alt são invisíveis para leitores de tela e para a busca de imagens do Google.` : undefined,
+      };
+    },
+  }),
+];

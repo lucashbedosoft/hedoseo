@@ -1,0 +1,61 @@
+# Decisões e suposições
+
+Registro das escolhas feitas na primeira versão. Itens marcados **[SUPOSIÇÃO]** foram decididos
+sem confirmação e merecem revisão.
+
+## Stack
+- **Next.js 15 (App Router) + TypeScript + Tailwind 4**: um único projeto serve a UI e a API,
+  deploy simples na Vercel, e o mesmo tipo `AuditReport` é usado nos dois lados.
+- **cheerio** para parsear HTML (rápido, sem navegador). **zod** para validar entrada da API.
+- **vitest** para testes. O teste ponta a ponta sobe um servidor HTTP local com problemas
+  conhecidos (`tests/fixture-server.ts`), então não depende da internet.
+
+## Arquitetura
+- **Crawl e checks são etapas separadas.** O crawler produz um `CrawlResult` com tudo
+  extraído (`PageData`); cada check é uma função pura sobre esse resultado. Isso deixa os
+  checks fáceis de testar e de adicionar, e permite rodar os checks de novo sem recrawl.
+- **Um check = um tipo de problema = um `Issue.id`.** Checks ficam agrupados por tema em
+  `src/lib/checks/*.ts` e registrados em `checks/index.ts`.
+- **Um check com bug não derruba a auditoria**: o erro é logado e os demais continuam.
+- **Contrato com a UI** em `src/lib/report-types.ts`, acordado com a thread da interface 3D.
+
+## Crawler
+- BFS a partir da URL, só no mesmo site (www e sem www contam como o mesmo), respeitando
+  robots.txt (regra de maior prefixo, com `*` e `$`, como o Google).
+- URLs do sitemap entram na fila depois dos links, para achar páginas órfãs.
+- Limites padrão **[SUPOSIÇÃO]**: 30 páginas, profundidade 4, 4 requisições simultâneas,
+  10 s por requisição, 45 s de orçamento total, 60 links externos verificados.
+  Cabem numa função serverless de 60 s. Sites grandes precisarão de fila (ver próximos passos).
+- Links não rastreados são verificados com HEAD e, se o servidor responder mal (403/405/5xx),
+  confirmados com GET. 401/403/429 em links externos **não** contam como quebrado
+  (muitos sites bloqueiam robôs).
+- User-agent `HedosSEO-Bot/0.1` **[SUPOSIÇÃO]**: a URL `hedosseo.app/bot` no UA é provisória.
+
+## Segurança
+- **Proteção SSRF**: como o servidor busca URLs digitadas pelo usuário, cada host (inclusive
+  em cada redirecionamento) é resolvido por DNS e recusado se apontar para rede interna
+  (localhost, 10/8, 172.16/12, 192.168/16, 169.254/16 de metadata de nuvem, IPv6 privado).
+  Limitação conhecida: não cobre DNS rebinding entre o lookup e a conexão.
+- Corpo de resposta limitado a 5 MB; no máximo 10 redirecionamentos.
+- **Falta**: rate limit por IP no `/api/audit` (necessário antes de abrir ao público).
+
+## Pontuação **[SUPOSIÇÃO]**
+- Cada categoria começa em 100. Cada problema desconta crítico 30 / aviso 12 / nota 3,
+  metade fixa e metade proporcional à fração de páginas afetadas.
+- Nota geral = média ponderada (crawlability e indexability peso 3, structured-data peso 1,
+  demais peso 2). Os pesos são um ponto de partida para calibrar com sites reais.
+
+## Limites de conteúdo **[SUPOSIÇÃO]**
+- Title 15–60 caracteres, meta description 70–160, conteúdo raso < 200 palavras,
+  TTFB lento > 800 ms, HTML pesado > 300 KB.
+
+## Fora desta versão (próximos passos)
+1. **Core Web Vitals reais** (LCP, CLS, INP) via PageSpeed Insights API ou Lighthouse;
+   hoje só medimos TTFB, tamanho e compressão, que não exigem navegador.
+2. **Sites que renderizam no cliente** (SPA): o crawler lê o HTML do servidor, como o
+   primeiro passo do Googlebot. Renderização com Playwright fica para depois.
+3. **Fila de jobs + progresso em tempo real** (crawls de centenas de páginas, SSE para a UI).
+4. **Persistência** (histórico de auditorias, comparação entre datas) e contas de usuário.
+5. Checks extras: hreflang, Open Graph, páginas órfãs, conteúdo duplicado, tamanho de imagens,
+   redirect http→https, Search Console.
+6. Rate limit e cache por domínio.
