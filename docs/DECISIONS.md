@@ -59,3 +59,14 @@ sem confirmação e merecem revisão.
 5. Checks extras: hreflang, Open Graph, páginas órfãs, conteúdo duplicado, tamanho de imagens,
    redirect http→https, Search Console.
 6. Rate limit e cache por domínio.
+
+## Interface 3D
+- **Cena 3D única e persistente** (`src/components/ui3d/BackgroundScene.tsx`): um canvas fixo atrás da
+  página, com React Three Fiber + drei + postprocessing (bloom). O orbe muda de posição, velocidade e cor
+  conforme o estado (`idle` → `scanning` → `report`). A cor no relatório segue o score.
+- Iluminação por `Environment` com `Lightformer` gerado localmente, sem baixar HDR de CDN.
+- Componentes do relatório isolados em `src/components/report/*` e só dependem de `AuditReport`.
+- **[SUPOSIÇÃO]** Se `/api/audit` responder 404 ou a rede falhar, a UI mostra um relatório de exemplo
+  (`src/lib/mock-report.ts`) marcado como "dados de exemplo". Erros 400/422/500 aparecem para o usuário.
+- **[SUPOSIÇÃO]** Paleta escura violeta/ciano, fontes Inter + Space Grotesk, textos em português.
+- Respeita `prefers-reduced-motion` nas animações CSS; a cena 3D ainda não reduz movimento (próximo passo).

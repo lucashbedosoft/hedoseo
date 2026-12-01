@@ -1,83 +1,110 @@
 "use client";
 
-/**
- * Página provisória para testar a API. A interface 3D (thread de UI) substitui este arquivo
- * e consome o mesmo POST /api/audit -> AuditReport (src/lib/report-types.ts).
- */
+import dynamic from "next/dynamic";
+import { AnimatePresence, motion } from "framer-motion";
 import { useState } from "react";
+import { Gauge, Layers, ShieldCheck, Sparkles } from "lucide-react";
+import { UrlForm } from "@/components/report/UrlForm";
+import { ScanProgress } from "@/components/report/ScanProgress";
+import { Dashboard } from "@/components/report/Dashboard";
+import { runAudit } from "@/lib/run-audit";
+import { scoreColor } from "@/lib/report-meta";
 import type { AuditReport } from "@/lib/report-types";
 
-const SEV_COLOR = { critical: "text-red-400", warning: "text-amber-300", notice: "text-sky-300" } as const;
+const BackgroundScene = dynamic(() => import("@/components/ui3d/BackgroundScene"), { ssr: false });
+
+type State =
+  | { phase: "idle"; error?: string }
+  | { phase: "scanning"; url: string }
+  | { phase: "report"; report: AuditReport; isMock: boolean };
+
+const FEATURES = [
+  { icon: Layers, label: "Rastreabilidade e indexação" },
+  { icon: Gauge, label: "Core Web Vitals" },
+  { icon: ShieldCheck, label: "HTTPS e segurança" },
+  { icon: Sparkles, label: "Dados estruturados" },
+];
 
 export default function Home() {
-  const [url, setUrl] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [report, setReport] = useState<AuditReport | null>(null);
+  const [state, setState] = useState<State>({ phase: "idle" });
 
-  async function onSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setLoading(true);
-    setError(null);
-    setReport(null);
+  async function start(url: string) {
+    setState({ phase: "scanning", url });
     try {
-      const res = await fetch("/api/audit", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ url }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Falha na auditoria");
-      setReport(data);
+      const { report, isMock } = await runAudit(url);
+      setState({ phase: "report", report, isMock });
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setLoading(false);
+      setState({ phase: "idle", error: err instanceof Error ? err.message : "Falha ao analisar" });
     }
   }
 
+  const accent = state.phase === "report" ? scoreColor(state.report.score) : "#7c5cff";
+
   return (
-    <main className="min-h-screen bg-neutral-950 px-4 py-16 text-neutral-100">
-      <div className="mx-auto max-w-3xl">
-        <h1 className="text-3xl font-semibold">HedosSEO</h1>
-        <p className="mt-2 text-neutral-400">Auditoria técnica de SEO. Cole a URL do site.</p>
-        <form onSubmit={onSubmit} className="mt-8 flex gap-2">
-          <input
-            value={url}
-            onChange={(e) => setUrl(e.target.value)}
-            placeholder="exemplo.com.br"
-            className="flex-1 rounded-lg border border-neutral-700 bg-neutral-900 px-4 py-3 outline-none focus:border-neutral-400"
-          />
-          <button disabled={loading || !url} className="rounded-lg bg-white px-5 py-3 font-medium text-black disabled:opacity-50">
-            {loading ? "Analisando..." : "Analisar"}
-          </button>
-        </form>
-        {error && <p className="mt-6 text-red-400">{error}</p>}
-        {report && (
-          <section className="mt-10">
-            <p className="text-5xl font-bold">{report.score}<span className="text-xl text-neutral-500">/100</span></p>
-            <p className="text-neutral-400">{report.pagesCrawled} páginas analisadas</p>
-            <ul className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {report.categories.map((c) => (
-                <li key={c.category} className="rounded-lg bg-neutral-900 p-3">
-                  <p className="text-xs text-neutral-400">{c.category}</p>
-                  <p className="text-xl font-semibold">{c.score}</p>
-                </li>
-              ))}
-            </ul>
-            <ul className="mt-8 space-y-4">
-              {report.issues.map((i) => (
-                <li key={i.id} className="rounded-lg border border-neutral-800 p-4">
-                  <p className={`text-xs uppercase ${SEV_COLOR[i.severity]}`}>{i.severity} · {i.category}</p>
-                  <p className="mt-1 font-medium">{i.title} ({i.affectedUrls.length})</p>
-                  <p className="mt-1 text-sm text-neutral-400">{i.description}</p>
-                  <p className="mt-2 text-sm text-neutral-300">→ {i.recommendation}</p>
-                </li>
-              ))}
-            </ul>
-          </section>
+    <main className="relative min-h-dvh overflow-x-hidden">
+      <BackgroundScene mode={state.phase} accent={accent} />
+
+      <nav className="relative z-10 mx-auto flex max-w-6xl items-center justify-between px-4 py-5 sm:px-6">
+        <button onClick={() => setState({ phase: "idle" })} className="flex items-center gap-2">
+          <span className="h-7 w-7 rounded-lg bg-gradient-to-br from-violet-500 via-cyan-400 to-fuchsia-500 shadow-[0_0_24px_rgba(124,92,255,0.7)]" />
+          <span className="font-display text-lg font-semibold tracking-tight text-white">hedosseo</span>
+        </button>
+        <span className="glass rounded-full px-3 py-1 text-xs text-white/60">Beta</span>
+      </nav>
+
+      <AnimatePresence mode="wait">
+        {state.phase !== "report" ? (
+          <motion.section
+            key="hero"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, y: -30, filter: "blur(8px)" }}
+            transition={{ duration: 0.5 }}
+            className="relative z-10 mx-auto flex min-h-[calc(100dvh-80px)] max-w-6xl flex-col justify-end px-4 pb-12 pt-[38vh] text-center sm:px-6 lg:items-start lg:justify-center lg:pt-0 lg:pb-16 lg:text-left"
+          >
+            <AnimatePresence mode="wait">
+              {state.phase === "idle" ? (
+                <motion.div
+                  key="form"
+                  initial={{ opacity: 0, y: 24 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -16 }}
+                  transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+                  className="flex flex-col items-center lg:max-w-[560px] lg:items-start"
+                >
+                  <span className="glass mb-6 rounded-full px-4 py-1.5 text-xs uppercase tracking-[0.25em] text-cyan-200/80">
+                    Auditoria SEO técnica
+                  </span>
+                  <h1 className="font-display text-4xl font-semibold leading-[1.05] tracking-tight text-white sm:text-6xl">
+                    Encontre <span className="text-gradient">todos</span> os problemas do seu site.
+                  </h1>
+                  <p className="mt-5 max-w-xl text-base text-white/55 sm:text-lg">
+                    Rastreamos cada página e mostramos o que impede o Google de te encontrar, em ordem de impacto.
+                  </p>
+                  <div className="mt-10 flex w-full justify-center lg:justify-start">
+                    <UrlForm onSubmit={start} />
+                  </div>
+                  {state.error && <p className="mt-3 text-sm text-rose-400">{state.error}</p>}
+                  <ul className="mt-10 grid grid-cols-2 gap-x-6 gap-y-3 text-left text-sm text-white/45">
+                    {FEATURES.map((f) => (
+                      <li key={f.label} className="flex items-center gap-2">
+                        <f.icon className="h-4 w-4 text-violet-300/70" />
+                        {f.label}
+                      </li>
+                    ))}
+                  </ul>
+                </motion.div>
+              ) : (
+                <ScanProgress key="scan" url={state.url} />
+              )}
+            </AnimatePresence>
+          </motion.section>
+        ) : (
+          <div key="report" className="relative z-10">
+            <Dashboard report={state.report} isMock={state.isMock} onReset={() => setState({ phase: "idle" })} />
+          </div>
         )}
-      </div>
+      </AnimatePresence>
     </main>
   );
 }
