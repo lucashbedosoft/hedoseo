@@ -1,10 +1,6 @@
-import { Fraunces, Hanken_Grotesk } from "next/font/google";
-import "./precos.css";
-
-// As mesmas fontes da home (public/landing.html): Fraunces nos títulos, Hanken Grotesk no texto.
-const display = Fraunces({ subsets: ["latin"], style: ["normal", "italic"], axes: ["opsz"], variable: "--hp-display" });
-const body = Hanken_Grotesk({ subsets: ["latin"], variable: "--hp-body" });
+import "@/components/hedo/hedo.css";
+import { hedoFonts } from "@/components/hedo/fonts";
 
 export default function PrecosLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <div className={`${display.variable} ${body.variable}`}>{children}</div>;
+  return <div className={hedoFonts}>{children}</div>;
 }

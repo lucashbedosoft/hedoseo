@@ -1,31 +1,53 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { Report } from "@/components/report/Report";
+import { getBilling } from "@/lib/billing";
 import { compareAudits } from "@/lib/history/compare";
 import type { AuditRow, SiteRow } from "@/lib/history/save";
+import { applyFixAccess, type FixPlan } from "@/lib/plan-features";
 import { getCurrentUser } from "@/lib/supabase/server";
 import { AuditForm, DeleteSiteButton, SiteToggles } from "../../components";
-import { Delta, fmtDate, hostOf, scoreColor } from "../../format";
+import { Delta, fmtDate, hostOf, scoreTone } from "../../format";
 
 export const dynamic = "force-dynamic";
 
-const SEV = { critical: "text-red-400", warning: "text-amber-300", notice: "text-sky-300" } as const;
-const SEV_LABEL = { critical: "crítico", warning: "aviso", notice: "nota" } as const;
+const SEV_LABEL = { critical: "crítico", warning: "atenção", notice: "aviso" } as const;
 
 type HistoryRow = Omit<AuditRow, "report">;
+
+/** Plano da conta, para mostrar só as correções que ele libera. Na dúvida, Grátis. */
+async function planOf(user: { id: string; email?: string }): Promise<FixPlan> {
+  if (!user.email) return "free";
+  try {
+    const billing = getBilling();
+    const subject = await billing.resolveSubject(new Request("http://painel.local"), { id: user.id, email: user.email });
+    return (await billing.planFor(subject)).plan.id;
+  } catch (err) {
+    console.error("[painel] não deu para ler o plano", err);
+    return "free";
+  }
+}
 
 /** Linha da nota ao longo do tempo (mais antiga à esquerda). */
 function ScoreChart({ points }: { points: { score: number; at: string }[] }) {
   if (points.length < 2) return null;
-  const w = 600, h = 120, pad = 8;
+  const w = 600, h = 140, pad = 10;
   const x = (i: number) => pad + (i * (w - 2 * pad)) / (points.length - 1);
-  const y = (s: number) => h - pad - (s / 100) * (h - 2 * pad);
+  // Escala pelo intervalo das notas, para a variação aparecer mesmo quando é pequena.
+  const scores = points.map((p) => p.score);
+  const lo = Math.max(0, Math.min(...scores) - 10);
+  const hi = Math.min(100, Math.max(...scores) + 10);
+  const y = (s: number) => h - pad - ((s - lo) / Math.max(1, hi - lo)) * (h - 2 * pad);
   const d = points.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(p.score).toFixed(1)}`).join(" ");
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} className="mt-4 w-full" role="img" aria-label="Evolução da nota">
-      <line x1={pad} x2={w - pad} y1={y(50)} y2={y(50)} stroke="#333" strokeDasharray="4 4" />
-      <path d={d} fill="none" stroke="#e5e5e5" strokeWidth={2} />
+    <svg viewBox={`0 0 ${w} ${h}`} className="score-chart" role="img" aria-label="Evolução da nota">
+      {[lo + (hi - lo) / 4, lo + (hi - lo) / 2, lo + (3 * (hi - lo)) / 4].map((g) => (
+        <line key={g} x1={pad} x2={w - pad} y1={y(g)} y2={y(g)} className="grid" />
+      ))}
+      <path d={`${d} L${x(points.length - 1)},${h - pad} L${x(0)},${h - pad} Z`} className="area" />
+      <path d={d} className="line" />
       {points.map((p, i) => (
-        <circle key={i} cx={x(i)} cy={y(p.score)} r={3} fill="#e5e5e5">
+        <circle key={i} cx={x(i)} cy={y(p.score)} r={3.5}>
           <title>{`${fmtDate(p.at)}: ${p.score}`}</title>
         </circle>
       ))}
@@ -41,7 +63,7 @@ export default async function SitePage({ params }: { params: Promise<{ id: strin
   const { data: site } = await supabase.from("sites").select("*").eq("id", id).maybeSingle<SiteRow>();
   if (!site) notFound();
 
-  const [{ data: history }, { data: latestTwo }] = await Promise.all([
+  const [{ data: history }, { data: latestTwo }, plan] = await Promise.all([
     supabase
       .from("audits")
       .select("id, site_id, user_id, trigger, score, pages_crawled, critical_count, warning_count, notice_count, created_at")
@@ -49,89 +71,109 @@ export default async function SitePage({ params }: { params: Promise<{ id: strin
       .order("created_at", { ascending: false })
       .limit(52),
     supabase.from("audits").select("*").eq("site_id", id).order("created_at", { ascending: false }).limit(2),
+    planOf(user),
   ]);
   const rows = (history ?? []) as HistoryRow[];
   const [last, prev] = (latestTwo ?? []) as AuditRow[];
   const comparison = last && prev ? compareAudits(prev.report, last.report) : null;
 
   return (
-    <section className="mt-8">
-      <Link href="/painel" className="text-sm text-neutral-400 hover:text-neutral-200">← Meus sites</Link>
-      <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold">{hostOf(site.url)}</h1>
-          <p className="text-sm text-neutral-500">{site.url}</p>
+    <section>
+      <Link href="/painel" className="back">
+        ← Meus sites
+      </Link>
+      <div className="app-head site-head">
+        <div className="min-w-0">
+          <p className="eyebrow">Site</p>
+          <h1 className="r-host">{hostOf(site.url)}</h1>
+          <p className="r-date">{site.url}</p>
         </div>
         <AuditForm initialUrl={site.url} label="Auditar agora" />
       </div>
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
+      <div className="panel site-settings">
         <SiteToggles siteId={site.id} weekly={site.weekly_enabled} alerts={site.email_alerts} />
         <DeleteSiteButton siteId={site.id} />
       </div>
 
       {!last ? (
-        <p className="mt-10 text-neutral-500">Nenhuma auditoria salva ainda.</p>
+        <p className="r-empty">Nenhuma auditoria salva ainda. Clique em Auditar agora.</p>
       ) : (
         <>
-          <div className="mt-8 flex items-end gap-4">
-            <p className={`text-6xl font-bold ${scoreColor(last.score)}`}>{last.score}</p>
-            <p className="pb-2 text-neutral-400">
-              /100 · {fmtDate(last.created_at)} · {last.pages_crawled} páginas{" "}
-              <Delta value={prev ? last.score - prev.score : null} />
-            </p>
+          <div className="panel evolution">
+            <div className="evo-head">
+              <div>
+                <p className="vlabel">Nota ao longo do tempo</p>
+                <p className={`evo-score ${scoreTone(last.score)}`}>
+                  <b>{last.score}</b>
+                  <small>/100</small> <Delta value={prev ? last.score - prev.score : null} />
+                </p>
+              </div>
+              <p className="r-date">Última auditoria em {fmtDate(last.created_at)}</p>
+            </div>
+            <ScoreChart points={[...rows].reverse().map((r) => ({ score: r.score, at: r.created_at }))} />
           </div>
-          <ScoreChart points={[...rows].reverse().map((r) => ({ score: r.score, at: r.created_at }))} />
 
           {comparison && (
-            <div className="mt-8 grid gap-4 sm:grid-cols-3">
-              <Box title={`Novos (${comparison.newIssues.length})`} items={comparison.newIssues.map((i) => `${SEV_LABEL[i.severity]}: ${i.title}`)} />
-              <Box title={`Pioraram (${comparison.worsenedIssues.length})`} items={comparison.worsenedIssues.map((w) => `${w.issue.title}: ${w.previousCount} → ${w.issue.affectedUrls.length}`)} />
-              <Box title={`Resolvidos (${comparison.resolvedIssues.length})`} items={comparison.resolvedIssues.map((i) => i.title)} />
+            <div className="changes">
+              <Box tone="bad" title="Novos" items={comparison.newIssues.map((i) => `${i.title} (${SEV_LABEL[i.severity]})`)} />
+              <Box
+                tone="mid"
+                title="Pioraram"
+                items={comparison.worsenedIssues.map((w) => `${w.issue.title}: ${w.previousCount} → ${w.issue.affectedUrls.length} páginas`)}
+              />
+              <Box tone="good" title="Resolvidos" items={comparison.resolvedIssues.map((i) => i.title)} />
             </div>
           )}
 
-          <h2 className="mt-10 text-lg font-semibold">Problemas na última auditoria</h2>
-          <ul className="mt-4 space-y-3">
-            {last.report.issues.map((i) => (
-              <li key={i.id} className="rounded-lg border border-neutral-800 p-4">
-                <p className={`text-xs uppercase ${SEV[i.severity]}`}>{SEV_LABEL[i.severity]} · {i.category}</p>
-                <p className="mt-1 font-medium">{i.title} ({i.affectedUrls.length})</p>
-                <p className="mt-2 text-sm text-neutral-300">→ {i.recommendation}</p>
-              </li>
-            ))}
-          </ul>
+          <div className="site-report">
+            <Report report={applyFixAccess(last.report, plan)} showHead={false} />
+          </div>
 
-          <h2 className="mt-10 text-lg font-semibold">Histórico</h2>
-          <table className="mt-4 w-full text-left text-sm">
-            <thead className="text-neutral-500">
-              <tr><th className="py-2">Data</th><th>Nota</th><th>Críticos</th><th>Avisos</th><th>Páginas</th><th>Origem</th></tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.id} className="border-t border-neutral-800">
-                  <td className="py-2">{fmtDate(r.created_at)}</td>
-                  <td className={scoreColor(r.score)}>{r.score}</td>
-                  <td>{r.critical_count}</td>
-                  <td>{r.warning_count}</td>
-                  <td>{r.pages_crawled}</td>
-                  <td className="text-neutral-500">{r.trigger === "scheduled" ? "semanal" : "manual"}</td>
+          <h2 className="app-h2">Histórico</h2>
+          <div className="table-wrap">
+            <table className="history">
+              <thead>
+                <tr>
+                  <th>Data</th>
+                  <th>Nota</th>
+                  <th>Críticos</th>
+                  <th>Atenção</th>
+                  <th>Páginas</th>
+                  <th>Origem</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {rows.map((r) => (
+                  <tr key={r.id}>
+                    <td>{fmtDate(r.created_at)}</td>
+                    <td className={`score ${scoreTone(r.score)}`}>{r.score}</td>
+                    <td>{r.critical_count}</td>
+                    <td>{r.warning_count}</td>
+                    <td>{r.pages_crawled}</td>
+                    <td className="muted">{r.trigger === "scheduled" ? "semanal" : "manual"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </>
       )}
     </section>
   );
 }
 
-function Box({ title, items }: { title: string; items: string[] }) {
+function Box({ title, items, tone }: { title: string; items: string[]; tone: "good" | "mid" | "bad" }) {
   return (
-    <div className="rounded-lg border border-neutral-800 p-4">
-      <p className="text-sm font-medium">{title}</p>
-      <ul className="mt-2 space-y-1 text-sm text-neutral-400">
-        {items.slice(0, 8).map((t, i) => <li key={i}>{t}</li>)}
-        {items.length === 0 && <li className="text-neutral-600">nada</li>}
+    <div className={`panel change ${tone}`}>
+      <p className="vlabel">
+        {title} <b>{items.length}</b>
+      </p>
+      <ul>
+        {items.slice(0, 8).map((t, i) => (
+          <li key={i}>{t}</li>
+        ))}
+        {items.length === 0 && <li className="muted">Nada</li>}
+        {items.length > 8 && <li className="muted">+ {items.length - 8} outros</li>}
       </ul>
     </div>
   );

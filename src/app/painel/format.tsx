@@ -3,11 +3,12 @@ export const fmtDate = (iso: string) =>
 
 export const hostOf = (url: string) => new URL(url).host;
 
-export function scoreColor(score: number) {
-  return score >= 80 ? "text-emerald-400" : score >= 50 ? "text-amber-300" : "text-red-400";
+/** Classe de tom da nota no sistema visual (good, mid ou bad). */
+export function scoreTone(score: number) {
+  return score >= 85 ? "good" : score >= 60 ? "mid" : "bad";
 }
 
 export function Delta({ value }: { value: number | null }) {
   if (value === null || value === 0) return null;
-  return <span className={value > 0 ? "text-emerald-400" : "text-red-400"}>{value > 0 ? `+${value}` : value}</span>;
+  return <span className={`delta ${value > 0 ? "up" : "down"}`}>{value > 0 ? `+${value}` : value}</span>;
 }

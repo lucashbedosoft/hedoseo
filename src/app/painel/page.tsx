@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import type { SiteRow } from "@/lib/history/save";
 import { getCurrentUser } from "@/lib/supabase/server";
 import { AuditForm } from "./components";
-import { Delta, fmtDate, hostOf, scoreColor } from "./format";
+import { Delta, fmtDate, hostOf, scoreTone } from "./format";
 
 export const dynamic = "force-dynamic";
 
@@ -26,37 +26,53 @@ export default async function Painel() {
     bySite.set(a.site_id, list);
   }
 
+  const list = (sites ?? []) as SiteRow[];
+
   return (
-    <section className="mt-8">
-      <h1 className="text-2xl font-semibold">Meus sites</h1>
-      <div className="mt-4 rounded-lg border border-neutral-800 p-4">
-        <p className="mb-3 text-sm text-neutral-400">Adicione um site para auditar agora e acompanhar toda semana.</p>
+    <section>
+      <div className="app-head">
+        <p className="eyebrow">Painel</p>
+        <h1>
+          Meus <em>sites</em>
+        </h1>
+        <p className="sub">
+          Cada site adicionado é auditado agora e guardado no histórico. Ligando a reauditoria semanal, você recebe um
+          e‑mail quando a nota cai ou aparece um erro crítico novo.
+        </p>
+      </div>
+
+      <div className="panel add-site">
+        <p className="vlabel">Adicionar um site</p>
         <AuditForm />
       </div>
 
-      {(sites ?? []).length === 0 ? (
-        <p className="mt-8 text-neutral-500">Nenhum site ainda.</p>
+      {list.length === 0 ? (
+        <p className="r-empty">Nenhum site ainda. Adicione o primeiro acima.</p>
       ) : (
-        <ul className="mt-6 space-y-3">
-          {((sites ?? []) as SiteRow[]).map((s) => {
-            const list = bySite.get(s.id) ?? [];
-            const [last, prev] = list;
+        <ul className="site-list">
+          {list.map((s) => {
+            const audits = bySite.get(s.id) ?? [];
+            const [last, prev] = audits;
             return (
               <li key={s.id}>
-                <Link href={`/painel/sites/${s.id}`} className="flex items-center justify-between rounded-lg border border-neutral-800 p-4 hover:border-neutral-600">
-                  <div>
-                    <p className="font-medium">{hostOf(s.url)}</p>
-                    <p className="text-sm text-neutral-500">
-                      {last ? `Última auditoria ${fmtDate(last.created_at)}` : "Sem auditorias"} · {list.length} no histórico
+                <Link href={`/painel/sites/${s.id}`} className="site-card">
+                  <div className="min-w-0">
+                    <p className="site-host">{hostOf(s.url)}</p>
+                    <p className="site-meta">
+                      {last ? `Última auditoria ${fmtDate(last.created_at)}` : "Sem auditorias"} · {audits.length} no histórico
                       {s.weekly_enabled ? " · semanal" : ""}
+                      {last && last.critical_count > 0 ? ` · ${last.critical_count} críticos` : ""}
                     </p>
                   </div>
                   {last && (
-                    <div className="text-right">
-                      <p className={`text-3xl font-bold ${scoreColor(last.score)}`}>{last.score}</p>
-                      <p className="text-sm"><Delta value={prev ? last.score - prev.score : null} /></p>
+                    <div className={`site-score ${scoreTone(last.score)}`}>
+                      <b>{last.score}</b>
+                      <Delta value={prev ? last.score - prev.score : null} />
                     </div>
                   )}
+                  <svg className="site-arrow" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M5 12h14M13 6l6 6-6 6" />
+                  </svg>
                 </Link>
               </li>
             );

@@ -1,10 +1,6 @@
-import Link from "next/link";
+import { Shell as SiteShell } from "@/components/site/Shell";
 
-export const Arrow = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M5 12h14M13 6l6 6-6 6" />
-  </svg>
-);
+export { Arrow } from "@/components/site/Shell";
 
 export const Check = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -12,43 +8,12 @@ export const Check = () => (
   </svg>
 );
 
-/** Cabeçalho e rodapé iguais aos de /precos. */
+/** Cabeçalho e rodapé do site, com a classe da tela de login. */
 export function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="hp auth">
-      <header className="top">
-        <Link className="logo" href="/" aria-label="Hedoseo, início">
-          <svg viewBox="0 0 26 26" fill="none" aria-hidden="true">
-            <path d="M4 3v20M4 13h12M16 3v20" stroke="currentColor" strokeWidth="2" />
-            <circle cx="21.5" cy="5" r="2.2" fill="#c2a878" />
-          </svg>
-          <span>
-            <b>HEDOSEO</b>
-            <small lang="en">SEO PLATFORM</small>
-          </span>
-        </Link>
-        <nav className="nav" aria-label="Principal">
-          <Link className="hide-m" href="/">
-            Início
-          </Link>
-          <Link href="/precos">Planos</Link>
-        </nav>
-        <Link className="corner" href="/auditoria">
-          <span>Analisar grátis</span>
-        </Link>
-      </header>
+    <SiteShell className="auth" current="entrar">
       {children}
-      <footer>
-        <div className="wrap">
-          <span>© 2026 Hedoseo</span>
-          <nav aria-label="Links do rodapé">
-            <Link href="/auditoria">Auditoria de SEO grátis</Link>
-            <Link href="/precos">Planos</Link>
-            <Link href="/">Início</Link>
-          </nav>
-        </div>
-      </footer>
-    </div>
+    </SiteShell>
   );
 }
 
