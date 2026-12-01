@@ -1,6 +1,6 @@
-# HedosSEO
+# Hedoseo
 
-App web de **SEO técnico**: o usuário cola a URL do site, o HedosSEO rastreia as páginas e
+App web de **SEO técnico**: o usuário cola a URL do site, o Hedoseo rastreia as páginas e
 aponta todos os problemas técnicos, com nota por categoria e recomendação de correção.
 
 ## Rodando
@@ -14,19 +14,33 @@ npm run audit -- exemplo.com.br 30  # auditoria pelo terminal (30 = máx. de pá
 
 ## API
 
-`POST /api/audit` com `{ "url": "exemplo.com.br" }` → `AuditReport` (ver `src/lib/report-types.ts`).
-Erros: `400` (corpo/URL inválidos), `422` (site inacessível ou host interno), `500`.
+- `POST /api/audit/free` com `{ "url": "exemplo.com.br" }` → `FreeAuditPreview`: nota, notas por
+  categoria, os 3 problemas mais urgentes e a contagem do que ficou bloqueado. É o que a landing usa.
+  Limite de 5 análises por IP a cada 10 minutos (`429`).
+- `POST /api/audit` com o mesmo corpo → `AuditReport` completo (ver `src/lib/report-types.ts`).
+- `POST /api/leads` com `{ "email", "url"? }` → registra o interesse em criar conta.
+
+Erros: `400` (corpo/URL inválidos), `422` (site inacessível ou host interno), `429`, `500`.
+
+## Landing
+
+`public/landing.html` é a landing de hedoseo.com.br (HTML estático, sem build). O `next.config.ts`
+serve esse arquivo em `/`, então o formulário chama `/api/audit/free` na mesma origem.
 
 ## Estrutura
 
 ```
 src/
   app/
-    api/audit/route.ts      # endpoint HTTP
-    page.tsx                # página provisória (a interface 3D substitui)
+    api/audit/route.ts      # relatório completo
+    api/audit/free/route.ts # prévia grátis usada pela landing
+    api/leads/route.ts      # cadastro de interesse (e-mail)
+    painel/page.tsx         # página provisória com o relatório completo (a interface 3D substitui)
   lib/
     report-types.ts         # contrato do relatório (backend ↔ UI)
     audit.ts                # orquestra: crawl → checks → nota
+    free-preview.ts         # corta o relatório completo na prévia grátis
+    rate-limit.ts           # limite por IP em memória
     scoring.ts              # cálculo das notas
     crawler/
       crawler.ts            # crawl BFS com concorrência, orçamento de tempo e limite de páginas
@@ -39,6 +53,7 @@ src/
       types.ts              # interface Check + helpers
       status.ts, crawlability.ts, indexability.ts, onpage.ts,
       links.ts, performance.ts, structured-data.ts, security.ts, mobile.ts
+public/landing.html         # landing servida em "/"
 tests/                      # vitest + servidor HTTP de exemplo com problemas conhecidos
 docs/DECISIONS.md           # decisões de arquitetura e suposições
 ```

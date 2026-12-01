@@ -29,7 +29,26 @@ sem confirmação e merecem revisão.
 - Links não rastreados são verificados com HEAD e, se o servidor responder mal (403/405/5xx),
   confirmados com GET. 401/403/429 em links externos **não** contam como quebrado
   (muitos sites bloqueiam robôs).
-- User-agent `HedosSEO-Bot/0.1` **[SUPOSIÇÃO]**: a URL `hedosseo.app/bot` no UA é provisória.
+- User-agent `Hedoseo-Bot/0.1` **[SUPOSIÇÃO]**: a página `hedoseo.com.br/bot` citada no UA ainda não existe.
+
+## Auditoria grátis na landing
+- **A landing passou a morar neste repositório** (`public/landing.html`, servida em `/` por um
+  rewrite no `next.config.ts`). **[SUPOSIÇÃO]**: hedoseo.com.br passa a apontar para o deploy
+  deste app na Vercel, no lugar do projeto estático antigo. Assim landing e API ficam na mesma
+  origem e não é preciso CORS. Os cabeçalhos do `vercel.json` antigo foram para o `next.config.ts`.
+- **O corte do resultado é feito no servidor** (`POST /api/audit/free` → `FreeAuditPreview`):
+  o navegador nunca recebe os problemas bloqueados, só a contagem por gravidade.
+- **[SUPOSIÇÃO] O que é grátis**: nota geral, nota das 8 categorias, os 3 problemas mais urgentes
+  com descrição, correção, número de páginas afetadas e uma URL de exemplo. Bloqueado: os demais
+  problemas e a lista completa de URLs.
+- **[SUPOSIÇÃO] Rate limit**: 5 análises por IP a cada 10 minutos, em memória. Na Vercel cada
+  instância tem a própria memória, então é aproximado; trocar por Redis (ex.: Upstash) depois.
+- **[SUPOSIÇÃO] Cadastro**: ainda não há contas nem banco. O botão "Criar conta grátis" envia o
+  e-mail para `POST /api/leads`, que só registra no log do servidor, e a tela diz que a pessoa
+  entrou na lista de acesso antecipado. Trocar por cadastro real quando houver contas.
+- **Pendente**: `POST /api/audit` (relatório completo) continua aberto e sem limite, usado pela
+  página provisória `/painel`. Precisa ficar atrás de login antes de divulgar o site.
+- O arquivo estático da landing não passa por build; estilos e script ficam inline, como no original.
 
 ## Segurança
 - **Proteção SSRF**: como o servidor busca URLs digitadas pelo usuário, cada host (inclusive
@@ -37,7 +56,7 @@ sem confirmação e merecem revisão.
   (localhost, 10/8, 172.16/12, 192.168/16, 169.254/16 de metadata de nuvem, IPv6 privado).
   Limitação conhecida: não cobre DNS rebinding entre o lookup e a conexão.
 - Corpo de resposta limitado a 5 MB; no máximo 10 redirecionamentos.
-- **Falta**: rate limit por IP no `/api/audit` (necessário antes de abrir ao público).
+- **Falta**: rate limit e login no `/api/audit` completo (a prévia grátis já tem limite por IP).
 
 ## Pontuação **[SUPOSIÇÃO]**
 - Cada categoria começa em 100. Cada problema desconta crítico 30 / aviso 12 / nota 3,

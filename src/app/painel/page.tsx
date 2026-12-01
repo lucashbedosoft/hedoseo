@@ -47,7 +47,7 @@ export default function Home() {
       <nav className="relative z-10 mx-auto flex max-w-6xl items-center justify-between px-4 py-5 sm:px-6">
         <button onClick={() => setState({ phase: "idle" })} className="flex items-center gap-2">
           <span className="h-7 w-7 rounded-lg bg-gradient-to-br from-violet-500 via-cyan-400 to-fuchsia-500 shadow-[0_0_24px_rgba(124,92,255,0.7)]" />
-          <span className="font-display text-lg font-semibold tracking-tight text-white">hedosseo</span>
+          <span className="font-display text-lg font-semibold tracking-tight text-white">Hedoseo</span>
         </button>
         <span className="glass rounded-full px-3 py-1 text-xs text-white/60">Beta</span>
       </nav>

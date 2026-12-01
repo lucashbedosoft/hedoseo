@@ -6,7 +6,7 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const grotesk = Space_Grotesk({ subsets: ["latin"], variable: "--font-grotesk" });
 
 export const metadata: Metadata = {
-  title: "HedosSEO — Auditoria técnica de SEO",
+  title: "Hedoseo — Auditoria técnica de SEO",
   description: "Encontre todos os problemas técnicos de SEO do seu site.",
 };
 
