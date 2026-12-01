@@ -221,3 +221,5 @@
 @media (max-width: 760px) {
   .hp .field input { flex: none; height: 54px; }
 }
+.hp .r-upsell ul { display: grid; gap: 4px; margin-top: 10px; list-style: none; font-size: 14px; color: var(--stone); }
+.hp .r-upsell li::before { content: "— "; color: var(--brass); }

@@ -314,3 +314,38 @@
 @media (prefers-reduced-motion: reduce) {
   .hp.js [data-fx] { opacity: 1; transform: none; }
 }
+
+/* ---------- /precos: o que o Pro muda ---------- */
+.hp .gains { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; list-style: none; border: 1px solid var(--hair); background: var(--hair); }
+.hp .gain { position: relative; display: flex; flex-direction: column; padding: 30px 26px 34px; background: linear-gradient(170deg, var(--surface), var(--bg)); }
+.hp .gain-n { font: italic 300 18px/1 var(--display); color: var(--brass); }
+.hp .gain-stat { margin-top: 26px; padding-bottom: 20px; border-bottom: 1px solid var(--hair); }
+.hp .gain-stat b { display: block; font: 300 clamp(40px, 3.6vw, 52px)/1 var(--display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.hp .gain-stat span { display: block; margin-top: 8px; font: 600 10.5px/1.3 var(--body); letter-spacing: 0.16em; text-transform: uppercase; color: var(--stone); }
+.hp .gain h3 { margin-top: 20px; font: 400 21px/1.25 var(--display); letter-spacing: -0.01em; }
+.hp .gain p:last-child { margin-top: 10px; font-size: 14.5px; color: var(--stone); }
+
+/* ---------- /precos: qual escolher ---------- */
+.hp .fit { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.hp .fit-col { padding: 28px 28px 30px; border: 1px solid var(--hair); background: var(--bg); }
+.hp .fit-col.pro { border-color: rgba(var(--brass-rgb), 0.55); background: linear-gradient(170deg, var(--raise), var(--surface)); }
+.hp .fit-col.pro .side-tag { color: var(--brass); }
+.hp .fit-col h3 { margin-top: 12px; font: 300 26px/1.2 var(--display); letter-spacing: -0.012em; }
+.hp .fit-col ul { display: grid; gap: 10px; margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--hair); list-style: none; }
+.hp .fit-col li { display: flex; gap: 12px; font-size: 15px; color: var(--text-2); }
+.hp .fit-col svg { flex: none; width: 18px; height: 18px; margin-top: 2px; fill: none; stroke: var(--brass); stroke-width: 1.7; }
+
+/* ---------- /precos: grupos da tabela ---------- */
+.hp .cmp-row.group > * { padding-top: 34px; padding-bottom: 12px; }
+.hp .cmp-row.group span[role="rowheader"] { font: 600 11px/1 var(--body); letter-spacing: 0.18em; text-transform: uppercase; color: var(--brass); }
+
+@media (max-width: 1000px) {
+  .hp .gains { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hp .fit { grid-template-columns: 1fr; }
+}
+@media (max-width: 760px) {
+  .hp .gains { grid-template-columns: 1fr; }
+  .hp .gain { padding: 24px 20px 26px; }
+  .hp .cmp-row.group > .g-fill { display: none; }
+  .hp .cmp-row.group span[role="rowheader"] { grid-column: 1 / -1; padding-left: 0; }
+}

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Fragment } from "react";
 import { PIX_PERIOD_DAYS, PLANS, type PlanId } from "@/lib/billing/plans";
+import { ALL_CHECKS } from "@/lib/checks";
 import { getCurrentUser } from "@/lib/supabase/server";
 import { CheckoutButtons } from "./CheckoutButtons";
 import { PromptTabs, Reveal } from "@/components/hedo/client";
@@ -18,6 +19,7 @@ export const metadata: Metadata = {
 };
 
 const n = new Intl.NumberFormat("pt-BR");
+const CHECKS = ALL_CHECKS.length;
 
 
 /** Linhas do cartão de exemplo no topo: [o que vem, vem no Grátis para este problema?] */
@@ -35,16 +37,106 @@ type Cell = boolean | string;
 const ORDER: PlanId[] = ["free", "pro", "agency"];
 const { free, pro, agency } = PLANS;
 
-const ROWS: { label: string; hint?: string; values: [Cell, Cell, Cell] }[] = [
-  { label: "Auditorias por mês", values: [n.format(free.limits.auditsPerMonth), n.format(pro.limits.auditsPerMonth), n.format(agency.limits.auditsPerMonth)] },
-  { label: "Páginas por auditoria", values: [n.format(free.limits.maxPagesPerAudit), n.format(pro.limits.maxPagesPerAudit), n.format(agency.limits.maxPagesPerAudit)] },
-  { label: "Sites por mês", values: [sites(free.limits.maxSitesPerMonth), sites(pro.limits.maxSitesPerMonth), sites(agency.limits.maxSitesPerMonth)] },
-  { label: "Erros técnicos de SEO", hint: "Indexação, títulos, links, velocidade, dados estruturados", values: [true, true, true] },
-  { label: "Perda estimada em R$", hint: "Quanto cada problema pode estar custando", values: [true, true, true] },
-  { label: "Reauditoria semanal", hint: "Com alerta por e‑mail quando algo piora", values: [true, true, true] },
-  { label: "Correção pronta para colar", hint: "O código certo de cada página afetada", values: ["Só o problema mais importante", "Todos os problemas", "Todos os problemas"] },
-  { label: "Prompts para IA", hint: "Editor de código, ChatGPT ou Gemini, servidor e textos", values: ["Só o problema mais importante", "Todos os problemas", "Todos os problemas"] },
-  { label: "Relatórios com a sua marca", values: [false, false, "Em breve"] },
+const secs = (ms: number) => (ms < 60_000 ? `${Math.round(ms / 1000)} s` : `${n.format(Math.round(ms / 6_000) / 10)} min`);
+const per = (pick: (id: PlanId) => string): [Cell, Cell, Cell] => [pick("free"), pick("pro"), pick("agency")];
+const L = (id: PlanId) => PLANS[id].limits;
+
+/** Tabela em grupos. Tudo que é número vem de PLANS e de ALL_CHECKS, então muda sozinho com o código. */
+const GROUPS: { title: string; rows: { label: string; hint?: string; values: [Cell, Cell, Cell] }[] }[] = [
+  {
+    title: "Análise",
+    rows: [
+      { label: "Verificações de SEO", hint: "Indexação, títulos, links, velocidade, segurança, celular, dados estruturados", values: per(() => `${CHECKS}`) },
+      { label: "Páginas por auditoria", values: per((id) => n.format(L(id).maxPagesPerAudit)) },
+      { label: "Profundidade", hint: "Níveis de links seguidos a partir da página inicial", values: per((id) => `${L(id).crawl.maxDepth} níveis`) },
+      { label: "Links checados", hint: "Links testados para achar os quebrados", values: per((id) => `até ${n.format(L(id).crawl.maxLinkChecks)}`) },
+      { label: "Tempo de rastreamento", hint: "Quanto tempo a auditoria pode passar lendo o site", values: per((id) => `até ${secs(L(id).crawl.budgetMs)}`) },
+    ],
+  },
+  {
+    title: "Resultado",
+    rows: [
+      { label: "Nota de 0 a 100 e notas por área", values: [true, true, true] },
+      { label: "Perda estimada em R$", hint: "Total e por problema", values: [true, true, true] },
+      { label: "Correção pronta para colar", hint: "O código certo de cada página afetada", values: ["Só o problema mais importante", "Todos os problemas", "Todos os problemas"] },
+      { label: "Prompts para IA", hint: "Editor de código, ChatGPT ou Gemini, servidor e textos", values: ["Só o problema mais importante", "Todos os problemas", "Todos os problemas"] },
+    ],
+  },
+  {
+    title: "Acompanhamento",
+    rows: [
+      { label: "Histórico e gráfico da nota", values: [true, true, true] },
+      { label: "Reauditoria semanal", hint: "Com alerta por e‑mail quando a nota cai ou surge erro crítico", values: [true, true, true] },
+      { label: "O que é novo, piorou ou foi resolvido", hint: "Comparação entre as duas últimas auditorias", values: [true, true, true] },
+    ],
+  },
+  {
+    title: "Volume por mês",
+    rows: [
+      { label: "Auditorias", values: per((id) => n.format(L(id).auditsPerMonth)) },
+      { label: "Sites diferentes", values: per((id) => sites(L(id).maxSitesPerMonth)) },
+      { label: "Relatórios com a sua marca", values: [false, false, "Em breve"] },
+    ],
+  },
+];
+
+/** Os quatro ganhos do Pro, com os números tirados dos limites dos planos. */
+const GAINS = [
+  {
+    stat: "Todos",
+    statLabel: "os problemas com código",
+    title: "Correção pronta em cada problema",
+    text: "No Grátis, só o problema mais importante vem com o código. No Pro, cada problema traz o trecho certo para colar em cada página afetada.",
+  },
+  {
+    stat: "4",
+    statLabel: "versões de prompt",
+    title: "Prompts para a ferramenta que você usa",
+    text: "Editor de código com IA, ChatGPT ou Gemini, servidor e hospedagem, e textos. Cada prompt já vem com o endereço, o código atual e o que mudar.",
+  },
+  {
+    stat: n.format(pro.limits.maxPagesPerAudit),
+    statLabel: "páginas por auditoria",
+    title: "Auditoria mais funda",
+    text: `${pro.limits.crawl.maxDepth} níveis de links e até ${n.format(pro.limits.crawl.maxLinkChecks)} links checados, contra ${free.limits.maxPagesPerAudit} páginas, ${free.limits.crawl.maxDepth} níveis e ${free.limits.crawl.maxLinkChecks} links no Grátis. Em site grande, isso acha problemas que a análise rápida não alcança.`,
+  },
+  {
+    stat: n.format(pro.limits.auditsPerMonth),
+    statLabel: "auditorias por mês",
+    title: "Espaço para corrigir e conferir",
+    text: `Corrija, audite de novo e veja a nota subir, em até ${sites(pro.limits.maxSitesPerMonth)} por mês.`,
+  },
+];
+
+/** Para quem cada plano faz sentido. */
+const FIT: { plan: PlanId; title: string; items: string[] }[] = [
+  {
+    plan: "free",
+    title: "Para conhecer",
+    items: [
+      `Seu site tem até ${free.limits.maxPagesPerAudit} páginas`,
+      "Você quer saber a nota e o que está errado",
+      "Você consegue corrigir a partir da explicação",
+    ],
+  },
+  {
+    plan: "pro",
+    title: "Para corrigir de verdade",
+    items: [
+      `O site tem mais de ${free.limits.maxPagesPerAudit} páginas`,
+      "Você quer o código pronto ou usa IA para mexer no site",
+      "Você vai auditar de novo depois de corrigir",
+    ],
+  },
+  {
+    plan: "agency",
+    title: "Para vários clientes",
+    items: [
+      `Você cuida de mais de ${pro.limits.maxSitesPerMonth} sites por mês`,
+      `Os sites têm mais de ${n.format(pro.limits.maxPagesPerAudit)} páginas`,
+      `Você precisa de mais de ${pro.limits.auditsPerMonth} auditorias por mês`,
+    ],
+  },
 ];
 
 function CellView({ v }: { v: Cell }) {
@@ -167,6 +259,10 @@ export default async function Precos() {
               <ul>
                 <li>
                   <Check />
+                  {CHECKS} verificações de SEO em cada auditoria
+                </li>
+                <li>
+                  <Check />
                   <span>
                     <strong>{n.format(free.limits.auditsPerMonth)} auditorias</strong> por mês
                   </span>
@@ -174,6 +270,10 @@ export default async function Precos() {
                 <li>
                   <Check />
                   Até {n.format(free.limits.maxPagesPerAudit)} páginas por auditoria
+                </li>
+                <li>
+                  <Check />
+                  {free.limits.crawl.maxDepth} níveis de links e até {n.format(free.limits.crawl.maxLinkChecks)} links checados
                 </li>
                 <li>
                   <Check />
@@ -238,6 +338,10 @@ export default async function Precos() {
                 </li>
                 <li>
                   <Check />
+                  {pro.limits.crawl.maxDepth} níveis de links e até {n.format(pro.limits.crawl.maxLinkChecks)} links checados
+                </li>
+                <li>
+                  <Check />
                   {sites(pro.limits.maxSitesPerMonth)}
                 </li>
                 <li>
@@ -278,6 +382,10 @@ export default async function Precos() {
                 </li>
                 <li>
                   <Check />
+                  {agency.limits.crawl.maxDepth} níveis de links e até {n.format(agency.limits.crawl.maxLinkChecks)} links checados
+                </li>
+                <li>
+                  <Check />
                   {sites(agency.limits.maxSitesPerMonth)}
                 </li>
                 <li>
@@ -293,6 +401,38 @@ export default async function Precos() {
               </ul>
               <CheckoutButtons plan="agency" planName={agency.name} loggedIn={!!user} primary={false} />
             </article>
+          </div>
+        </section>
+
+        <section className="section" aria-labelledby="pro-title">
+          <div className="wrap">
+            <div className="section-head">
+              <div>
+                <p className="eyebrow" data-fx>
+                  O que o Pro muda
+                </p>
+                <h2 id="pro-title" data-fx style={{ ["--d" as string]: 100 }}>
+                  Do diagnóstico <em>à correção</em>.
+                </h2>
+              </div>
+              <p className="lead" data-fx style={{ ["--d" as string]: 250 }}>
+                O Grátis mostra o que está errado e quanto custa. O Pro entrega o que fazer em cada problema e analisa o
+                site com mais profundidade.
+              </p>
+            </div>
+            <ol className="gains">
+              {GAINS.map((g, i) => (
+                <li key={g.title} className="gain" data-fx style={{ ["--d" as string]: i * 120 }}>
+                  <span className="gain-n">0{i + 1}</span>
+                  <p className="gain-stat">
+                    <b>{g.stat}</b>
+                    <span>{g.statLabel}</span>
+                  </p>
+                  <h3>{g.title}</h3>
+                  <p>{g.text}</p>
+                </li>
+              ))}
+            </ol>
           </div>
         </section>
 
@@ -361,6 +501,41 @@ export default async function Precos() {
           </div>
         </section>
 
+        <section className="section" aria-labelledby="fit-title">
+          <div className="wrap">
+            <div className="section-head">
+              <div>
+                <p className="eyebrow" data-fx>
+                  Qual escolher
+                </p>
+                <h2 id="fit-title" data-fx style={{ ["--d" as string]: 100 }}>
+                  Assine só se <em>fizer sentido</em>.
+                </h2>
+              </div>
+              <p className="lead" data-fx style={{ ["--d" as string]: 250 }}>
+                Comece pelo Grátis. Se a primeira auditoria mostrar muitos problemas ou uma perda alta, o Pro costuma se
+                pagar.
+              </p>
+            </div>
+            <div className="fit">
+              {FIT.map((f, i) => (
+                <div key={f.plan} className={`fit-col${f.plan === "pro" ? " pro" : ""}`} data-fx style={{ ["--d" as string]: i * 120 }}>
+                  <p className="side-tag">{PLANS[f.plan].name}</p>
+                  <h3>{f.title}</h3>
+                  <ul>
+                    {f.items.map((t) => (
+                      <li key={t}>
+                        <Check />
+                        {t}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
         <section className="section" id="comparar" aria-labelledby="inclui-title">
           <div className="wrap">
             <div className="section-head">
@@ -388,22 +563,32 @@ export default async function Precos() {
                   </span>
                 ))}
               </div>
-              {ROWS.map((r) => (
-                <div className="cmp-row" role="row" key={r.label}>
-                  <div className="cmp-label" role="rowheader">
-                    <b>{r.label}</b>
-                    {r.hint && <small>{r.hint}</small>}
+              {GROUPS.map((g) => (
+                <Fragment key={g.title}>
+                  <div className="cmp-row group" role="row">
+                    <span role="rowheader">{g.title}</span>
+                    <span className="g-fill" role="cell" />
+                    <span className="g-fill pro" role="cell" />
+                    <span className="g-fill" role="cell" />
                   </div>
-                  {r.values.map((v, i) => (
-                    <div
-                      key={ORDER[i]}
-                      role="cell"
-                      className={`cmp-val${ORDER[i] === "pro" ? " pro" : ""}${v === false ? " dim" : ""}`}
-                    >
-                      <CellView v={v} />
+                  {g.rows.map((r) => (
+                    <div className="cmp-row" role="row" key={r.label}>
+                      <div className="cmp-label" role="rowheader">
+                        <b>{r.label}</b>
+                        {r.hint && <small>{r.hint}</small>}
+                      </div>
+                      {r.values.map((v, i) => (
+                        <div
+                          key={ORDER[i]}
+                          role="cell"
+                          className={`cmp-val${ORDER[i] === "pro" ? " pro" : ""}${v === false ? " dim" : ""}`}
+                        >
+                          <CellView v={v} />
+                        </div>
+                      ))}
                     </div>
                   ))}
-                </div>
+                </Fragment>
               ))}
             </div>
           </div>

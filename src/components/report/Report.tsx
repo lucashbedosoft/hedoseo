@@ -4,6 +4,9 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { AuditReport, FixItem, FixPrompt, Issue, LossRange, Severity } from "@/lib/report-types";
 import { CATEGORY_LABEL, SEVERITY_META, scoreLabel } from "@/lib/report-meta";
+import { PLANS } from "@/lib/billing/plans";
+
+const PRO = PLANS.pro.limits;
 
 const brl = (v: number) => `R$ ${Math.round(v).toLocaleString("pt-BR")}`;
 const mid = (l: LossRange) => (l.minBRL + l.maxBRL) / 2;
@@ -247,12 +250,19 @@ export function Report({
 
       {locked > 0 && (
         <div className="r-upsell">
-          <p>
-            <b>
-              {locked} {locked === 1 ? "problema tem" : "problemas têm"} correção pronta e prompts no plano Pro.
-            </b>{" "}
-            No Grátis, só o problema mais importante vem com eles.
-          </p>
+          <div>
+            <p>
+              <b>
+                {locked} {locked === 1 ? "problema tem" : "problemas têm"} correção pronta no plano Pro.
+              </b>{" "}
+              No Grátis, só o problema mais importante vem com ela.
+            </p>
+            <ul>
+              <li>O código certo para colar em cada página afetada</li>
+              <li>Prompts para editor de código, ChatGPT ou Gemini, servidor e textos</li>
+              <li>Auditoria mais funda: até {PRO.maxPagesPerAudit.toLocaleString("pt-BR")} páginas e {PRO.crawl.maxDepth} níveis de links</li>
+            </ul>
+          </div>
           <Link className="btn btn-solid" href="/precos">
             Ver o Pro
           </Link>
