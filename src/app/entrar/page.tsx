@@ -3,49 +3,141 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { getCurrentUser } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
-import { signIn, signUp } from "./actions";
+import { forgotPassword, signIn, signUp } from "./actions";
+import { Arrow, Check, Notice, Shell } from "./ui";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Entrar", robots: { index: false, follow: true } };
+export const metadata: Metadata = { title: "Entrar ou criar conta", robots: { index: false, follow: true } };
+
+type Mode = "entrar" | "criar" | "senha";
+
+const COPY: Record<Mode, { title: React.ReactNode; button: string }> = {
+  entrar: { title: <>Bem-vindo <em>de volta.</em></>, button: "Entrar" },
+  criar: { title: <>Crie sua conta <em>grátis.</em></>, button: "Criar conta" },
+  senha: { title: <>Crie uma <em>senha nova.</em></>, button: "Enviar link" },
+};
 
 export default async function Entrar({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string; erro?: string; info?: string; email?: string }>;
+  searchParams: Promise<{ next?: string; erro?: string; info?: string; email?: string; modo?: string }>;
 }) {
-  const { next = "/painel", erro, info, email } = await searchParams;
+  const { next: rawNext = "/painel", erro, info, email, modo } = await searchParams;
+  const next = rawNext.startsWith("/") && !rawNext.startsWith("//") ? rawNext : "/painel";
   const { user } = await getCurrentUser();
-  if (user) redirect(next.startsWith("/") && !next.startsWith("//") ? next : "/painel");
+  if (user) redirect(next);
 
-  const input =
-    "w-full rounded-lg border border-neutral-700 bg-neutral-900 px-4 py-3 outline-none focus:border-neutral-400";
+  const mode: Mode = modo === "criar" || modo === "senha" ? modo : "entrar";
+  const href = (m: Mode) => {
+    const q = new URLSearchParams({ next });
+    if (m !== "entrar") q.set("modo", m);
+    if (email) q.set("email", email);
+    return `/entrar?${q}`;
+  };
+  const action = mode === "criar" ? signUp : mode === "senha" ? forgotPassword : signIn;
+
   return (
-    <main className="min-h-screen bg-neutral-950 px-4 py-16 text-neutral-100">
-      <div className="mx-auto max-w-sm">
-        <Link href="/" className="text-sm text-neutral-400 hover:text-neutral-200">← Hedoseo</Link>
-        <h1 className="mt-6 text-2xl font-semibold">Entrar ou criar conta</h1>
-        <p className="mt-2 text-sm text-neutral-400">
-          Com conta, suas auditorias ficam salvas, o site é reauditado toda semana e você recebe
-          alerta por e-mail se algo piorar.
-        </p>
-        {!isSupabaseConfigured() && (
-          <p className="mt-6 rounded-lg border border-amber-700 p-3 text-sm text-amber-300">
-            Supabase não configurado neste ambiente. Veja docs/CONTAS.md.
-          </p>
-        )}
-        {erro && <p className="mt-6 rounded-lg border border-red-800 p-3 text-sm text-red-300">{erro}</p>}
-        {info && <p className="mt-6 rounded-lg border border-sky-800 p-3 text-sm text-sky-300">{info}</p>}
-        <form className="mt-6 space-y-3">
-          <input type="hidden" name="next" value={next} />
-          <input name="email" type="email" required autoComplete="email" defaultValue={email} placeholder="voce@empresa.com.br" className={input} />
-          <input name="password" type="password" required minLength={8} autoComplete="current-password" placeholder="Senha (mín. 8 caracteres)" className={input} />
-          <div className="flex gap-2">
-            <button formAction={signIn} className="flex-1 rounded-lg bg-white px-5 py-3 font-medium text-black">Entrar</button>
-            <button formAction={signUp} className="flex-1 rounded-lg border border-neutral-600 px-5 py-3 font-medium">Criar conta</button>
-          </div>
-        </form>
-      </div>
-    </main>
+    <Shell>
+      <main id="conteudo" className="auth-main">
+        <div className="wrap auth-grid">
+          <section className="auth-intro" aria-labelledby="auth-pitch">
+            <p className="eyebrow">Sua conta Hedoseo</p>
+            <h2 id="auth-pitch">
+              O SEO do seu site, <em>sempre de olho.</em>
+            </h2>
+            <ul className="perks">
+              <li>
+                <Check />
+                <span>
+                  <strong>Auditorias salvas</strong> para comparar o antes e o depois.
+                </span>
+              </li>
+              <li>
+                <Check />
+                <span>
+                  <strong>Reauditoria toda semana</strong>, com alerta por e-mail quando algo piora.
+                </span>
+              </li>
+              <li>
+                <Check />
+                <span>
+                  <strong>Grátis para começar.</strong> Sem cartão.
+                </span>
+              </li>
+            </ul>
+          </section>
+
+          <section className="auth-card" aria-labelledby="auth-title">
+            {mode !== "senha" ? (
+              <nav className="auth-tabs" aria-label="Entrar ou criar conta">
+                <Link href={href("entrar")} aria-current={mode === "entrar" ? "page" : undefined} replace>
+                  Entrar
+                </Link>
+                <Link href={href("criar")} aria-current={mode === "criar" ? "page" : undefined} replace>
+                  Criar conta
+                </Link>
+              </nav>
+            ) : (
+              <Link className="auth-back" href={href("entrar")}>
+                ← Voltar para entrar
+              </Link>
+            )}
+
+            <h1 id="auth-title">{COPY[mode].title}</h1>
+            {mode === "senha" && (
+              <p className="auth-sub">Digite o e-mail da sua conta. Mandamos um link para você criar uma senha nova.</p>
+            )}
+
+            {!isSupabaseConfigured() && <Notice erro="Login indisponível neste ambiente." />}
+            <Notice erro={erro} info={info} />
+
+            <form action={action} className="auth-form">
+              <input type="hidden" name="next" value={next} />
+              <label className="field">
+                <span className="vlabel">E-mail</span>
+                <input name="email" type="email" required autoComplete="email" defaultValue={email} placeholder="voce@empresa.com.br" />
+              </label>
+              {mode !== "senha" && (
+                <label className="field">
+                  <span className="vlabel">Senha</span>
+                  <input
+                    name="password"
+                    type="password"
+                    required
+                    minLength={mode === "criar" ? 8 : undefined}
+                    autoComplete={mode === "criar" ? "new-password" : "current-password"}
+                    placeholder={mode === "criar" ? "Pelo menos 8 caracteres" : "Sua senha"}
+                  />
+                </label>
+              )}
+              <button className="btn btn-solid" type="submit">
+                {COPY[mode].button} <Arrow />
+              </button>
+            </form>
+
+            <p className="auth-alt">
+              {mode === "entrar" && (
+                <>
+                  <Link href={href("senha")}>Esqueci minha senha</Link>
+                  <span aria-hidden="true">·</span>
+                  <Link href={href("criar")}>Ainda não tenho conta</Link>
+                </>
+              )}
+              {mode === "criar" && (
+                <>
+                  Já tem conta? <Link href={href("entrar")}>Entrar</Link>
+                </>
+              )}
+              {mode === "senha" && (
+                <>
+                  Lembrou? <Link href={href("entrar")}>Entrar</Link>
+                </>
+              )}
+            </p>
+          </section>
+        </div>
+      </main>
+    </Shell>
   );
 }
