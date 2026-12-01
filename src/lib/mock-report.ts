@@ -1,0 +1,116 @@
+import type { AuditReport } from "./report-types";
+
+// SUPOSIÇÃO: dados de exemplo usados enquanto o backend (/api/audit) não existe
+// ou falha. Remover o fallback quando o crawler estiver pronto.
+export function mockReport(url: string): AuditReport {
+  const host = url.replace(/^https?:\/\//, "").replace(/\/$/, "");
+  const base = `https://${host}`;
+  return {
+    url: base,
+    scannedAt: new Date().toISOString(),
+    pagesCrawled: 148,
+    score: 72,
+    categories: [
+      { category: "crawlability", score: 88 },
+      { category: "indexability", score: 64 },
+      { category: "performance", score: 58 },
+      { category: "onpage", score: 71 },
+      { category: "links", score: 80 },
+      { category: "structured-data", score: 45 },
+      { category: "security", score: 95 },
+      { category: "mobile", score: 83 },
+    ],
+    issues: [
+      {
+        id: "noindex-on-indexable",
+        category: "indexability",
+        severity: "critical",
+        title: "Páginas importantes com noindex",
+        description: "Páginas com tráfego potencial estão marcadas com meta robots noindex e não aparecem no Google.",
+        affectedUrls: [`${base}/produtos`, `${base}/blog/guia-completo`],
+        recommendation: "Remova a diretiva noindex dessas páginas ou confirme que a exclusão é intencional.",
+      },
+      {
+        id: "broken-internal-links",
+        category: "links",
+        severity: "critical",
+        title: "Links internos quebrados (404)",
+        description: "Links internos apontam para páginas que retornam 404, desperdiçando crawl budget e autoridade.",
+        affectedUrls: [`${base}/sobre`, `${base}/contato`, `${base}/blog`],
+        recommendation: "Atualize os links para URLs válidas ou crie redirecionamentos 301.",
+      },
+      {
+        id: "slow-lcp",
+        category: "performance",
+        severity: "critical",
+        title: "LCP acima de 4s",
+        description: "O maior elemento visível demora mais de 4 segundos para renderizar em conexões móveis.",
+        affectedUrls: [base, `${base}/produtos`],
+        recommendation: "Otimize a imagem hero (AVIF/WebP), use preload e reduza o JavaScript bloqueante.",
+      },
+      {
+        id: "missing-meta-description",
+        category: "onpage",
+        severity: "warning",
+        title: "Meta description ausente",
+        description: "Sem meta description, o Google gera um snippet automático que costuma converter menos.",
+        affectedUrls: [`${base}/blog/post-1`, `${base}/blog/post-2`, `${base}/blog/post-3`, `${base}/faq`],
+        recommendation: "Escreva descrições únicas de 120 a 155 caracteres para cada página.",
+      },
+      {
+        id: "duplicate-title",
+        category: "onpage",
+        severity: "warning",
+        title: "Títulos duplicados",
+        description: "Várias páginas compartilham o mesmo <title>, o que confunde os buscadores.",
+        affectedUrls: [`${base}/categoria/a`, `${base}/categoria/b`],
+        recommendation: "Crie títulos únicos e descritivos com a palavra-chave principal no início.",
+      },
+      {
+        id: "missing-canonical",
+        category: "indexability",
+        severity: "warning",
+        title: "Canonical ausente",
+        description: "Páginas com parâmetros de URL não declaram canonical e podem gerar conteúdo duplicado.",
+        affectedUrls: [`${base}/produtos?sort=price`, `${base}/produtos?page=2`],
+        recommendation: "Adicione <link rel=\"canonical\"> apontando para a versão principal.",
+      },
+      {
+        id: "invalid-structured-data",
+        category: "structured-data",
+        severity: "warning",
+        title: "Schema Product inválido",
+        description: "O JSON-LD de produto não tem os campos obrigatórios offers e price.",
+        affectedUrls: [`${base}/produtos/item-1`],
+        recommendation: "Complete o schema Product e valide no Rich Results Test.",
+      },
+      {
+        id: "images-missing-alt",
+        category: "onpage",
+        severity: "notice",
+        title: "Imagens sem texto alternativo",
+        description: "Imagens sem alt prejudicam acessibilidade e o ranqueamento no Google Imagens.",
+        affectedUrls: [base, `${base}/sobre`],
+        recommendation: "Adicione alt descritivo a imagens de conteúdo.",
+      },
+      {
+        id: "redirect-chain",
+        category: "crawlability",
+        severity: "notice",
+        title: "Cadeias de redirecionamento",
+        description: "Algumas URLs passam por 2 ou mais redirecionamentos antes do destino final.",
+        affectedUrls: [`http://${host}/antigo`],
+        recommendation: "Aponte o redirecionamento direto para a URL final.",
+      },
+      {
+        id: "tap-targets-small",
+        category: "mobile",
+        severity: "notice",
+        title: "Alvos de toque pequenos",
+        description: "Botões e links no mobile têm menos de 48px e ficam próximos demais.",
+        affectedUrls: [`${base}/contato`],
+        recommendation: "Aumente a área clicável para pelo menos 48×48px.",
+      },
+    ],
+  };
+}

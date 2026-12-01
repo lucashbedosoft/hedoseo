@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hedoseo — Plataforma de SEO: auditoria, ranking e relatórios</title>
+<meta name="description" content="Hedoseo é a plataforma de SEO para donos de sites e profissionais: auditoria técnica, rastreamento de palavras-chave, backlinks e relatórios em um só lugar.">
+<meta name="robots" content="index, follow">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#141311">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Hedoseo">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:title" content="Hedoseo — Plataforma de SEO: auditoria, ranking e relatórios">
+<meta property="og:description" content="Auditoria técnica, rastreamento de palavras-chave, backlinks e relatórios em um só lugar.">
+<meta property="og:url" content="https://hedoseo.com.br/">
+<meta property="og:image" content="https://hedoseo.com.br/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Hedoseo, plataforma de SEO: auditoria, ranking e relatórios">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Hedoseo — Plataforma de SEO">
+<meta name="twitter:description" content="Auditoria técnica, rastreamento de palavras-chave, backlinks e relatórios em um só lugar.">
+<meta name="twitter:image" content="https://hedoseo.com.br/og.png">
+<link rel="canonical" href="https://hedoseo.com.br/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/apple-touch-icon.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[
+{"@type":"Organization","@id":"https://hedoseo.com.br/#org","name":"Hedoseo","url":"https://hedoseo.com.br/","logo":{"@type":"ImageObject","url":"https://hedoseo.com.br/logo.png","width":512,"height":512}},
+{"@type":"WebSite","@id":"https://hedoseo.com.br/#site","name":"Hedoseo","alternateName":"Hedoseo SEO","url":"https://hedoseo.com.br/","inLanguage":"pt-BR","publisher":{"@id":"https://hedoseo.com.br/#org"},"description":"Plataforma de SEO para donos de sites e profissionais: auditoria técnica, rastreamento de palavras-chave, backlinks e relatórios."}
+]}</script>
+<script>document.documentElement.classList.add('js')</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..600&family=Hanken+Grotesk:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  /* =========================================================
+     Sistema: 5 cores, 2 fontes, 1 ângulo de corte (26,6°).
+     ========================================================= */
+  :root{
+    --bg:#141311;        /* carvão */
+    --surface:#1c1a17;   /* superfície */
+    --ivory:#ebe5d8;     /* marfim: texto e botão principal */
+    --stone:#9c9587;     /* texto secundário */
+    --brass:#c2a878;     /* único acento */
+
+    --ivory-rgb:235,229,216;
+    --brass-rgb:194,168,120;
+    --raise:#24221f;
+    --raise:color-mix(in srgb,var(--surface) 96%,var(--ivory));
+    --soft:#d1ccc0;
+    --soft:color-mix(in srgb,var(--ivory) 88%,var(--bg));
+    --hair:rgba(var(--ivory-rgb),.11);
+    --hair-2:rgba(var(--ivory-rgb),.2);
+    --text-2:rgba(var(--ivory-rgb),.84);
+
+    --display:'Fraunces',Georgia,'Times New Roman',serif;
+    --body:'Hanken Grotesk',system-ui,-apple-system,'Segoe UI',sans-serif;
+    --ease:cubic-bezier(.2,.7,.1,1);
+  }
+  *,*::before,*::after{box-sizing:border-box}
+  *{margin:0;padding:0}
+  html{scroll-behavior:smooth;background:var(--bg);-webkit-text-size-adjust:100%}
+  html.menu-open{overflow:hidden}
+  body{font:400 16px/1.6 var(--body);color:var(--ivory);background:var(--bg);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+  body::after{content:"";position:fixed;inset:0;z-index:90;pointer-events:none;opacity:.05;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .92 0 0 0 0 .9 0 0 0 0 .85 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+  a{color:inherit;text-decoration:none}
+  ul{list-style:none}
+  ::selection{background:rgba(var(--brass-rgb),.35);color:var(--ivory)}
+  :focus-visible{outline:2px solid var(--brass);outline-offset:3px}
+  .wrap{max-width:1200px;margin:0 auto;padding:0 24px}
+
+  .skip{position:absolute;left:16px;top:-80px;z-index:100;background:var(--ivory);color:var(--bg);padding:12px 18px;font-weight:600;transition:top .2s}
+  .skip:focus{top:16px}
+
+  .eyebrow{display:flex;align-items:center;gap:14px;font:600 12px/1.3 var(--body);letter-spacing:.18em;text-transform:uppercase;color:var(--stone)}
+  .eyebrow::before{content:"";width:28px;height:1px;background:var(--brass);flex:none}
+  h1,h2{font-family:var(--display);font-weight:300;letter-spacing:-.022em;text-wrap:balance}
+  h1 em,h2 em{font-style:italic;color:var(--brass);white-space:nowrap}
+
+  /* ---------- Botões ---------- */
+  .btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:52px;padding:0 30px;border:0;cursor:pointer;
+       font:600 12.5px/1 var(--body);letter-spacing:.14em;text-transform:uppercase;transition:background-color .45s ease,color .45s ease}
+  .btn svg{width:16px;height:16px;flex:none;transition:transform .5s var(--ease)}
+  .btn:hover svg{transform:translateX(4px)}
+  .btn:focus-visible,.logo:focus-visible,.corner:focus-visible,.mbar:focus-visible{outline-offset:-6px}
+  .btn-solid{background:var(--soft);color:var(--bg);padding-right:48px;clip-path:polygon(0 0,100% 0,calc(100% - 26px) 100%,0 100%)}
+  .btn-solid:hover{background:var(--ivory)}
+  .btn-solid:focus-visible{outline-color:var(--bg)}
+  .btn-line{background:var(--hair-2);color:var(--text-2);padding-left:48px;margin-left:-14px;clip-path:polygon(26px 0,100% 0,100% 100%,0 100%)}
+  .btn-line::before{content:"";position:absolute;inset:1px;clip-path:inherit;background:var(--surface);transition:background-color .45s ease}
+  .btn-line span{position:relative}
+  .btn-line:hover{color:var(--ivory)}
+  .btn-line:hover::before{background:var(--raise)}
+
+  /* ---------- Cabeçalho ---------- */
+  .top{position:absolute;inset:0 0 auto 0;z-index:30;display:flex;align-items:stretch;height:72px}
+  .logo{position:relative;z-index:50;display:flex;align-items:center;gap:12px;padding:0 68px 0 32px;background:var(--raise);clip-path:polygon(0 0,100% 0,calc(100% - 36px) 100%,0 100%)}
+  .logo svg{width:26px;height:26px;flex:none}
+  .logo b{display:block;font:800 18px/1 var(--body);letter-spacing:.08em}
+  .logo small{display:block;margin-top:5px;font:500 9px/1 var(--body);letter-spacing:.4em;color:var(--stone)}
+  #menu{margin-left:auto;display:flex}
+  #menu ul{display:flex;align-items:center;gap:38px;padding-right:46px}
+  #menu a{position:relative;display:block;padding:15px 0;font:600 12px/1.3 var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--stone);transition:color .45s ease}
+  #menu a::after{content:"";position:absolute;left:0;right:0;bottom:8px;height:1px;background:currentColor;transform:scaleX(0);transform-origin:right;transition:transform .55s var(--ease)}
+  #menu a:hover{color:var(--ivory)}
+  #menu a:hover::after{transform:scaleX(1);transform-origin:left}
+  .corner{position:relative;display:flex;align-items:center;padding:0 40px 0 64px;background:var(--hair-2);color:var(--text-2);clip-path:polygon(36px 0,100% 0,100% 100%,0 100%);
+          font:700 12px/1 var(--body);letter-spacing:.14em;text-transform:uppercase;transition:color .45s ease}
+  .corner::before{content:"";position:absolute;inset:0 0 1px 1.5px;clip-path:inherit;background:var(--raise);transition:background-color .45s ease}
+  .corner span{position:relative}
+  .corner:hover{color:var(--ivory)}
+  .corner:hover::before{background:color-mix(in srgb,var(--surface) 92%,var(--ivory))}
+  .menu-btn{display:none;position:relative;z-index:50;margin-left:auto;width:64px;height:72px;background:none;border:0;color:var(--ivory);cursor:pointer}
+  .menu-btn i{display:block;width:26px;height:1.5px;margin:8px auto;background:currentColor;transition:transform .5s var(--ease)}
+
+  /* ---------- Seção 1: Hero ---------- */
+  .hero{position:relative;overflow:hidden;padding-top:72px;background:var(--hair-2);
+        --cut:polygon(0 0,100% 0,100% calc(100% - 96px),76% calc(100% - 96px),calc(76% - 48px) 100%,0 100%);clip-path:var(--cut)}
+  .hero::before{content:"";position:absolute;inset:0 0 1px 0;clip-path:var(--cut);background:
+      linear-gradient(116.6deg,transparent 58%,rgba(var(--ivory-rgb),.03) 58.1%,transparent 80%),
+      radial-gradient(ellipse 55% 65% at 73% 44%,rgba(var(--ivory-rgb),.07),transparent 70%),
+      linear-gradient(165deg,var(--raise),var(--surface) 65%)}
+  #mesh{position:absolute;inset:0;z-index:1;width:100%;height:100%;pointer-events:none}
+  .hero-in{position:relative;z-index:2;display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);align-items:center;gap:32px;
+           min-height:clamp(600px,calc(100svh - 72px),790px);padding-top:36px;padding-bottom:150px}
+  .hero h1{margin-top:24px;font-size:clamp(42px,5.1vw,70px);line-height:1.05}
+  .sub{margin:28px 0 42px;max-width:30em;font-size:17px;color:var(--stone)}
+  .ctas{display:flex;flex-wrap:wrap}
+
+  .globe{position:relative;aspect-ratio:1;width:100%;max-width:540px;justify-self:center}
+  .globe canvas{position:absolute;inset:0;width:100%;height:100%}
+  .globe::after{content:"";position:absolute;left:20%;right:20%;bottom:-7%;height:22px;border-radius:50%;background:radial-gradient(ellipse,rgba(0,0,0,.6),transparent 70%);filter:blur(4px)}
+  .chip{position:absolute;z-index:2;padding:11px 22px 12px 14px;background:var(--hair-2);--cut:polygon(0 0,100% 0,100% calc(100% - 16px),calc(100% - 8px) 100%,0 100%);clip-path:var(--cut)}
+  .chip::before{content:"";position:absolute;inset:1px;clip-path:var(--cut);background:var(--surface)}
+  .chip span,.chip b{position:relative;display:block}
+  .chip span{font:600 10.5px/1.3 var(--body);letter-spacing:.16em;text-transform:uppercase;color:var(--stone)}
+  .chip b{margin-top:3px;font:600 15px/1.3 var(--body);color:var(--ivory)}
+  .chip.c1{top:13%;left:-3%}
+  .chip.c2{bottom:15%;right:-1%}
+
+  .cue{position:absolute;z-index:3;left:max(24px,calc(50% - 576px));bottom:30px;display:flex;align-items:center;gap:14px;padding:12px 0;
+       font:600 11px/1 var(--body);letter-spacing:.18em;text-transform:uppercase;color:var(--stone);transition:color .45s ease}
+  .cue:hover{color:var(--ivory)}
+  .cue i{position:relative;width:1px;height:34px;background:var(--hair-2);overflow:hidden}
+  .cue i::after{content:"";position:absolute;inset:0;background:var(--brass);transform:translateY(-100%);animation:cue 2.8s var(--ease) infinite}
+  @keyframes cue{60%,100%{transform:translateY(100%)}}
+
+  /* ---------- Seção 2: Recursos ---------- */
+  .why{position:relative;overflow:hidden;padding:150px 0}
+  .ghost{position:absolute;left:50%;top:64px;transform:translateX(-50%);font:900 clamp(90px,17vw,250px)/.8 var(--body);letter-spacing:-.04em;text-transform:uppercase;
+         color:rgba(var(--ivory-rgb),.028);white-space:nowrap;pointer-events:none;user-select:none;will-change:transform}
+  .why-head{position:relative;display:grid;grid-template-columns:1.1fr 1fr;gap:48px;align-items:end}
+  h2{margin-top:22px;font-size:clamp(34px,3.9vw,54px);line-height:1.08}
+  .lead{justify-self:end;max-width:30em;padding-bottom:8px;font-size:17px;color:var(--stone)}
+
+  .features{position:relative;display:grid;grid-template-columns:1.35fr 1fr 1fr;grid-auto-rows:1fr;gap:1px;margin-top:80px;background:var(--hair);border:1px solid var(--hair)}
+  .feat{position:relative;padding:32px 30px 34px;background:var(--bg);transition:background-color .6s ease}
+  .feat::after{content:"";position:absolute;left:0;right:0;top:-1px;height:1px;background:var(--brass);transform:scaleX(0);transform-origin:left;transition:transform .8s var(--ease)}
+  .feat .row{display:flex;justify-content:space-between;align-items:flex-start}
+  .ico{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round;color:var(--text-2);transition:color .6s ease}
+  .num{font:italic 300 16px/1 var(--display);color:var(--brass)}
+  .feat h3{margin:28px 0 8px;font:600 17px/1.3 var(--body)}
+  .feat p{font-size:15px;line-height:1.6;color:var(--stone)}
+  .feat.main{grid-row:span 2;display:flex;flex-direction:column;padding:38px 38px 42px}
+  .tree{display:block;width:100%;max-width:340px;height:auto;margin-top:34px}
+  .tree .l{stroke:rgba(var(--ivory-rgb),.26);stroke-width:1}
+  .tree .hot{stroke:var(--brass);stroke-width:1.2}
+  .tree .n{fill:var(--bg);stroke:rgba(var(--ivory-rgb),.42)}
+  .tree .nh{fill:var(--brass)}
+  .feat.main .txt{margin-top:auto;padding-top:44px}
+  .feat.main h3{margin:0 0 12px;font:300 30px/1.15 var(--display);letter-spacing:-.015em}
+  .feat.main p{max-width:26em;font-size:16px}
+  @media (hover:hover){
+    .feat:hover{background:var(--surface)}
+    .feat:hover::after{transform:scaleX(1)}
+    .feat:hover .ico{color:var(--ivory)}
+  }
+
+  /* ---------- Seção 3: Auditoria ---------- */
+  .cta{position:relative;background:var(--hair-2);--cut:polygon(0 72px,calc(26% - 36px) 72px,26% 0,100% 0,100% 100%,0 100%);clip-path:var(--cut)}
+  .cta::before{content:"";position:absolute;inset:1px 0 0 0;clip-path:var(--cut);background:linear-gradient(180deg,var(--surface),var(--bg) 92%)}
+  .cta-lines{position:absolute;inset:0;z-index:1;width:100%;height:100%;opacity:.07;pointer-events:none}
+  .cta-in{position:relative;z-index:2;display:grid;grid-template-columns:1.1fr 1fr;gap:72px;align-items:center;padding-top:200px;padding-bottom:140px}
+  .cta p.copy{margin-top:22px;max-width:28em;font-size:17px;color:var(--stone)}
+  .audit{position:relative;padding:38px 38px 42px;background:var(--hair-2);--cut:polygon(0 0,100% 0,100% calc(100% - 44px),calc(100% - 22px) 100%,0 100%);clip-path:var(--cut)}
+  .audit::before{content:"";position:absolute;inset:1px;clip-path:var(--cut);background:var(--raise)}
+  .audit>*{position:relative}
+  .audit label{display:block;margin-bottom:12px;font:600 12px/1.3 var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--text-2)}
+  .field{display:flex;border:1px solid var(--hair-2);background:var(--bg);transition:border-color .4s ease}
+  .field:focus-within{border-color:rgba(var(--brass-rgb),.75);outline:2px solid rgba(var(--brass-rgb),.3);outline-offset:2px}
+  .field input{flex:1;min-width:0;height:54px;padding:0 16px;border:0;background:transparent;color:var(--ivory);font:400 16px var(--body)}
+  .field input::placeholder{color:var(--stone);opacity:1}
+  .field input:focus{outline:none}
+  .field .btn{min-height:54px;padding:0 24px;clip-path:none}
+  .msg{min-height:24px;margin-top:12px;font-size:14.5px;color:var(--text-2)}
+  .msg.err{color:var(--brass)}
+  .audit ul{display:grid;gap:11px;margin-top:20px;padding-top:20px;border-top:1px solid var(--hair)}
+  .audit li{display:flex;gap:12px;font-size:15px;color:var(--text-2)}
+  .audit li svg{flex:none;width:18px;height:18px;margin-top:3px;fill:none;stroke:var(--brass);stroke-width:1.6}
+
+  footer{border-top:1px solid var(--hair);font-size:13.5px;color:var(--stone)}
+  footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:78px}
+  footer a{display:inline-flex;align-items:center;gap:8px;min-height:44px;transition:color .45s ease}
+  footer a:hover{color:var(--ivory)}
+  footer svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.6}
+
+
+  /* ---------- Resultado da auditoria grátis ---------- */
+  .audit.busy .btn{opacity:.6;pointer-events:none}
+  .report{position:relative;z-index:2;padding-bottom:140px}
+  .report:focus{outline:none}
+  .rep-head{display:flex;justify-content:space-between;align-items:flex-end;gap:32px;padding-bottom:32px;border-bottom:1px solid var(--hair-2)}
+  .rep-head h3{margin-top:14px;font:300 clamp(30px,4vw,44px)/1.1 var(--display);letter-spacing:-.02em;word-break:break-word}
+  .rep-meta{margin-top:10px;font-size:14.5px;color:var(--stone)}
+  .score{flex:none;text-align:right}
+  .score b{display:block;font:300 clamp(64px,9vw,104px)/.9 var(--display);letter-spacing:-.03em;color:var(--ivory)}
+  .score b small{font-size:.32em;color:var(--stone);letter-spacing:0}
+  .score span{display:block;margin-top:10px;font:600 12px/1.3 var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--brass)}
+  .cats{display:grid;grid-template-columns:repeat(4,1fr);gap:22px 32px;padding:32px 0;border-bottom:1px solid var(--hair)}
+  .cat p{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--text-2)}
+  .cat p b{font-weight:600;color:var(--ivory)}
+  .cat i{display:block;height:2px;margin-top:9px;background:var(--hair-2)}
+  .cat i::after{content:"";display:block;height:100%;width:var(--w);background:var(--brass);transform-origin:left;animation:grow 1.2s var(--ease) both}
+  .cat.low i::after{background:var(--ivory)}
+  @keyframes grow{from{transform:scaleX(0)}}
+  .rep-sub{margin:44px 0 6px;font:600 12px/1.3 var(--body);letter-spacing:.18em;text-transform:uppercase;color:var(--stone)}
+  .issues{counter-reset:n}
+  .issue{position:relative;display:grid;grid-template-columns:56px 1fr;gap:0 20px;padding:28px 0;border-bottom:1px solid var(--hair)}
+  .issue::before{counter-increment:n;content:counter(n,decimal-leading-zero);font:300 30px/1 var(--display);color:var(--brass)}
+  .issue h4{font:400 23px/1.25 var(--display);letter-spacing:-.01em}
+  .sev{display:inline-block;margin-bottom:10px;font:700 10.5px/1 var(--body);letter-spacing:.16em;text-transform:uppercase;color:var(--stone)}
+  .sev.critical{color:var(--brass)}
+  .issue p{margin-top:8px;max-width:46em;font-size:15.5px;color:var(--text-2)}
+  .issue .fix{color:var(--ivory)}
+  .issue .fix b{font-weight:600;color:var(--brass)}
+  .issue .where{font-size:13.5px;color:var(--stone);word-break:break-all}
+  .lock{position:relative;margin-top:36px;overflow:hidden;background:var(--hair-2);--cut:polygon(0 0,100% 0,100% calc(100% - 44px),calc(100% - 22px) 100%,0 100%);clip-path:var(--cut)}
+  .lock::before{content:"";position:absolute;inset:1px;clip-path:var(--cut);background:var(--raise)}
+  .lock-rows{position:absolute;inset:0;padding:28px 38px;filter:blur(7px);opacity:.2;pointer-events:none;user-select:none}
+  .lock-rows div{height:14px;margin:22px 0;background:var(--stone)}
+  .lock-in{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center;padding:44px 38px 52px}
+  .lock h4{font:300 clamp(26px,3vw,34px)/1.15 var(--display);letter-spacing:-.015em}
+  .lock h4 em{font-style:italic;color:var(--brass)}
+  .lock-in>div>p{margin-top:12px;font-size:15.5px;color:var(--text-2)}
+  .lead small{display:block;margin-top:10px;font-size:12.5px;color:var(--stone)}
+  .empty{padding:36px 0;font-size:17px;color:var(--text-2)}
+
+  .mbar{display:none}
+
+  /* ---------- Movimento (só com JS; sem JS tudo aparece) ---------- */
+  .js [data-split]:not(.ready){visibility:hidden}
+  .js [data-split] .w{display:inline-block;overflow:hidden;vertical-align:top;padding:.08em .07em .18em;margin:-.08em -.07em -.18em}
+  .js [data-split] .w>span{display:inline-block;transform:translateY(112%);transition:transform 1.1s var(--ease);transition-delay:calc(var(--i)*55ms)}
+  .js [data-split].in .w>span{transform:none}
+  .js [data-fx]{opacity:0;transition:opacity 1.2s ease;transition-delay:calc(var(--d,0)*1ms)}
+  .js [data-fx].in{opacity:1}
+  .js [data-draw] path{stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 1.6s var(--ease) .3s}
+  .js [data-draw] path.hot{transition-delay:1.1s}
+  .js [data-draw] rect{opacity:0;transition:opacity .9s ease 1.3s}
+  .js [data-draw].in path{stroke-dashoffset:0}
+  .js [data-draw].in rect{opacity:1}
+
+  /* ---------- Tablet ---------- */
+  @media (max-width:1000px){
+    .why{padding:120px 0}
+    .why-head{grid-template-columns:1fr;gap:20px}
+    .lead{justify-self:start}
+    .features{grid-template-columns:1fr 1fr}
+    .feat.main{grid-column:1/-1;grid-row:auto}
+    .feat.main .txt{padding-top:36px}
+    .cta-in{grid-template-columns:1fr;gap:48px;padding-top:170px;padding-bottom:110px}
+    .audit{max-width:560px}
+  }
+
+  /* ---------- Celular: layout próprio, não o desktop encolhido ---------- */
+  @media (max-width:760px){
+    .wrap{padding:0 20px}
+    .logo{padding:0 54px 0 20px}
+    .corner{display:none}
+    .menu-btn{display:block}
+    .menu-open .menu-btn i:first-child{transform:translateY(4.75px) rotate(45deg)}
+    .menu-open .menu-btn i:last-child{transform:translateY(-4.75px) rotate(-45deg)}
+
+    /* menu em tela cheia, com tipografia de título */
+    #menu{position:fixed;inset:0;z-index:40;flex-direction:column;justify-content:center;margin:0;padding:96px 20px 48px;background:var(--bg);
+          visibility:hidden;opacity:0;transition:opacity .45s ease,visibility 0s .45s}
+    .menu-open #menu{visibility:visible;opacity:1;transition:opacity .45s ease}
+    #menu ul{flex-direction:column;align-items:stretch;gap:0;padding:0;counter-reset:m;border-top:1px solid var(--hair)}
+    #menu a{display:flex;align-items:baseline;gap:18px;padding:20px 0;border-bottom:1px solid var(--hair);color:var(--ivory);
+            font:300 40px/1.1 var(--display);letter-spacing:-.02em;text-transform:none}
+    #menu a::before{counter-increment:m;content:"0" counter(m);font:italic 300 15px/1 var(--display);color:var(--brass);letter-spacing:0}
+    #menu a::after{display:none}
+
+    /* hero: texto primeiro, globo grande sangrando pela borda */
+    .hero{--cut:polygon(0 0,100% 0,100% calc(100% - 48px),58% calc(100% - 48px),calc(58% - 24px) 100%,0 100%)}
+    .hero::before{background:
+      radial-gradient(ellipse 90% 45% at 80% 78%,rgba(var(--ivory-rgb),.07),transparent 70%),
+      linear-gradient(170deg,var(--raise),var(--surface) 55%)}
+    .hero-in{display:block;min-height:0;padding-top:44px;padding-bottom:108vw}
+    .hero h1{margin-top:20px;font-size:clamp(38px,11.4vw,52px);line-height:1.04}
+    .sub{margin:22px 0 30px;font-size:16.5px}
+    .ctas{flex-direction:column;align-items:stretch;gap:4px}
+    .btn-solid{justify-content:space-between;min-height:58px;padding-left:22px}
+    .btn-line{justify-content:flex-start;min-height:52px;margin:0;padding:0;background:none;clip-path:none;color:var(--text-2)}
+    .btn-line::before{display:none}
+    .btn-line span{border-bottom:1px solid var(--hair-2);padding-bottom:5px}
+    .globe{position:absolute;right:-30vw;bottom:22px;width:108vw;max-width:none}
+    .globe::after{display:none}
+    .chip.c1{top:17%;left:-16vw;right:auto}
+    .chip.c2{bottom:25%;left:-9vw;right:auto}
+    .cue{display:none}
+
+    /* recursos: lista numerada editorial em vez de cartões */
+    .why{padding:92px 0 96px}
+    .ghost{top:44px;font-size:31vw}
+    h2{font-size:clamp(32px,9.4vw,42px)}
+    .lead{font-size:16.5px}
+    .features{display:block;margin-top:48px;background:none;border:0;border-top:1px solid var(--hair)}
+    .feat,.feat.main{display:grid;grid-template-columns:44px 1fr;padding:26px 0 28px;background:none;border-bottom:1px solid var(--hair)}
+    .feat::after{display:none}
+    .feat .row,.feat.main .txt{display:contents}
+    .ico,.tree{display:none}
+    .num{grid-column:1;grid-row:1/span 2;padding-top:9px}
+    .feat h3,.feat.main h3{grid-column:2;margin:0 0 8px;font:400 24px/1.2 var(--display);letter-spacing:-.012em}
+    .feat p,.feat.main p{grid-column:2;font-size:15.5px}
+
+    /* auditoria: campos empilhados, alvos de toque grandes */
+    .cta{--cut:polygon(0 48px,calc(42% - 24px) 48px,42% 0,100% 0,100% 100%,0 100%)}
+    .cta-in{gap:40px;padding-top:128px;padding-bottom:84px}
+    .audit{padding:26px 22px 34px}
+    .field{flex-direction:column;gap:10px;border:0;background:none}
+    .field:focus-within{outline:0}
+    .field input{flex:none;height:56px;border:1px solid var(--hair-2);background:var(--bg)}
+    .field input:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+    .field .btn{min-height:56px;justify-content:space-between}
+
+    footer{padding-bottom:84px}
+
+    /* resultado: uma coluna */
+    .report{padding-bottom:84px}
+    .rep-head{flex-direction:column;align-items:flex-start;gap:20px}
+    .score{text-align:left}
+    .cats{grid-template-columns:1fr 1fr;gap:18px 22px}
+    .issue{grid-template-columns:1fr;gap:10px}
+    .lock-rows{padding:22px}
+    .lock-in{grid-template-columns:1fr;gap:26px;padding:30px 22px 40px}
+
+    /* barra fixa ao alcance do polegar */
+    .mbar{display:flex;align-items:center;justify-content:space-between;position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:25;
+          height:56px;padding:0 30px 0 22px;background:var(--ivory);color:var(--bg);clip-path:polygon(0 0,100% 0,100% calc(100% - 28px),calc(100% - 14px) 100%,0 100%);
+          font:700 12.5px/1 var(--body);letter-spacing:.14em;text-transform:uppercase;
+          transform:translateY(160%);visibility:hidden;transition:transform .6s var(--ease),visibility 0s .6s}
+    .mbar.show{transform:none;visibility:visible;transition:transform .6s var(--ease)}
+    .mbar:focus-visible{outline-color:var(--bg)}
+    .mbar svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8}
+  }
+
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    html{scroll-behavior:auto}
+    .js [data-split] .w>span{transform:none}
+    .js [data-fx]{opacity:1}
+    .js [data-draw] path{stroke-dashoffset:0}
+    .js [data-draw] rect{opacity:1}
+  }
+</style>
+</head>
+<body>
+
+<a class="skip" href="#conteudo">Pular para o conteúdo</a>
+
+<header class="top">
+  <a class="logo" href="#topo" aria-label="Hedoseo, início">
+    <svg viewBox="0 0 26 26" fill="none" aria-hidden="true">
+      <path d="M4 3v20M4 13h12M16 3v20" stroke="currentColor" stroke-width="2"/><circle cx="21.5" cy="5" r="2.2" fill="#c2a878"/>
+    </svg>
+    <span><b>HEDOSEO</b><small lang="en">SEO PLATFORM</small></span>
+  </a>
+  <nav id="menu" aria-label="Principal">
+    <ul>
+      <li><a href="#topo">Início</a></li>
+      <li><a href="#recursos">Recursos</a></li>
+      <li><a href="#auditoria">Auditoria</a></li>
+      <li><a href="/precos">Planos</a></li>
+      <li><a href="/painel">Entrar</a></li>
+    </ul>
+  </nav>
+  <a class="corner" href="#auditoria"><span>Começar</span></a>
+  <button class="menu-btn" type="button" aria-controls="menu" aria-expanded="false" aria-label="Abrir menu"><i></i><i></i></button>
+</header>
+
+<main id="conteudo" tabindex="-1">
+
+  <!-- ============ SEÇÃO 1: HERO ============ -->
+  <section class="hero" id="topo" aria-labelledby="hero-title">
+    <canvas id="mesh" aria-hidden="true"></canvas>
+    <div class="wrap hero-in">
+      <div>
+        <p class="eyebrow" data-fx lang="en">Search Engine Optimization</p>
+        <h1 id="hero-title" data-split>Plataforma de SEO para <em>donos de sites</em> e profissionais.</h1>
+        <p class="sub" data-fx style="--d:550">Auditoria técnica, rastreamento de palavras-chave e relatórios em um só lugar. Descubra o que impede seu site de chegar à primeira página e corrija.</p>
+        <div class="ctas" data-fx style="--d:750">
+          <a class="btn btn-solid" href="#auditoria">Começar agora
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </a>
+          <a class="btn btn-line" href="#recursos"><span>Ver recursos</span></a>
+        </div>
+      </div>
+
+      <div class="globe" aria-hidden="true">
+        <canvas id="globe"></canvas>
+        <div class="chip c1" data-fx style="--d:1700"><span>Monitoramento</span><b>Ranking no Google</b></div>
+        <div class="chip c2" data-fx style="--d:2000"><span>Diagnóstico</span><b>Auditoria técnica</b></div>
+      </div>
+    </div>
+    <a class="cue" href="#recursos" data-fx style="--d:1500"><i aria-hidden="true"></i>Role para ver os recursos</a>
+  </section>
+
+  <!-- ============ SEÇÃO 2: RECURSOS ============ -->
+  <section class="why" id="recursos" aria-labelledby="why-title">
+    <div class="ghost" aria-hidden="true">Hedoseo</div>
+    <div class="wrap">
+      <div class="why-head">
+        <div>
+          <p class="eyebrow" data-fx>Por que a Hedoseo</p>
+          <h2 id="why-title" data-split>Tudo o que o seu SEO precisa, <em>em um só lugar.</em></h2>
+        </div>
+        <p class="lead" data-fx style="--d:350">Para crescer no Google sem planilhas, sem achismo e sem dez ferramentas diferentes.</p>
+      </div>
+
+      <ul class="features">
+        <li class="feat main" data-fx>
+          <span class="num">01</span>
+          <svg class="tree" data-draw viewBox="0 0 320 150" fill="none" aria-hidden="true">
+            <path class="l" pathLength="1" d="M160 22V46H56V68"/>
+            <path class="l" pathLength="1" d="M160 46H264V68"/>
+            <path class="l" pathLength="1" d="M56 80V104H26V124"/>
+            <path class="l" pathLength="1" d="M56 104H86V124"/>
+            <path class="l" pathLength="1" d="M160 80V104H134V124"/>
+            <path class="l" pathLength="1" d="M264 80V104H234V124"/>
+            <path class="l" pathLength="1" d="M264 104H294V124"/>
+            <path class="hot" pathLength="1" d="M160 22V68"/>
+            <path class="hot" pathLength="1" d="M160 80V104H186V124"/>
+            <rect class="n" x="50" y="68" width="12" height="12"/><rect class="n" x="258" y="68" width="12" height="12"/>
+            <rect class="n" x="20" y="124" width="12" height="12"/><rect class="n" x="80" y="124" width="12" height="12"/>
+            <rect class="n" x="128" y="124" width="12" height="12"/><rect class="n" x="228" y="124" width="12" height="12"/>
+            <rect class="n" x="288" y="124" width="12" height="12"/>
+            <rect class="nh" x="154" y="10" width="12" height="12"/><rect class="nh" x="154" y="68" width="12" height="12"/><rect class="nh" x="180" y="124" width="12" height="12"/>
+          </svg>
+          <div class="txt">
+            <h3>Auditoria técnica</h3>
+            <p>Verifica velocidade, indexação, links quebrados, dados estruturados e Core Web Vitals, e mostra o que corrigir primeiro.</p>
+          </div>
+        </li>
+        <li class="feat" data-fx>
+          <div class="row">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 6-6"/><path d="M15 7h5v5"/></svg>
+            <span class="num">02</span>
+          </div>
+          <h3>Rastreamento de ranking</h3>
+          <p>Acompanhe a posição das suas palavras-chave no Google ao longo do tempo.</p>
+        </li>
+        <li class="feat" data-fx>
+          <div class="row">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
+            <span class="num">03</span>
+          </div>
+          <h3>Backlinks</h3>
+          <p>Monitore links novos e perdidos e encontre oportunidades nos sites dos concorrentes.</p>
+        </li>
+        <li class="feat" data-fx>
+          <div class="row">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+            <span class="num">04</span>
+          </div>
+          <h3>Relatórios white-label</h3>
+          <p>Relatórios com a sua marca, enviados automaticamente para seus clientes.</p>
+        </li>
+        <li class="feat" data-fx>
+          <div class="row">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+            <span class="num">05</span>
+          </div>
+          <h3>Tudo em um painel</h3>
+          <p>Auditoria, ranking, backlinks e relatórios no mesmo lugar, sem planilhas.</p>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ============ SEÇÃO 3: AUDITORIA ============ -->
+  <section class="cta" id="auditoria" aria-labelledby="cta-title">
+    <svg class="cta-lines" viewBox="0 0 1200 600" preserveAspectRatio="none" aria-hidden="true">
+      <g stroke="#ebe5d8" stroke-width="1" fill="none">
+        <path d="M0 520 L380 300 L720 420 L1200 120"/><path d="M0 380 L300 460 L640 200 L1200 300"/><path d="M200 600 L520 140 L900 520"/>
+      </g>
+    </svg>
+    <div class="wrap cta-in">
+      <div>
+        <p class="eyebrow" data-fx>Auditoria do site</p>
+        <h2 id="cta-title" data-split>Descubra <em>o que trava</em> o seu ranking.</h2>
+        <p class="copy" data-fx style="--d:400">Digite o endereço do seu site e receba um diagnóstico com os problemas mais urgentes, em ordem de impacto.</p>
+      </div>
+
+      <form class="audit" data-fx style="--d:250" novalidate>
+        <label for="site">Endereço do site</label>
+        <div class="field">
+          <input id="site" name="site" type="url" inputmode="url" placeholder="https://seusite.com.br" autocomplete="url" autocapitalize="off" spellcheck="false" aria-describedby="site-msg" required>
+          <button class="btn btn-solid" type="submit">Analisar
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </button>
+        </div>
+        <p class="msg" id="site-msg" role="status" aria-live="polite"></p>
+        <ul>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Pontuação geral de SEO do site</li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Erros técnicos em ordem de prioridade</li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Sugestões do que corrigir primeiro</li>
+        </ul>
+      </form>
+    </div>
+    <div class="wrap report" id="resultado" tabindex="-1" aria-live="polite" hidden></div>
+  </section>
+</main>
+
+<a class="mbar" href="#auditoria"><span>Analisar meu site</span>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+</a>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 Hedoseo</span>
+    <a href="#topo">Voltar ao topo <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></a>
+  </div>
+</footer>
+
+<script>
+(() => {
+  const root = document.documentElement;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const $ = (s, c = document) => c.querySelector(s);
+  const $$ = (s, c = document) => [...c.querySelectorAll(s)];
+  const css = getComputedStyle(root);
+  const IV = css.getPropertyValue('--ivory-rgb').trim() || '235,229,216';
+  const BR = css.getPropertyValue('--brass-rgb').trim() || '194,168,120';
+
+  /* ---------- títulos: revelação palavra por palavra ---------- */
+  function split(el) {
+    let i = 0;
+    (function walk(node) {
+      [...node.childNodes].forEach(n => {
+        if (n.nodeType === 3) {
+          const frag = document.createDocumentFragment();
+          n.textContent.split(/(\s+)/).forEach(t => {
+            if (!t) return;
+            if (/^\s+$/.test(t)) { frag.append(' '); return; }
+            const w = document.createElement('span'), s = document.createElement('span');
+            w.className = 'w'; s.textContent = t; s.style.setProperty('--i', i++);
+            w.append(s); frag.append(w);
+          });
+          n.replaceWith(frag);
+        } else if (n.nodeType === 1) walk(n);
+      });
+    })(el);
+    el.classList.add('ready');
+  }
+  $$('[data-split]').forEach(split);
+  $$('.features .feat').forEach((el, i) => el.style.setProperty('--d', i * 110));
+
+  const targets = $$('[data-split],[data-fx],[data-draw]');
+  if (reduce || !('IntersectionObserver' in window)) targets.forEach(t => t.classList.add('in'));
+  else {
+    const io = new IntersectionObserver(es => es.forEach(e => {
+      if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+    }), { threshold: .15, rootMargin: '0px 0px -6% 0px' });
+    requestAnimationFrame(() => targets.forEach(t => io.observe(t)));
+  }
+
+  /* ---------- menu do celular ---------- */
+  const btn = $('.menu-btn'), menu = $('#menu'), main = $('main'), foot = $('footer');
+  function setMenu(open) {
+    root.classList.toggle('menu-open', open);
+    btn.setAttribute('aria-expanded', open);
+    btn.setAttribute('aria-label', open ? 'Fechar menu' : 'Abrir menu');
+    main.inert = open; foot.inert = open;
+    if (open) $('a', menu).focus();
+  }
+  btn.addEventListener('click', () => setMenu(!root.classList.contains('menu-open')));
+  menu.addEventListener('click', e => { if (e.target.closest('a')) setMenu(false); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && root.classList.contains('menu-open')) { setMenu(false); btn.focus(); } });
+  matchMedia('(min-width:761px)').addEventListener('change', e => { if (e.matches) setMenu(false); });
+
+  /* ---------- barra fixa do celular ---------- */
+  const mbar = $('.mbar');
+  if ('IntersectionObserver' in window) {
+    const seen = { hero: true, audit: false, report: false };
+    const upd = () => mbar.classList.toggle('show', !seen.hero && !seen.audit && !seen.report);
+    new IntersectionObserver(([e]) => { seen.hero = e.isIntersecting; upd(); }).observe($('.ctas'));
+    new IntersectionObserver(([e]) => { seen.audit = e.isIntersecting; upd(); }, { threshold: .15 }).observe($('.audit'));
+    new IntersectionObserver(([e]) => { seen.report = e.isIntersecting; upd(); }).observe($('#resultado'));
+  }
+
+  /* ---------- formulário: auditoria grátis (POST /api/audit/free) ---------- */
+  const form = $('.audit'), input = $('#site'), msg = $('.msg'), sbtn = $('button', form), out = $('#resultado');
+  const BTN = sbtn.innerHTML;
+  const CAT = { crawlability: 'Rastreamento', indexability: 'Indexação', performance: 'Velocidade', onpage: 'Conteúdo',
+    links: 'Links', 'structured-data': 'Dados estruturados', security: 'Segurança', mobile: 'Celular' };
+  const SEV = { critical: 'Crítico', warning: 'Atenção', notice: 'Melhoria' };
+  const STEPS = ['Lendo robots.txt e sitemap', 'Rastreando as páginas do site', 'Verificando links e redirecionamentos',
+    'Conferindo títulos, descrições e dados estruturados', 'Calculando a nota'];
+  const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const plural = (n, um, varios) => n + ' ' + (n === 1 ? um : varios);
+  const verdict = n => n >= 90 ? 'Excelente' : n >= 75 ? 'Bom, com ajustes' : n >= 50 ? 'Precisa de atenção' : 'Crítico';
+  let busy = false, lastUrl = '';
+
+  function say(text, err) { msg.classList.toggle('err', !!err); msg.textContent = text; }
+
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    if (busy) return;
+    let v = input.value.trim(), host = '';
+    if (v && !/^https?:\/\//i.test(v)) v = 'https://' + v;
+    try { const h = new URL(v).hostname; if (h.includes('.')) host = h; } catch {}
+    if (!host) {
+      input.setAttribute('aria-invalid', 'true');
+      say('Digite um endereço válido, por exemplo seusite.com.br', true);
+      input.focus(); return;
+    }
+    input.removeAttribute('aria-invalid');
+
+    busy = true; form.classList.add('busy'); form.setAttribute('aria-busy', 'true');
+    sbtn.textContent = 'Analisando…';
+    let step = 0;
+    say(STEPS[0] + '… isso leva até 1 minuto.');
+    const timer = setInterval(() => { step = Math.min(step + 1, STEPS.length - 1); say(STEPS[step] + '…'); }, 7000);
+    const ctrl = new AbortController(), kill = setTimeout(() => ctrl.abort(), 80000);
+    try {
+      const res = await fetch('/api/audit/free', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ url: v }), signal: ctrl.signal
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Não conseguimos concluir a análise agora. Tente de novo em instantes.');
+      lastUrl = data.url;
+      say('Análise de ' + host + ' concluída.');
+      render(data);
+    } catch (err) {
+      say(err.name === 'AbortError' ? 'A análise demorou demais. Tente de novo em instantes.' : err.message, true);
+    } finally {
+      clearInterval(timer); clearTimeout(kill);
+      busy = false; form.classList.remove('busy'); form.removeAttribute('aria-busy'); sbtn.innerHTML = BTN;
+    }
+  });
+
+  function render(r) {
+    const host = (() => { try { return new URL(r.url).hostname; } catch { return r.url; } })();
+    const when = new Date(r.scannedAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+    const cats = r.categories.map(c =>
+      '<div class="cat' + (c.score < 60 ? ' low' : '') + '"><p>' + esc(CAT[c.category] || c.category) + '<b>' + c.score + '</b></p>' +
+      '<i style="--w:' + Math.max(2, c.score) + '%"></i></div>').join('');
+    const issues = r.topIssues.map(i =>
+      '<li class="issue"><div><span class="sev ' + i.severity + '">' + SEV[i.severity] + ' · ' + esc(CAT[i.category] || i.category) + '</span>' +
+      '<h4>' + esc(i.title) + '</h4><p>' + esc(i.description) + '</p>' +
+      '<p class="fix"><b>Como corrigir:</b> ' + esc(i.recommendation) + '</p>' +
+      '<p class="where">' + plural(i.affectedCount, 'página afetada', 'páginas afetadas') +
+      (i.exampleUrl ? ', por exemplo ' + esc(i.exampleUrl) : '') + '</p></div></li>').join('');
+    const L = r.locked, parts = [];
+    if (L.critical) parts.push(plural(L.critical, 'crítico', 'críticos'));
+    if (L.warning) parts.push(plural(L.warning, 'de atenção', 'de atenção'));
+    if (L.notice) parts.push(plural(L.notice, 'melhoria', 'melhorias'));
+    const lockTitle = L.issues
+      ? 'Mais <em>' + plural(L.issues, 'problema', 'problemas') + '</em> esperando por você.'
+      : 'Acompanhe o seu site <em>toda semana.</em>';
+    const lockCopy = L.issues
+      ? 'Encontramos também ' + parts.join(', ') + '. Crie sua conta grátis para ver a lista completa, com todas as páginas afetadas.'
+      : 'Esses são todos os problemas que encontramos hoje. Crie sua conta grátis para ser avisado quando algo quebrar.';
+
+    out.innerHTML =
+      '<div class="rep-head"><div><p class="eyebrow">Resultado da análise grátis</p><h3>' + esc(host) + '</h3>' +
+      '<p class="rep-meta">' + plural(r.pagesCrawled, 'página analisada', 'páginas analisadas') + ' · ' +
+      plural(r.totals.issues, 'problema encontrado', 'problemas encontrados') + ' · ' + esc(when) + '</p></div>' +
+      '<div class="score" aria-label="Nota ' + r.score + ' de 100"><b>' + r.score + '<small>/100</small></b><span>' + verdict(r.score) + '</span></div></div>' +
+      '<div class="cats">' + cats + '</div>' +
+      (r.topIssues.length
+        ? '<p class="rep-sub">Comece por aqui</p><ol class="issues">' + issues + '</ol>'
+        : '<p class="empty">Não encontramos nenhum problema técnico nas páginas analisadas. Ótimo trabalho.</p>') +
+      '<div class="lock">' + (L.issues ? '<div class="lock-rows" aria-hidden="true">' + '<div></div>'.repeat(8) + '</div>' : '') +
+      '<div class="lock-in"><div><h4>' + lockTitle + '</h4><p>' + lockCopy + '</p></div>' +
+      '<form class="lead" novalidate><label class="eyebrow" for="lead-email">Seu e-mail</label>' +
+      '<div class="field" style="margin-top:12px"><input id="lead-email" type="email" inputmode="email" autocomplete="email" placeholder="voce@empresa.com.br" required>' +
+      '<button class="btn btn-solid" type="submit">Criar conta grátis</button></div>' +
+      '<p class="msg" role="status" aria-live="polite"></p>' +
+      '<small>Sem cartão de crédito. Usamos seu e-mail só para a sua conta Hedoseo.</small></form></div></div>';
+    out.hidden = false;
+    out.focus({ preventScroll: true });
+    out.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    bindLead($('.lead', out));
+  }
+
+  function bindLead(f) {
+    const em = $('input', f), m = $('.msg', f), b = $('button', f);
+    f.addEventListener('submit', async e => {
+      e.preventDefault();
+      const email = em.value.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        m.classList.add('err'); m.textContent = 'Digite um e-mail válido.'; em.focus(); return;
+      }
+      b.disabled = true; m.classList.remove('err'); m.textContent = 'Enviando…';
+      try {
+        const res = await fetch('/api/leads', { method: 'POST', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ email, url: lastUrl }) });
+        const d = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(d.error || 'Não deu certo agora. Tente de novo.');
+        // Leva para o cadastro com o e-mail preenchido; depois de entrar, abre o painel.
+        location.href = '/entrar?email=' + encodeURIComponent(email) + '&next=' + encodeURIComponent('/painel');
+      } catch (err) {
+        b.disabled = false; m.classList.add('err'); m.textContent = err.message;
+      }
+    });
+  }
+
+  /* ---------- "HEDOSEO" de fundo acompanha a rolagem ---------- */
+  const ghost = $('.ghost'), why = $('.why');
+  if (!reduce) {
+    let tick = false;
+    const move = () => {
+      const r = why.getBoundingClientRect(), p = (innerHeight - r.top) / (innerHeight + r.height);
+      ghost.style.transform = 'translate3d(' + (-50 - (p - .5) * 9).toFixed(2) + '%,0,0)';
+      tick = false;
+    };
+    addEventListener('scroll', () => { if (!tick) { tick = true; requestAnimationFrame(move); } }, { passive: true });
+  }
+
+  /* ---------- malha de fundo do hero (estática) ---------- */
+  const mesh = $('#mesh'), mx = mesh.getContext('2d');
+  function drawMesh() {
+    const r = mesh.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
+    if (!r.width) return;
+    mesh.width = Math.round(r.width * d); mesh.height = Math.round(r.height * d); mx.setTransform(d, 0, 0, d, 0, 0);
+    let s = 7; const rn = () => (s = s * 16807 % 2147483647) / 2147483647;
+    const n = Math.max(16, Math.min(46, Math.round(r.width * r.height / 24000)));
+    const p = Array.from({ length: n }, () => [rn() * r.width, rn() * r.height]);
+    mx.strokeStyle = 'rgba(' + IV + ',.055)'; mx.lineWidth = .7;
+    p.forEach((a, i) => p.slice(i + 1).forEach(b => {
+      if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 230) { mx.beginPath(); mx.moveTo(a[0], a[1]); mx.lineTo(b[0], b[1]); mx.stroke(); }
+    }));
+    mx.fillStyle = 'rgba(' + IV + ',.16)';
+    p.forEach(a => { mx.beginPath(); mx.arc(a[0], a[1], 1.4, 0, 6.2832); mx.fill(); });
+  }
+
+  /* ---------- globo: a rede de links sendo rastreada ---------- */
+  const cv = $('#globe'), g = cv.getContext('2d');
+  const N = 360, pts = [];
+  for (let i = 0; i < N; i++) {
+    const y = 1 - (i / (N - 1)) * 2, r = Math.sqrt(1 - y * y), th = i * 2.399963;
+    pts.push([Math.cos(th) * r, y, Math.sin(th) * r]);
+  }
+  let sd = 20260112; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647;
+  const edges = [], adj = pts.map(() => []);
+  for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) {
+    const dx = pts[i][0] - pts[j][0], dy = pts[i][1] - pts[j][1], dz = pts[i][2] - pts[j][2];
+    if (dx * dx + dy * dy + dz * dz < .058 && rnd() < .68) { edges.push([i, j]); adj[i].push(j); adj[j].push(i); }
+  }
+  const facets = [];
+  edges.forEach(([i, j], e) => {
+    if (e % 4) return;
+    const k = adj[i].find(n => n !== j && adj[j].includes(n));
+    if (k !== undefined) facets.push([i, j, k]);
+  });
+  // ordem em que a rede "cresce" na entrada: distância em links a partir do primeiro nó
+  const depth = new Array(N).fill(-1); depth[0] = 0;
+  let maxD = 1;
+  for (let q = [0]; q.length;) {
+    const n = q.shift();
+    adj[n].forEach(m => { if (depth[m] < 0) { depth[m] = depth[n] + 1; maxD = Math.max(maxD, depth[m]); q.push(m); } });
+  }
+  const dn = depth.map(d => d < 0 ? 1 : d / maxD);
+
+  const linked = pts.map((_, i) => i).filter(i => adj[i].length);
+  const pulses = Array.from({ length: 5 }, () => {
+    const i = linked[Math.random() * linked.length | 0];
+    return { i, j: adj[i][Math.random() * adj[i].length | 0], t: Math.random(), sp: .011 + Math.random() * .009 };
+  });
+
+  let W = 0, H = 0, a = .6, px = 0, py = 0, tx = 0, ty = 0, intro = reduce ? 1 : 0;
+  const ease = t => 1 - Math.pow(1 - t, 3);
+  function size() {
+    const r = cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
+    W = r.width; H = r.height; cv.width = Math.round(W * d); cv.height = Math.round(H * d); g.setTransform(d, 0, 0, d, 0, 0);
+  }
+  function draw() {
+    if (!W) return;
+    g.clearRect(0, 0, W, H);
+    const k = ease(intro), R = Math.min(W, H) * .43 * (.95 + .05 * k), cx = W / 2, cy = H / 2;
+    const ay = a + px * .5, ax = .34 + py * .22;
+    const cY = Math.cos(ay), sY = Math.sin(ay), cX = Math.cos(ax), sX = Math.sin(ax);
+    const P = pts.map(([x, y, z]) => {
+      const x1 = x * cY - z * sY, z1 = x * sY + z * cY, y1 = y * cX - z1 * sX, z2 = y * sX + z1 * cX;
+      return [cx + x1 * R, cy + y1 * R, z2];
+    });
+    const vis = d => Math.max(0, Math.min(1, (k * 1.3 - d) * 4));
+
+    for (const [i, j, m] of facets) {
+      const z = (P[i][2] + P[j][2] + P[m][2]) / 3; if (z <= 0) continue;
+      const v = vis(Math.max(dn[i], dn[j], dn[m])); if (!v) continue;
+      g.fillStyle = 'rgba(' + IV + ',' + ((.012 + z * .05) * v).toFixed(3) + ')';
+      g.beginPath(); g.moveTo(P[i][0], P[i][1]); g.lineTo(P[j][0], P[j][1]); g.lineTo(P[m][0], P[m][1]); g.fill();
+    }
+    for (const [i, j] of edges) {
+      const v = vis(Math.max(dn[i], dn[j])); if (!v) continue;
+      const z = (P[i][2] + P[j][2]) / 2;
+      g.strokeStyle = 'rgba(' + IV + ',' + ((z > 0 ? .12 + z * .4 : .035 + (1 + z) * .04) * v).toFixed(3) + ')';
+      g.lineWidth = z > 0 ? .8 : .5;
+      g.beginPath(); g.moveTo(P[i][0], P[i][1]); g.lineTo(P[j][0], P[j][1]); g.stroke();
+    }
+    for (let i = 0; i < N; i++) {
+      const v = vis(dn[i]); if (!v) continue;
+      const z = P[i][2];
+      g.fillStyle = 'rgba(' + IV + ',' + ((z > 0 ? .3 + z * .55 : .08) * v).toFixed(3) + ')';
+      g.beginPath(); g.arc(P[i][0], P[i][1], z > 0 ? 1.5 : .9, 0, 6.2832); g.fill();
+    }
+    if (reduce) return;
+    for (const p of pulses) {
+      const A = P[p.i], B = P[p.j], t = p.t, t0 = Math.max(0, t - .5);
+      const z = A[2] + (B[2] - A[2]) * t; if (z < -.05) continue;
+      const x = A[0] + (B[0] - A[0]) * t, y = A[1] + (B[1] - A[1]) * t, al = (.3 + Math.max(z, 0) * .7) * k;
+      g.strokeStyle = 'rgba(' + BR + ',' + (al * .7).toFixed(3) + ')'; g.lineWidth = 1.2;
+      g.beginPath(); g.moveTo(A[0] + (B[0] - A[0]) * t0, A[1] + (B[1] - A[1]) * t0); g.lineTo(x, y); g.stroke();
+      g.fillStyle = 'rgba(' + BR + ',' + (al * .14).toFixed(3) + ')'; g.beginPath(); g.arc(x, y, 6, 0, 6.2832); g.fill();
+      g.fillStyle = 'rgba(' + BR + ',' + al.toFixed(3) + ')'; g.beginPath(); g.arc(x, y, 2, 0, 6.2832); g.fill();
+    }
+  }
+
+  let running = false, inView = false, raf = 0, last = 0;
+  function frame(now) {
+    if (!running) return;
+    const dt = Math.min(3, (now - last) / 16.67); last = now;
+    a += .0016 * dt; px += (tx - px) * .04 * dt; py += (ty - py) * .04 * dt;
+    if (intro < 1) intro = Math.min(1, intro + dt / 150);
+    for (const p of pulses) {
+      p.t += p.sp * dt;
+      if (p.t >= 1) {
+        const nb = adj[p.j].filter(n => n !== p.i), from = p.j;
+        if (nb.length) { p.i = from; p.j = nb[Math.random() * nb.length | 0]; } else { p.j = p.i; p.i = from; }
+        p.t = 0;
+      }
+    }
+    draw();
+    raf = requestAnimationFrame(frame);
+  }
+  const sync = () => {
+    const want = inView && !document.hidden && !reduce;
+    if (want && !running) { running = true; last = performance.now(); raf = requestAnimationFrame(frame); }
+    else if (!want && running) { running = false; cancelAnimationFrame(raf); }
+  };
+  if ('IntersectionObserver' in window) new IntersectionObserver(([e]) => { inView = e.isIntersecting; sync(); }).observe(cv);
+  else { inView = true; sync(); }
+  document.addEventListener('visibilitychange', sync);
+  addEventListener('pointermove', e => {
+    if (e.pointerType === 'touch') return;
+    tx = e.clientX / innerWidth * 2 - 1; ty = e.clientY / innerHeight * 2 - 1;
+  }, { passive: true });
+
+  if ('ResizeObserver' in window) {
+    new ResizeObserver(() => { size(); draw(); }).observe(cv);
+    new ResizeObserver(drawMesh).observe(mesh);
+  } else {
+    size(); draw(); drawMesh();
+    addEventListener('resize', () => { size(); draw(); drawMesh(); });
+  }
+})();
+</script>
+</body>
+</html>

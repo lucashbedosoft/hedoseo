@@ -114,6 +114,6 @@ export const DEFAULT_CRAWL_OPTIONS: CrawlOptions = {
   timeoutMs: 10_000,
   maxLinkChecks: 60,
   budgetMs: 45_000,
-  userAgent: "HedosSEO-Bot/0.1 (+https://hedosseo.app/bot)",
+  userAgent: "Hedoseo-Bot/0.1 (+https://hedoseo.com.br/bot)",
   allowPrivateHosts: false,
 };

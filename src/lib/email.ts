@@ -1,0 +1,66 @@
+import type { AuditComparison } from "./history/compare";
+
+/**
+ * Envio de e-mail pela API HTTP do Resend [SUPOSIÇÃO: provedor].
+ * Sem RESEND_API_KEY o envio é pulado e logado (útil em dev).
+ */
+export async function sendEmail(msg: { to: string; subject: string; html: string; text: string }): Promise<boolean> {
+  const key = process.env.RESEND_API_KEY;
+  const from = process.env.ALERT_EMAIL_FROM ?? "Hedoseo <alertas@hedoseo.com.br>";
+  if (!key) {
+    console.warn(`[email] RESEND_API_KEY ausente, e-mail para ${msg.to} não enviado: ${msg.subject}`);
+    return false;
+  }
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
+    body: JSON.stringify({ from, to: [msg.to], subject: msg.subject, html: msg.html, text: msg.text }),
+  });
+  if (!res.ok) {
+    console.error(`[email] Resend respondeu ${res.status}: ${await res.text().catch(() => "")}`);
+    return false;
+  }
+  return true;
+}
+
+const esc = (s: string) =>
+  s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+
+/** Monta o e-mail de alerta da reauditoria semanal. Pura, testável. */
+export function buildAlertEmail(params: { siteUrl: string; comparison: AuditComparison; historyUrl: string }) {
+  const { siteUrl, comparison: c, historyUrl } = params;
+  const host = new URL(siteUrl).host;
+  const delta = c.scoreDelta > 0 ? `+${c.scoreDelta}` : String(c.scoreDelta);
+  const newCritical = c.newIssues.filter((i) => i.severity === "critical");
+  const subject =
+    newCritical.length > 0
+      ? `${host}: ${newCritical.length} problema(s) crítico(s) novo(s)`
+      : `${host}: nota de SEO caiu para ${c.currentScore} (${delta})`;
+
+  const lines = [
+    `Reauditoria semanal de ${host}`,
+    `Nota: ${c.previousScore} → ${c.currentScore} (${delta})`,
+    "",
+    ...(c.newIssues.length
+      ? ["Problemas novos:", ...c.newIssues.map((i) => `- [${i.severity}] ${i.title} (${i.affectedUrls.length} página(s))`)]
+      : []),
+    ...(c.worsenedIssues.length
+      ? ["", "Pioraram:", ...c.worsenedIssues.map((w) => `- ${w.issue.title}: ${w.previousCount} → ${w.issue.affectedUrls.length} página(s)`)]
+      : []),
+    ...(c.resolvedIssues.length ? ["", `Resolvidos: ${c.resolvedIssues.length}`] : []),
+    "",
+    `Ver histórico: ${historyUrl}`,
+  ];
+
+  const li = (s: string) => `<li>${esc(s)}</li>`;
+  const html = `<div style="font-family:system-ui,sans-serif;max-width:560px">
+<h2 style="margin:0 0 8px">Reauditoria semanal de ${esc(host)}</h2>
+<p style="font-size:18px">Nota: <b>${c.previousScore} → ${c.currentScore}</b> (${esc(delta)})</p>
+${c.newIssues.length ? `<h3>Problemas novos</h3><ul>${c.newIssues.map((i) => li(`[${i.severity}] ${i.title} (${i.affectedUrls.length} página(s))`)).join("")}</ul>` : ""}
+${c.worsenedIssues.length ? `<h3>Pioraram</h3><ul>${c.worsenedIssues.map((w) => li(`${w.issue.title}: ${w.previousCount} → ${w.issue.affectedUrls.length} página(s)`)).join("")}</ul>` : ""}
+${c.resolvedIssues.length ? `<p>Resolvidos desde a última auditoria: ${c.resolvedIssues.length}</p>` : ""}
+<p><a href="${esc(historyUrl)}">Ver histórico completo</a></p>
+<p style="color:#888;font-size:12px">Você recebe este alerta porque ativou alertas para este site no Hedoseo.</p>
+</div>`;
+  return { subject, html, text: lines.join("\n") };
+}
