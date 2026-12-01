@@ -1,11 +1,12 @@
-import { ALL_CHECKS } from "./checks";
-import type { Check } from "./checks/types";
+import { ALL_CHECKS, PAGESPEED_CHECK_IDS } from "./checks";
+import { ENGINE_VERSION, type Check } from "./checks/types";
 import { toIssue } from "./checks/types";
 import { crawlSite } from "./crawler/crawler";
 import type { CrawlOptions, CrawlResult } from "./crawler/types";
 import type { AuditReport, Issue, Severity } from "./report-types";
 import { buildFix, createFixContext } from "./fixes";
 import { estimateLoss, type BusinessInput } from "./loss";
+import { planAdvice } from "./plan-advice";
 import { scoreReport } from "./scoring";
 
 const SEVERITY_ORDER: Record<Severity, number> = { critical: 0, warning: 1, notice: 2 };
@@ -55,7 +56,16 @@ export function buildReport(crawl: CrawlResult, rawIssues: Issue[], business: Bu
     categories,
     issues,
     loss: total,
+    checksRun: countChecksRun(crawl),
+    engineVersion: ENGINE_VERSION,
+    pageSpeed: !!crawl.pageSpeed,
+    planAdvice: planAdvice({ issues, loss: total }),
   };
+}
+
+/** Verificações que de fato rodaram: as do Google PageSpeed só contam quando a API respondeu. */
+export function countChecksRun(crawl: CrawlResult, checks: Check[] = ALL_CHECKS): number {
+  return checks.filter((c) => crawl.pageSpeed || !PAGESPEED_CHECK_IDS.has(c.id)).length;
 }
 
 export async function runAudit(

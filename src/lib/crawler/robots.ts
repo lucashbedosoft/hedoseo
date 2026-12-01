@@ -42,7 +42,7 @@ export function parseRobots(url: string, status: number, body: string, userAgent
     groups.find((g) => g.agents.some((a) => a !== "*" && token.includes(a))) ??
     groups.find((g) => g.agents.includes("*"));
 
-  return { url, status, exists, body: exists ? body : "", sitemaps, rules: group?.rules ?? [] };
+  return { url, status, exists, body: exists ? body : "", sitemaps, rules: group?.rules ?? [], groups };
 }
 
 function ruleToRegex(path: string): RegExp {
@@ -52,11 +52,25 @@ function ruleToRegex(path: string): RegExp {
   return new RegExp(`^${escaped}${anchored ? "$" : ""}`);
 }
 
-export function isAllowedByRobots(robots: RobotsInfo, url: string): boolean {
+/** Regras que valem para um robô específico (ex: "gptbot"), caindo para o grupo "*". */
+export function rulesFor(robots: RobotsInfo, agent: string): { allow: boolean; path: string }[] {
+  const a = agent.toLowerCase();
+  const groups = robots.groups ?? [];
+  return (
+    groups.find((g) => g.agents.includes(a))?.rules ?? groups.find((g) => g.agents.includes("*"))?.rules ?? []
+  );
+}
+
+/** O robô tem um grupo só dele no robots.txt (não está só herdando o "*"). */
+export function hasOwnGroup(robots: RobotsInfo, agent: string): boolean {
+  return (robots.groups ?? []).some((g) => g.agents.includes(agent.toLowerCase()));
+}
+
+export function isAllowedByRobots(robots: RobotsInfo, url: string, rules = robots.rules): boolean {
   const u = new URL(url);
   const target = u.pathname + u.search;
   let best: { allow: boolean; len: number } | null = null;
-  for (const r of robots.rules) {
+  for (const r of rules) {
     if (ruleToRegex(r.path).test(target)) {
       const len = r.path.length;
       if (!best || len > best.len || (len === best.len && r.allow)) best = { allow: r.allow, len };

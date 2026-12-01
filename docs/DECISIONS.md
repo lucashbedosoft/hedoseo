@@ -137,14 +137,12 @@ sem confirmação e merecem revisão.
   auditorias simultâneas não passem do teto.
 
 ## Fora desta versão (próximos passos)
-1. **Core Web Vitals reais** (LCP, CLS, INP) via PageSpeed Insights API ou Lighthouse;
-   hoje só medimos TTFB, tamanho e compressão, que não exigem navegador.
+1. ~~Core Web Vitals reais~~: feito na ampliação v2 (PageSpeed Insights), ver abaixo.
 2. **Sites que renderizam no cliente** (SPA): o crawler lê o HTML do servidor, como o
    primeiro passo do Googlebot. Renderização com Playwright fica para depois.
 3. **Fila de jobs + progresso em tempo real** (crawls de centenas de páginas, SSE para a UI).
 4. ~~Persistência e contas de usuário~~: feito, ver `docs/CONTAS.md`.
-5. Checks extras: hreflang, Open Graph, páginas órfãs, conteúdo duplicado, tamanho de imagens,
-   redirect http→https, Search Console.
+5. ~~Checks extras~~: feito na ampliação v2. Falta Search Console (dados de busca reais).
 6. Rate limit e cache por domínio (a cota por plano já limita o volume por conta/IP).
 7. Cobrança: lembrete de vencimento do Pix, e-mails de recibo, troca de plano com proporcional,
    página de conta, nota fiscal.
@@ -177,3 +175,24 @@ sem confirmação e merecem revisão.
   O plano vem da assinatura (`plan.id` em `POST /api/audit`).
 - Próximos passos: alerta da reauditoria semanal com o prompt de correção do problema novo;
   prompts de conteúdo para palavras-chave onde o site não aparece (exige Search Console).
+
+## Ampliação v2 das verificações (dez/2026)
+- De 50 para ~250 verificações em 12 áreas (novas: Imagens, Redes sociais, Acessibilidade,
+  Busca com IA). Referência: Semrush ~140, SE Ranking ~115, Ahrefs ~180, Screaming Frog ~300
+  (desktop, ~100 delas de acessibilidade). Todas com correção pronta e prompts.
+- Leitura extra no parser (Open Graph, scripts, CSS, schema achatado, acessibilidade, simhash
+  para quase-duplicados), amostra de imagens/JS/CSS por HEAD (`crawl.resources`) e testes do site
+  inteiro (`crawl.probes`: http→https, www, 404 falso, llms.txt, certificado e TLS).
+- **PageSpeed Insights** roda em paralelo ao rastreio, só na home (celular), dentro do mesmo
+  prazo. Precisa de `PAGESPEED_API_KEY` (grátis no Google Cloud); sem ela o Google responde 429
+  e os ~37 checks de velocidade real não rodam (o relatório informa `checksRun` sem eles).
+- `since: 2` nos checks novos + `engineVersion` no relatório: o histórico não trata um check
+  recém-criado como "problema novo" (evita e-mail de alerta em massa depois do deploy).
+- **Nota mais rígida** [pedido do Bedo]: cada tipo de problema tira do teto da nota geral
+  (crítico 8, atenção 2, melhoria 0,5) e qualquer crítico segura em 74. Ver `scoring.ts`.
+- **Recomendação honesta do Pro** (`plan-advice.ts`): só recomenda com 2+ críticos, 5+ problemas
+  importantes, ou perda mínima estimada acima de R$ 147 com 3+ importantes. Senão diz que o
+  Grátis basta.
+- noindex em login/conta/carrinho/painel não é mais acusado (é o certo nessas páginas).
+- Next.js 15 manda metadados no corpo para robôs desconhecidos (streaming); o check de canonical
+  fora do <head> ignora esses sites, porque Googlebot e Bingbot recebem no <head>.

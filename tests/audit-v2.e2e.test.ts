@@ -1,0 +1,199 @@
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { buildReport, runChecks } from "@/lib/audit";
+import { ALL_CHECKS, PAGESPEED_CHECK_IDS } from "@/lib/checks";
+import { crawlSite } from "@/lib/crawler/crawler";
+import { parsePageSpeed } from "@/lib/crawler/pagespeed";
+import type { CrawlResult } from "@/lib/crawler/types";
+import { FIXABLE_CHECK_IDS } from "@/lib/fixes";
+import { compareAudits } from "@/lib/history/compare";
+import { planAdvice, PRO_PRICE_BRL } from "@/lib/plan-advice";
+import type { AuditReport, Issue } from "@/lib/report-types";
+import { SCORE_CAPS, scoreReport } from "@/lib/scoring";
+import { startFixtureV2 } from "./fixture-v2";
+
+let server: Awaited<ReturnType<typeof startFixtureV2>>;
+let crawl: CrawlResult;
+let report: AuditReport;
+
+beforeAll(async () => {
+  server = await startFixtureV2();
+  crawl = await crawlSite(server.base, { allowPrivateHosts: true, timeoutMs: 3000 });
+  report = buildReport(crawl, await runChecks(crawl));
+});
+afterAll(() => server.close());
+
+const issue = (id: string) => report.issues.find((i) => i.id === id);
+
+describe("ampliação v2: mais de 200 verificações", () => {
+  it("tem mais verificações que Semrush (140+) e Ahrefs (180+), todas com correção pronta", () => {
+    expect(ALL_CHECKS.length).toBeGreaterThan(230);
+    expect(new Set(ALL_CHECKS.map((c) => c.id)).size).toBe(ALL_CHECKS.length);
+    const fixable = new Set(FIXABLE_CHECK_IDS);
+    expect(ALL_CHECKS.filter((c) => !fixable.has(c.id)).map((c) => c.id)).toEqual([]);
+  });
+
+  it("sem o PageSpeed, conta só as verificações que de fato rodaram", () => {
+    expect(report.checksRun).toBe(ALL_CHECKS.length - PAGESPEED_CHECK_IDS.size);
+    expect(report.pageSpeed).toBe(false);
+  });
+
+  it.each([
+    ["redirect-loop", "/loop1"],
+    ["meta-refresh-redirect", "/refresh"],
+    ["url-uppercase", "/Pagina_Com_Maiuscula"],
+    ["url-underscores", "/Pagina_Com_Maiuscula"],
+    ["orphan-pages", "/orfa"],
+    ["near-duplicate-content", "/copia-1"],
+    ["ai-js-dependent", "/app"],
+    ["lorem-ipsum", "/"],
+    ["img-first-lazy", "/"],
+    ["img-alt-filename", "/"],
+    ["img-broken", "/"],
+    ["img-too-heavy", "/"],
+    ["render-blocking-scripts", "/"],
+    ["robots-blocks-resources", "/"],
+    ["large-js-file", "/"],
+    ["generic-anchor-text", "/"],
+    ["a11y-link-no-text", "/"],
+    ["a11y-button-no-text", "/"],
+    ["a11y-input-no-label", "/"],
+    ["a11y-iframe-no-title", "/"],
+    ["a11y-positive-tabindex", "/"],
+    ["a11y-duplicate-ids", "/"],
+    ["deprecated-html", "/"],
+    ["links-to-dev-site", "/"],
+    ["unsafe-target-blank", "/"],
+    ["canonical-relative", "/"],
+    ["hreflang-invalid-code", "/"],
+    ["schema-no-context", "/"],
+    ["schema-rating-out-of-range", "/"],
+    ["schema-invalid-date", "/blog/post-velho"],
+    ["schema-article-incomplete", "/blog/post-velho"],
+    ["article-no-author", "/blog/post-velho"],
+    ["ai-outdated-content", "/blog/post-velho"],
+    ["ai-long-blocks", "/blog/post-velho"],
+    ["h2-missing", "/blog/post-velho"],
+    ["og-image-missing", "/"],
+    ["favicon-missing", "/"],
+  ])("detecta %s em %s", (id, path) => {
+    expect(issue(id)?.affectedUrls).toContain(`${server.base}${path}`);
+  });
+
+  it("detecta problemas do site inteiro (robots, sitemap, 404 falso, llms.txt, robôs de IA)", () => {
+    for (const id of ["soft-404", "llms-txt-missing", "ai-search-bots-blocked", "ai-training-bots-blocked", "robots-invalid-lines", "sitemap-other-host", "sitemap-bad-lastmod"]) {
+      expect(issue(id), id).toBeDefined();
+    }
+    expect(issue("ai-search-bots-blocked")!.description).toContain("PerplexityBot");
+    expect(issue("ai-search-bots-blocked")!.description).not.toContain("GPTBot");
+  });
+
+  it("não acusa a home como página que depende de JavaScript", () => {
+    expect(issue("ai-js-dependent")?.affectedUrls).not.toContain(`${server.base}/`);
+  });
+
+  it("loop de redirecionamento não vira também 'página inacessível'", () => {
+    expect(issue("page-unreachable")?.affectedUrls ?? []).not.toContain(`${server.base}/loop1`);
+  });
+
+  it("toda correção nova sai com prompts e trechos", () => {
+    for (const i of report.issues) {
+      expect(i.fix, i.id).toBeDefined();
+      expect(i.fix!.items.length, i.id).toBeGreaterThan(0);
+      expect(i.fix!.prompts.length, i.id).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  it("robôs de IA: a correção libera os robôs de busca e mantém as regras atuais", () => {
+    const code = issue("ai-search-bots-blocked")!.fix!.items[0].code;
+    expect(code).toContain("User-agent: PerplexityBot\nAllow: /");
+    expect(code).toContain("Disallow: /static/");
+  });
+
+  it("llms.txt pronto com o nome do site e as páginas", () => {
+    const code = issue("llms-txt-missing")!.fix!.items[0].code;
+    expect(code).toMatch(/^# /);
+    expect(code).toContain(`${server.base}/blog/post-velho`);
+  });
+});
+
+describe("nota mais rígida", () => {
+  const mk = (severity: Issue["severity"], n = 1): Issue[] =>
+    Array.from({ length: n }, (_, k) => ({ id: `x${severity}${k}`, category: "onpage", severity, title: "", description: "", recommendation: "", affectedUrls: ["a"] }));
+
+  it("um problema crítico já segura a nota em no máximo 74", () => {
+    expect(scoreReport(mk("critical"), 10).score).toBeLessThanOrEqual(SCORE_CAPS.anyCritical);
+  });
+  it("cada tipo de problema de atenção tira pontos: 10 deles seguram a nota em 80", () => {
+    expect(scoreReport(mk("warning", 10), 10).score).toBeLessThanOrEqual(80);
+  });
+  it("só avisos pequenos ainda deixam nota alta, mas não 100", () => {
+    const s = scoreReport(mk("notice"), 10).score;
+    expect(s).toBeGreaterThan(90);
+    expect(s).toBeLessThan(100);
+  });
+  it("o site de exemplo cheio de problemas fica abaixo de 60", () => {
+    expect(report.score).toBeLessThan(60);
+  });
+});
+
+describe("recomendação honesta do plano", () => {
+  it("site com muitos problemas: recomenda o Pro e diz por quê", () => {
+    expect(report.planAdvice?.recommendPro).toBe(true);
+    expect(report.planAdvice?.headline).toMatch(/Pro compensa/);
+  });
+  it("site quase limpo: diz que o Grátis basta", () => {
+    const issues = [{ id: "og-type-missing", category: "social", severity: "notice", title: "", description: "", recommendation: "", affectedUrls: ["a"], fix: { howTo: "", items: [], moreItems: 0, prompts: [] } }] as Issue[];
+    const a = planAdvice({ issues, loss: { visits: 1, minBRL: 5, maxBRL: 10, assumptions: { monthlyVisits: 1, conversionRate: 0, averageTicketBRL: 0, provided: false }, headline: "" } });
+    expect(a.recommendPro).toBe(false);
+    expect(a.headline).toMatch(/Grátis dá conta/);
+    expect(PRO_PRICE_BRL).toBe(147);
+  });
+});
+
+describe("histórico", () => {
+  it("check recém-criado não dispara alerta de 'problema novo' em quem já tinha auditoria", () => {
+    const prev = { ...report, issues: [], engineVersion: undefined };
+    const curr = { ...report, issues: [{ ...issue("redirect-loop")! }] };
+    expect(compareAudits(prev, curr).newIssues).toEqual([]);
+    expect(compareAudits({ ...prev, engineVersion: 2 }, curr).newIssues).toHaveLength(1);
+  });
+});
+
+describe("PageSpeed Insights", () => {
+  const sample = {
+    loadingExperience: {
+      metrics: {
+        LARGEST_CONTENTFUL_PAINT_MS: { percentile: 4600, category: "SLOW" },
+        INTERACTION_TO_NEXT_PAINT: { percentile: 150, category: "FAST" },
+        CUMULATIVE_LAYOUT_SHIFT_SCORE: { percentile: 18, category: "AVERAGE" },
+      },
+    },
+    lighthouseResult: {
+      categories: { performance: { score: 0.41 }, accessibility: { score: 0.82 }, seo: { score: 0.92 } },
+      audits: {
+        "unused-javascript": { title: "x", score: 0.3, scoreDisplayMode: "metricSavings", displayValue: "Economia de 420 KiB", details: { overallSavingsBytes: 430000, items: [{ url: "https://site/app.js" }] } },
+        "color-contrast": { title: "y", score: 0, scoreDisplayMode: "binary", details: { items: [{ node: { snippet: "<p class=claro>" } }] } },
+        "uses-text-compression": { title: "z", score: 1, scoreDisplayMode: "metricSavings" },
+      },
+    },
+  };
+
+  it("lê Core Web Vitals reais e auditorias do Lighthouse", () => {
+    const ps = parsePageSpeed(sample, "https://site/");
+    expect(ps.field?.lcp).toEqual({ value: 4600, category: "SLOW" });
+    expect(ps.field?.cls?.value).toBeCloseTo(0.18);
+    expect(ps.scores.performance).toBe(41);
+    expect(ps.audits["unused-javascript"].items).toEqual(["https://site/app.js"]);
+  });
+
+  it("vira problemas no relatório quando a API responde", async () => {
+    const withPs = { ...crawl, pageSpeed: parsePageSpeed(sample, `${server.base}/`) };
+    const r = buildReport(withPs, await runChecks(withPs));
+    const ids = r.issues.map((i) => i.id);
+    expect(ids).toEqual(expect.arrayContaining(["cwv-failing", "cwv-lcp", "cwv-cls", "lab-performance-low", "lh-unused-javascript", "lh-color-contrast", "lh-a11y-score"]));
+    expect(ids).not.toContain("cwv-inp");
+    expect(ids).not.toContain("lh-text-compression");
+    expect(r.checksRun).toBe(ALL_CHECKS.length);
+    expect(r.issues.find((i) => i.id === "lh-unused-javascript")!.fix!.items[0].code).toContain("app.js");
+  });
+});

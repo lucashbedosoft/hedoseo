@@ -31,5 +31,7 @@ export function toFreePreview(report: AuditReport, limit = FREE_ISSUE_LIMIT): Fr
       exampleUrl: i.affectedUrls[0] ?? null,
     })),
     locked: countBySeverity(hidden),
+    checksRun: report.checksRun,
+    planAdvice: report.planAdvice,
   };
 }

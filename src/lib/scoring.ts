@@ -1,7 +1,21 @@
 import { CATEGORIES, type Category, type CategoryScore, type Issue, type Severity } from "./report-types";
 
 /** Penalidade máxima de um problema que afeta todas as páginas. */
-export const SEVERITY_PENALTY: Record<Severity, number> = { critical: 30, warning: 12, notice: 3 };
+export const SEVERITY_PENALTY: Record<Severity, number> = { critical: 35, warning: 15, notice: 4 };
+
+/**
+ * Nota geral mais rígida [pedido do Bedo: "avaliar tudo e não dar tanto"]. Além da média das
+ * categorias, cada TIPO de problema tira pontos de um teto, e um crítico segura a nota em 74.
+ * Assim 95+ fica para sites quase sem pendências.
+ */
+export const SCORE_CAPS = {
+  /** com qualquer problema crítico, a nota não passa disso */
+  anyCritical: 74,
+  /** quanto cada tipo de problema tira do teto */
+  perCritical: 8,
+  perWarning: 2,
+  perNotice: 0.5,
+};
 
 /** Peso de cada categoria na nota geral. */
 export const CATEGORY_WEIGHT: Record<Category, number> = {
@@ -13,6 +27,10 @@ export const CATEGORY_WEIGHT: Record<Category, number> = {
   security: 2,
   mobile: 2,
   "structured-data": 1,
+  images: 1,
+  social: 1,
+  accessibility: 1,
+  "ai-search": 1,
 };
 
 /**
@@ -30,6 +48,12 @@ export function scoreReport(issues: Issue[], pagesCrawled: number): { score: num
     return { category, score: Math.max(0, Math.round(100 - penalty)) };
   });
   const totalWeight = categories.reduce((s, c) => s + CATEGORY_WEIGHT[c.category], 0);
-  const score = Math.round(categories.reduce((s, c) => s + c.score * CATEGORY_WEIGHT[c.category], 0) / totalWeight);
+  const mean = Math.round(categories.reduce((s, c) => s + c.score * CATEGORY_WEIGHT[c.category], 0) / totalWeight);
+  const critical = issues.filter((i) => i.severity === "critical").length;
+  const warnings = issues.filter((i) => i.severity === "warning").length;
+  const notices = issues.length - critical - warnings;
+  let cap = 100 - critical * SCORE_CAPS.perCritical - warnings * SCORE_CAPS.perWarning - notices * SCORE_CAPS.perNotice;
+  if (critical) cap = Math.min(cap, SCORE_CAPS.anyCritical);
+  const score = Math.max(0, Math.min(mean, Math.floor(cap)));
   return { score, categories };
 }

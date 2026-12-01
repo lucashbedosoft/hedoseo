@@ -27,8 +27,16 @@ export interface Check {
   title: string;
   description: string;
   recommendation: string;
+  /**
+   * Versão do motor em que o check entrou (padrão 1). Serve para o histórico não tratar
+   * como "problema novo" algo que só passou a ser verificado agora.
+   */
+  since?: number;
   run(ctx: CheckContext): CheckFinding | Promise<CheckFinding>;
 }
+
+/** Versão atual do conjunto de checks. Suba quando adicionar checks em lote. */
+export const ENGINE_VERSION = 2;
 
 export function defineCheck(check: Check): Check {
   return check;
@@ -50,4 +58,72 @@ export function toIssue(check: Check, finding: CheckFinding): Issue | null {
 /** Atalho: URLs das páginas HTML que satisfazem o predicado. */
 export function pagesWhere(ctx: CheckContext, pred: (p: PageData) => boolean): CheckFinding {
   return { affectedUrls: ctx.htmlPages.filter(pred).map((p) => p.url) };
+}
+
+/** A página inicial rastreada (profundidade 0), se respondeu 2xx com HTML. */
+export function homePage(ctx: CheckContext): PageData | undefined {
+  return ctx.htmlPages.find((p) => p.depth === 0) ?? ctx.htmlPages[0];
+}
+
+/** Só a home, se o predicado valer. */
+export function homeIf(ctx: CheckContext, pred: (p: PageData) => boolean): CheckFinding {
+  const home = homePage(ctx);
+  return { affectedUrls: home && pred(home) ? [home.url] : [] };
+}
+
+/** Defaults dos checks da ampliação v2. */
+export function v2(check: Omit<Check, "since">): Check {
+  return { ...check, since: 2 };
+}
+
+const NOINDEX = /noindex|none/i;
+export const isNoindexPage = (p: PageData) => (!!p.metaRobots && NOINDEX.test(p.metaRobots)) || (!!p.xRobotsTag && NOINDEX.test(p.xRobotsTag));
+
+/** Página indexável: 2xx, sem noindex e canonical para ela mesma (ou sem canonical). */
+export const isIndexable = (p: PageData) => !isNoindexPage(p) && (!p.canonical || p.canonical === p.url);
+
+/** Profundidade real em cliques a partir da home (BFS nos links entre páginas rastreadas). */
+export function clickDepths(ctx: CheckContext): Map<string, number> {
+  const pages = new Map(ctx.crawl.pages.map((p) => [p.url, p]));
+  for (const p of ctx.crawl.pages) pages.set(p.fetch.url, p);
+  const home = ctx.crawl.pages.find((p) => p.depth === 0);
+  const depth = new Map<string, number>();
+  if (!home) return depth;
+  depth.set(home.url, 0);
+  const queue = [home];
+  while (queue.length) {
+    const cur = queue.shift()!;
+    const d = depth.get(cur.url)!;
+    for (const l of cur.links) {
+      if (!l.internal) continue;
+      const target = pages.get(l.url);
+      if (!target || depth.has(target.url)) continue;
+      depth.set(target.url, d + 1);
+      queue.push(target);
+    }
+  }
+  return depth;
+}
+
+/** Links internos que cada página recebe de OUTRAS páginas rastreadas. */
+export function inlinkCounts(ctx: CheckContext): Map<string, number> {
+  const crawled = new Map<string, string>();
+  for (const p of ctx.crawl.pages) {
+    crawled.set(p.url, p.url);
+    crawled.set(p.fetch.url, p.url);
+  }
+  const counts = new Map<string, Set<string>>();
+  for (const p of ctx.htmlPages) {
+    for (const l of p.links) {
+      const t = crawled.get(l.url);
+      if (!t || t === p.url) continue;
+      if (!counts.has(t)) counts.set(t, new Set());
+      counts.get(t)!.add(p.url);
+    }
+  }
+  return new Map([...counts].map(([k, v]) => [k, v.size]));
+}
+
+export function plural(n: number, one: string, many: string): string {
+  return `${n} ${n === 1 ? one : many}`;
 }

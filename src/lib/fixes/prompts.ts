@@ -5,6 +5,7 @@
  */
 import type { CrawlResult, PageData } from "../crawler/types";
 import type { FixItem, FixPrompt, Issue, PromptTarget } from "../report-types";
+import { EXTRA_CONTENT_CHECKS, extraSnippet } from "./extra";
 
 /** Quantas páginas entram por extenso no prompt; as demais viram "aplique a mesma regra". */
 export const PAGES_PER_PROMPT = 5;
@@ -29,6 +30,7 @@ const CONTENT_CHECKS = new Set([
   "h1-missing",
   "thin-content",
   "img-missing-alt",
+  ...EXTRA_CONTENT_CHECKS,
 ]);
 
 export type Platform = "WordPress" | "Shopify" | "Wix" | "Next.js" | "Nuvemshop" | "Loja Integrada" | "Webflow" | null;
@@ -53,6 +55,10 @@ function list(values: string[], max = 6): string {
 
 /** O que existe hoje no site, para o problema e a página dados. */
 export function currentSnippet(issueId: string, page: PageData | undefined, crawl: CrawlResult): string | null {
+  return baseSnippet(issueId, page, crawl) ?? extraSnippet(issueId, page, crawl);
+}
+
+function baseSnippet(issueId: string, page: PageData | undefined, crawl: CrawlResult): string | null {
   if (issueId.startsWith("robots-")) return crawl.robots.exists ? crawl.robots.body.trim().slice(0, 600) || "(arquivo vazio)" : "(não existe /robots.txt)";
   if (!page) return null;
   const titles = page.titleCount > 1 ? `(${page.titleCount} tags <title> na página) ` : "";

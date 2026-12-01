@@ -9,6 +9,10 @@ export const CATEGORY_LABEL: Record<Category, string> = {
   "structured-data": "Dados estruturados",
   security: "Segurança",
   mobile: "Mobile",
+  images: "Imagens",
+  social: "Redes sociais",
+  accessibility: "Acessibilidade",
+  "ai-search": "Busca com IA",
 };
 
 export const SEVERITY_META: Record<
