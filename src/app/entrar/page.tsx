@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { getCurrentUser } from "@/lib/supabase/server";
@@ -5,6 +6,8 @@ import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { signIn, signUp } from "./actions";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = { title: "Entrar", robots: { index: false, follow: true } };
 
 export default async function Entrar({
   searchParams,

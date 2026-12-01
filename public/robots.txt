@@ -1,6 +1,0 @@
-User-agent: *
-Allow: /
-Disallow: /api/
-Disallow: /painel
-
-Sitemap: https://hedoseo.com.br/sitemap.xml

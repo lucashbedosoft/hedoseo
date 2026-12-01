@@ -1,9 +1,17 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { PIX_PERIOD_DAYS, PLANS } from "@/lib/billing/plans";
 import { getCurrentUser } from "@/lib/supabase/server";
 import { CheckoutButtons } from "./CheckoutButtons";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Planos e preços da ferramenta de SEO",
+  description:
+    "Comece grátis e assine quando precisar de mais: mais auditorias de SEO, mais páginas por site, reauditoria semanal e correções prontas. Pague com cartão ou Pix.",
+  alternates: { canonical: "/precos" },
+};
 
 /** Página de preços provisória (a interface definitiva substitui). Lê os mesmos PLANS da cobrança. */
 export default async function Precos() {

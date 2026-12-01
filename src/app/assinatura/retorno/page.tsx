@@ -1,4 +1,7 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+
+export const metadata: Metadata = { title: "Assinatura recebida", robots: { index: false, follow: false } };
 
 /**
  * back_url do checkout de cartão do Mercado Pago. A confirmação real chega pelo webhook,
