@@ -4,8 +4,25 @@ import { useState } from "react";
 
 type Pix = { qrCode: string | null; qrCodeBase64: string | null; ticketUrl: string | null };
 
+const Arrow = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M5 12h14M13 6l6 6-6 6" />
+  </svg>
+);
+
 /** Botões de assinatura de um plano pago. Sem login, manda para /entrar e volta para /precos. */
-export function CheckoutButtons({ plan, loggedIn }: { plan: "pro" | "agency"; loggedIn: boolean }) {
+export function CheckoutButtons({
+  plan,
+  planName,
+  loggedIn,
+  primary,
+}: {
+  plan: "pro" | "agency";
+  planName: string;
+  loggedIn: boolean;
+  /** botão de cartão em destaque (cheio) ou só com borda */
+  primary: boolean;
+}) {
   const [loading, setLoading] = useState<"card" | "pix" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pix, setPix] = useState<Pix | null>(null);
@@ -37,22 +54,23 @@ export function CheckoutButtons({ plan, loggedIn }: { plan: "pro" | "agency"; lo
 
   if (pix) {
     return (
-      <div className="mt-6 space-y-3 text-sm">
-        <p className="text-neutral-300">Pague o Pix abaixo. O plano é liberado sozinho assim que o pagamento cair.</p>
+      <div className="pix" aria-live="polite">
+        <p>Pague o Pix abaixo. O plano {planName} é liberado sozinho assim que o pagamento cair.</p>
         {pix.qrCodeBase64 && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={`data:image/png;base64,${pix.qrCodeBase64}`} alt="QR Code do Pix" className="mx-auto w-48 rounded bg-white p-2" />
+          <img src={`data:image/png;base64,${pix.qrCodeBase64}`} alt="QR Code do Pix" />
         )}
         {pix.qrCode && (
           <button
+            type="button"
+            className="btn btn-ghost"
             onClick={() => navigator.clipboard.writeText(pix.qrCode!).then(() => setCopied(true))}
-            className="w-full rounded-lg border border-neutral-700 px-4 py-2 hover:border-neutral-500"
           >
             {copied ? "Código copiado" : "Copiar código Pix"}
           </button>
         )}
         {pix.ticketUrl && (
-          <a href={pix.ticketUrl} target="_blank" rel="noreferrer" className="block text-center text-neutral-400 underline">
+          <a className="link" href={pix.ticketUrl} target="_blank" rel="noreferrer">
             Abrir no Mercado Pago
           </a>
         )}
@@ -61,22 +79,24 @@ export function CheckoutButtons({ plan, loggedIn }: { plan: "pro" | "agency"; lo
   }
 
   return (
-    <div className="mt-6 space-y-2">
+    <div className="actions">
       <button
+        type="button"
         onClick={() => start("card")}
         disabled={loading !== null}
-        className="w-full rounded-lg bg-white px-4 py-2 font-medium text-black disabled:opacity-50"
+        className={`btn ${primary ? "btn-solid" : "btn-ghost"}`}
       >
-        {loading === "card" ? "Abrindo..." : "Assinar com cartão"}
+        {loading === "card" ? "Abrindo..." : `Assinar o ${planName} com cartão`}
+        {primary && loading !== "card" && <Arrow />}
       </button>
-      <button
-        onClick={() => start("pix")}
-        disabled={loading !== null}
-        className="w-full rounded-lg border border-neutral-700 px-4 py-2 hover:border-neutral-500 disabled:opacity-50"
-      >
+      <button type="button" onClick={() => start("pix")} disabled={loading !== null} className="btn btn-ghost">
         {loading === "pix" ? "Gerando Pix..." : "Pagar 30 dias com Pix"}
       </button>
-      {error && <p className="text-sm text-red-400">{error}</p>}
+      {error && (
+        <p className="pay-err" role="alert">
+          {error}
+        </p>
+      )}
     </div>
   );
 }
