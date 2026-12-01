@@ -1,110 +1,68 @@
-"use client";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import type { SiteRow } from "@/lib/history/save";
+import { getCurrentUser } from "@/lib/supabase/server";
+import { AuditForm } from "./components";
+import { Delta, fmtDate, hostOf, scoreColor } from "./format";
 
-import dynamic from "next/dynamic";
-import { AnimatePresence, motion } from "framer-motion";
-import { useState } from "react";
-import { Gauge, Layers, ShieldCheck, Sparkles } from "lucide-react";
-import { UrlForm } from "@/components/report/UrlForm";
-import { ScanProgress } from "@/components/report/ScanProgress";
-import { Dashboard } from "@/components/report/Dashboard";
-import { runAudit } from "@/lib/run-audit";
-import { scoreColor } from "@/lib/report-meta";
-import type { AuditReport } from "@/lib/report-types";
+export const dynamic = "force-dynamic";
 
-const BackgroundScene = dynamic(() => import("@/components/ui3d/BackgroundScene"), { ssr: false });
+type AuditSummary = { site_id: string; score: number; created_at: string; critical_count: number };
 
-type State =
-  | { phase: "idle"; error?: string }
-  | { phase: "scanning"; url: string }
-  | { phase: "report"; report: AuditReport; isMock: boolean };
+export default async function Painel() {
+  const { supabase, user } = await getCurrentUser();
+  if (!supabase || !user) redirect("/entrar");
 
-const FEATURES = [
-  { icon: Layers, label: "Rastreabilidade e indexação" },
-  { icon: Gauge, label: "Core Web Vitals" },
-  { icon: ShieldCheck, label: "HTTPS e segurança" },
-  { icon: Sparkles, label: "Dados estruturados" },
-];
+  const [{ data: sites }, { data: audits }] = await Promise.all([
+    supabase.from("sites").select("*").order("created_at", { ascending: true }),
+    // Só o resumo; o relatório completo (jsonb) é lido na página do site.
+    supabase.from("audits").select("site_id, score, created_at, critical_count").order("created_at", { ascending: false }).limit(1000),
+  ]);
 
-export default function Home() {
-  const [state, setState] = useState<State>({ phase: "idle" });
-
-  async function start(url: string) {
-    setState({ phase: "scanning", url });
-    try {
-      const { report, isMock } = await runAudit(url);
-      setState({ phase: "report", report, isMock });
-    } catch (err) {
-      setState({ phase: "idle", error: err instanceof Error ? err.message : "Falha ao analisar" });
-    }
+  const bySite = new Map<string, AuditSummary[]>();
+  for (const a of (audits ?? []) as AuditSummary[]) {
+    const list = bySite.get(a.site_id) ?? [];
+    list.push(a);
+    bySite.set(a.site_id, list);
   }
 
-  const accent = state.phase === "report" ? scoreColor(state.report.score) : "#7c5cff";
-
   return (
-    <main className="relative min-h-dvh overflow-x-hidden">
-      <BackgroundScene mode={state.phase} accent={accent} />
+    <section className="mt-8">
+      <h1 className="text-2xl font-semibold">Meus sites</h1>
+      <div className="mt-4 rounded-lg border border-neutral-800 p-4">
+        <p className="mb-3 text-sm text-neutral-400">Adicione um site para auditar agora e acompanhar toda semana.</p>
+        <AuditForm />
+      </div>
 
-      <nav className="relative z-10 mx-auto flex max-w-6xl items-center justify-between px-4 py-5 sm:px-6">
-        <button onClick={() => setState({ phase: "idle" })} className="flex items-center gap-2">
-          <span className="h-7 w-7 rounded-lg bg-gradient-to-br from-violet-500 via-cyan-400 to-fuchsia-500 shadow-[0_0_24px_rgba(124,92,255,0.7)]" />
-          <span className="font-display text-lg font-semibold tracking-tight text-white">Hedoseo</span>
-        </button>
-        <span className="glass rounded-full px-3 py-1 text-xs text-white/60">Beta</span>
-      </nav>
-
-      <AnimatePresence mode="wait">
-        {state.phase !== "report" ? (
-          <motion.section
-            key="hero"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0, y: -30, filter: "blur(8px)" }}
-            transition={{ duration: 0.5 }}
-            className="relative z-10 mx-auto flex min-h-[calc(100dvh-80px)] max-w-6xl flex-col justify-end px-4 pb-12 pt-[38vh] text-center sm:px-6 lg:items-start lg:justify-center lg:pt-0 lg:pb-16 lg:text-left"
-          >
-            <AnimatePresence mode="wait">
-              {state.phase === "idle" ? (
-                <motion.div
-                  key="form"
-                  initial={{ opacity: 0, y: 24 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -16 }}
-                  transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-                  className="flex flex-col items-center lg:max-w-[560px] lg:items-start"
-                >
-                  <span className="glass mb-6 rounded-full px-4 py-1.5 text-xs uppercase tracking-[0.25em] text-cyan-200/80">
-                    Auditoria SEO técnica
-                  </span>
-                  <h1 className="font-display text-4xl font-semibold leading-[1.05] tracking-tight text-white sm:text-6xl">
-                    Encontre <span className="text-gradient">todos</span> os problemas do seu site.
-                  </h1>
-                  <p className="mt-5 max-w-xl text-base text-white/55 sm:text-lg">
-                    Rastreamos cada página e mostramos o que impede o Google de te encontrar, em ordem de impacto.
-                  </p>
-                  <div className="mt-10 flex w-full justify-center lg:justify-start">
-                    <UrlForm onSubmit={start} />
+      {(sites ?? []).length === 0 ? (
+        <p className="mt-8 text-neutral-500">Nenhum site ainda.</p>
+      ) : (
+        <ul className="mt-6 space-y-3">
+          {((sites ?? []) as SiteRow[]).map((s) => {
+            const list = bySite.get(s.id) ?? [];
+            const [last, prev] = list;
+            return (
+              <li key={s.id}>
+                <Link href={`/painel/sites/${s.id}`} className="flex items-center justify-between rounded-lg border border-neutral-800 p-4 hover:border-neutral-600">
+                  <div>
+                    <p className="font-medium">{hostOf(s.url)}</p>
+                    <p className="text-sm text-neutral-500">
+                      {last ? `Última auditoria ${fmtDate(last.created_at)}` : "Sem auditorias"} · {list.length} no histórico
+                      {s.weekly_enabled ? " · semanal" : ""}
+                    </p>
                   </div>
-                  {state.error && <p className="mt-3 text-sm text-rose-400">{state.error}</p>}
-                  <ul className="mt-10 grid grid-cols-2 gap-x-6 gap-y-3 text-left text-sm text-white/45">
-                    {FEATURES.map((f) => (
-                      <li key={f.label} className="flex items-center gap-2">
-                        <f.icon className="h-4 w-4 text-violet-300/70" />
-                        {f.label}
-                      </li>
-                    ))}
-                  </ul>
-                </motion.div>
-              ) : (
-                <ScanProgress key="scan" url={state.url} />
-              )}
-            </AnimatePresence>
-          </motion.section>
-        ) : (
-          <div key="report" className="relative z-10">
-            <Dashboard report={state.report} isMock={state.isMock} onReset={() => setState({ phase: "idle" })} />
-          </div>
-        )}
-      </AnimatePresence>
-    </main>
+                  {last && (
+                    <div className="text-right">
+                      <p className={`text-3xl font-bold ${scoreColor(last.score)}`}>{last.score}</p>
+                      <p className="text-sm"><Delta value={prev ? last.score - prev.score : null} /></p>
+                    </div>
+                  )}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
   );
 }

@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { runAudit } from "@/lib/audit";
 import { normalizeInputUrl } from "@/lib/crawler/url";
+import { saveAudit, upsertSite } from "@/lib/history/save";
+import { getCurrentUser } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -22,6 +24,19 @@ export async function POST(req: Request) {
   }
   try {
     const report = await runAudit(parsed.data.url);
+    // Logado: salva no histórico. Anônimo: só devolve o relatório, como antes.
+    const { supabase, user } = await getCurrentUser();
+    if (supabase && user) {
+      try {
+        const siteId = await upsertSite(supabase, user.id, report.url);
+        const auditId = await saveAudit(supabase, { userId: user.id, siteId, report, trigger: "manual" });
+        return NextResponse.json({ ...report, saved: { siteId, auditId } });
+      } catch (err) {
+        // Falha ao salvar não deve esconder o relatório que já foi gerado
+        console.error("[audit] falha ao salvar no histórico", err);
+        return NextResponse.json({ ...report, saved: null });
+      }
+    }
     return NextResponse.json(report);
   } catch (err) {
     const message = err instanceof Error ? err.message : "Erro desconhecido";
