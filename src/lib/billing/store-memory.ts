@@ -1,0 +1,96 @@
+import { randomUUID } from "node:crypto";
+import type { Account, BillingStore, ConsumeResult, PaymentRecord, Subscription, UsageSnapshot } from "./types";
+
+/**
+ * Implementação em memória: usada nos testes e no `npm run dev` sem DATABASE_URL.
+ * Não serve para produção (cada instância serverless teria sua própria memória).
+ */
+export class MemoryBillingStore implements BillingStore {
+  private accounts = new Map<string, Account & { apiKeyHash: string }>();
+  private subs = new Map<string, Subscription>();
+  private payments = new Map<string, PaymentRecord>();
+  private usage = new Map<string, UsageSnapshot>();
+
+  async createAccount(email: string, apiKeyHash: string): Promise<Account> {
+    if (await this.findAccountByEmail(email)) throw new Error("E-mail já cadastrado");
+    const acc = { id: randomUUID(), email, createdAt: new Date(), apiKeyHash };
+    this.accounts.set(acc.id, acc);
+    return strip(acc);
+  }
+  async findAccountByApiKeyHash(hash: string) {
+    for (const a of this.accounts.values()) if (a.apiKeyHash === hash) return strip(a);
+    return null;
+  }
+  async findAccountByEmail(email: string) {
+    for (const a of this.accounts.values()) if (a.email === email) return strip(a);
+    return null;
+  }
+  async setApiKeyHash(accountId: string, hash: string) {
+    const a = this.accounts.get(accountId);
+    if (a) a.apiKeyHash = hash;
+  }
+
+  async createSubscription(input: Parameters<BillingStore["createSubscription"]>[0]): Promise<Subscription> {
+    const now = new Date();
+    const s: Subscription = {
+      id: randomUUID(),
+      accountId: input.accountId,
+      plan: input.plan,
+      method: input.method,
+      status: "pending",
+      mpPreapprovalId: input.mpPreapprovalId ?? null,
+      currentPeriodEnd: null,
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.subs.set(s.id, s);
+    return { ...s };
+  }
+  async getSubscription(id: string) {
+    const s = this.subs.get(id);
+    return s ? { ...s } : null;
+  }
+  async findSubscriptionByPreapproval(id: string) {
+    for (const s of this.subs.values()) if (s.mpPreapprovalId === id) return { ...s };
+    return null;
+  }
+  async listSubscriptions(accountId: string) {
+    return [...this.subs.values()].filter((s) => s.accountId === accountId).map((s) => ({ ...s }));
+  }
+  async updateSubscription(id: string, patch: Partial<Subscription>) {
+    const s = this.subs.get(id);
+    if (!s) throw new Error(`Assinatura ${id} não encontrada`);
+    Object.assign(s, patch, { updatedAt: new Date() });
+    return { ...s };
+  }
+
+  async recordPayment(p: PaymentRecord) {
+    const prev = this.payments.get(p.mpPaymentId);
+    this.payments.set(p.mpPaymentId, { ...p });
+    return { firstApproval: p.status === "approved" && prev?.status !== "approved" };
+  }
+
+  async consumeAudit(subject: string, period: string, domain: string, limits: { audits: number; sites: number }): Promise<ConsumeResult> {
+    const key = `${subject}|${period}`;
+    const u = this.usage.get(key) ?? { period, audits: 0, domains: [] };
+    if (u.audits >= limits.audits) return { ok: false, reason: "audits", usage: { ...u } };
+    const known = u.domains.includes(domain);
+    if (!known && u.domains.length >= limits.sites) return { ok: false, reason: "sites", usage: { ...u } };
+    const next = { period, audits: u.audits + 1, domains: known ? u.domains : [...u.domains, domain] };
+    this.usage.set(key, next);
+    return { ok: true, usage: { ...next }, newDomain: !known };
+  }
+  async refundAudit(subject: string, period: string, domain?: string) {
+    const u = this.usage.get(`${subject}|${period}`);
+    if (u && u.audits > 0) u.audits -= 1;
+    if (u && domain) u.domains = u.domains.filter((d) => d !== domain);
+  }
+  async getUsage(subject: string, period: string) {
+    const u = this.usage.get(`${subject}|${period}`);
+    return u ? { ...u, domains: [...u.domains] } : { period, audits: 0, domains: [] };
+  }
+}
+
+function strip(a: Account & { apiKeyHash: string }): Account {
+  return { id: a.id, email: a.email, createdAt: a.createdAt };
+}

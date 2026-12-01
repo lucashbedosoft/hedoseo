@@ -49,13 +49,76 @@ sem confirmação e merecem revisão.
 - Title 15–60 caracteres, meta description 70–160, conteúdo raso < 200 palavras,
   TTFB lento > 800 ms, HTML pesado > 300 KB.
 
+## Planos e assinatura (Mercado Pago)
+
+### Planos **[SUPOSIÇÃO]** (preços e limites em `src/lib/billing/plans.ts`)
+| | Grátis | Pro | Agência |
+|---|---|---|---|
+| Preço | R$ 0 | R$ 79/mês | R$ 249/mês |
+| Auditorias por mês | 3 | 100 | 500 |
+| Páginas por auditoria | 10 | 50 | 100 |
+| Sites diferentes por mês | 1 | 5 | 50 |
+| Relatório com a marca do cliente | não | não | sim (a flag existe; o relatório ainda não) |
+
+- Cota zera na virada do mês-calendário de São Paulo. "Site" = host sem `www.`.
+- Páginas por auditoria acima de ~100 não cabem nos 60 s da Vercel; aumentar exige a fila de jobs.
+- Visitante sem conta usa o plano Grátis contado por IP (guardamos só um hash do IP com sal).
+- Auditoria que falha (site fora do ar, URL errada) devolve a cota e o "site".
+- Acima da cota, `/api/audit` responde **402** com `code: quota_audits | quota_sites`.
+
+### Como cada forma de pagamento funciona
+- **Cartão = assinatura recorrente de verdade.** Usa *Assinaturas sem plano associado*
+  (`POST /preapproval`, status `pending`). O cliente é mandado ao `init_point` do Mercado Pago,
+  cadastra o cartão lá (não tocamos em dados de cartão) e o MP cobra todo mês sozinho.
+- **Pix = pagamento avulso que libera 30 dias** **[SUPOSIÇÃO]**. A API de assinaturas do
+  Mercado Pago só cobra cartão automaticamente; não achei na documentação suporte a Pix
+  Automático nela. Então o Pix gera um QR Code (`POST /v1/payments`, `payment_method_id: pix`)
+  e cada pagamento aprovado soma 30 dias (pagar antes de vencer soma ao fim atual). Falta o
+  lembrete por e-mail antes de vencer.
+- O plano vigente é o melhor entre as assinaturas com período pago ainda válido.
+- Cartão: o acesso vai até a `next_payment_date` da preapproval + **3 dias de folga**
+  **[SUPOSIÇÃO]** (o MP tenta de novo por até 10 dias; após 3 cobranças recusadas ele cancela).
+  O acesso é liberado assim que a preapproval fica `authorized`, antes da primeira cobrança
+  cair (ela acontece em até ~1 h). Se essa primeira cobrança for recusada, o cliente pode ficar
+  até ~3 dias no plano pago.
+- Cancelar (`POST /api/billing/cancel`) cancela a preapproval no MP; o acesso continua até o
+  fim do período já pago. Não há reembolso proporcional nem troca de plano no meio do ciclo
+  (para trocar: cancelar e assinar o outro).
+
+### Webhook (`POST /api/webhooks/mercadopago`)
+- Configurar no painel do MP (Suas integrações > Webhooks) com os eventos **Pagamentos** e
+  **Planos e assinaturas**, e copiar a assinatura secreta para `MERCADOPAGO_WEBHOOK_SECRET`.
+- Valida `x-signature` (HMAC-SHA256 de `id:{data.id};request-id:{x-request-id};ts:{ts};`) e
+  recusa `ts` com mais de 10 min.
+- **Nunca confia no corpo**: busca o pagamento/preapproval na API do MP e aplica o estado.
+  Repetir a mesma notificação é seguro; o Pix só soma dias na primeira vez que um pagamento
+  aparece aprovado (trava no banco, testada com aprovações simultâneas).
+- Pix só libera se o valor pago for pelo menos o preço do plano, em BRL.
+- `external_reference = hedoseo-sub:<id da assinatura>` liga o pagamento à conta.
+
+### Contas **[SUPOSIÇÃO] provisório**
+- Não havia login. Para destravar a cobrança, `POST /api/account { email }` cria uma conta e
+  devolve uma **chave de API** (`hk_...`, guardamos só o SHA-256), enviada em
+  `Authorization: Bearer`. Não há confirmação de e-mail nem recuperação de chave ainda.
+  Trocar por login de verdade (ex.: Supabase Auth) antes de abrir ao público; o resto da
+  cobrança só depende de `accountId`.
+
+### Banco
+- Postgres (`DATABASE_URL`), schema em `db/migrations/001_billing.sql`. Funciona com Supabase
+  (pooler em modo transação: `prepare: false`). Sem `DATABASE_URL` o dev usa memória;
+  em produção o app recusa subir sem banco.
+- A cota é consumida com um único `INSERT ... ON CONFLICT DO UPDATE ... WHERE` para que
+  auditorias simultâneas não passem do teto.
+
 ## Fora desta versão (próximos passos)
 1. **Core Web Vitals reais** (LCP, CLS, INP) via PageSpeed Insights API ou Lighthouse;
    hoje só medimos TTFB, tamanho e compressão, que não exigem navegador.
 2. **Sites que renderizam no cliente** (SPA): o crawler lê o HTML do servidor, como o
    primeiro passo do Googlebot. Renderização com Playwright fica para depois.
 3. **Fila de jobs + progresso em tempo real** (crawls de centenas de páginas, SSE para a UI).
-4. **Persistência** (histórico de auditorias, comparação entre datas) e contas de usuário.
+4. **Persistência** (histórico de auditorias, comparação entre datas) e login de verdade.
 5. Checks extras: hreflang, Open Graph, páginas órfãs, conteúdo duplicado, tamanho de imagens,
    redirect http→https, Search Console.
-6. Rate limit e cache por domínio.
+6. Rate limit e cache por domínio (a cota por plano já limita o volume por conta/IP).
+7. Cobrança: lembrete de vencimento do Pix, e-mails de recibo, troca de plano com proporcional,
+   página de conta, nota fiscal.

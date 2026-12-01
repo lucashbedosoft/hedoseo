@@ -9,13 +9,30 @@ aponta todos os problemas técnicos, com nota por categoria e recomendação de 
 npm install
 npm run dev                         # http://localhost:3000
 npm test                            # testes (unitários + ponta a ponta num site de exemplo)
+TEST_DATABASE_URL=postgres://... npm test   # inclui os testes do store Postgres (recria as tabelas!)
 npm run audit -- exemplo.com.br 30  # auditoria pelo terminal (30 = máx. de páginas)
 ```
 
 ## API
 
 `POST /api/audit` com `{ "url": "exemplo.com.br" }` → `AuditReport` (ver `src/lib/report-types.ts`).
-Erros: `400` (corpo/URL inválidos), `422` (site inacessível ou host interno), `500`.
+Erros: `400` (corpo/URL inválidos), `402` (cota do plano esgotada), `422` (site inacessível ou host interno), `500`.
+Com `Authorization: Bearer hk_...` conta na cota da conta; sem, na cota grátis do IP.
+
+### Planos e assinatura (Mercado Pago)
+
+| Rota | O que faz |
+|---|---|
+| `GET /api/plans` | planos, preços e limites |
+| `POST /api/account` `{ email }` | cria conta Grátis e devolve a chave `hk_...` (uma vez só) |
+| `GET /api/billing/status` | plano atual, assinatura e uso do mês |
+| `POST /api/billing/checkout` `{ plan: "pro"\|"agency", method: "card"\|"pix" }` | cartão → `checkoutUrl`; Pix → QR Code (30 dias) |
+| `POST /api/billing/cancel` `{ subscriptionId }` | cancela a renovação; acesso segue até o fim do período |
+| `POST /api/webhooks/mercadopago` | notificações do Mercado Pago (assinadas) |
+
+Configuração: copie `.env.example`, rode `db/migrations/001_billing.sql` no Postgres e cadastre
+o webhook no painel do Mercado Pago (eventos "Pagamentos" e "Planos e assinaturas").
+Detalhes e suposições em `docs/DECISIONS.md`.
 
 ## Estrutura
 
