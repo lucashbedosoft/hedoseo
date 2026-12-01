@@ -1,4 +1,4 @@
-/* /entrar e /entrar/senha: usa as cores e fontes de precos.css (.hp). */
+/* /entrar e /entrar/senha: usa as cores e fontes de src/components/hedo/hedo.css (.hp). */
 .hp.auth { display: flex; flex-direction: column; }
 .hp .auth-main { position: relative; flex: 1; overflow: hidden; padding: 96px 0 120px; }
 .hp .auth-main::before {

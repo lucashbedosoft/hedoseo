@@ -33,37 +33,42 @@ export function AuditForm({ initialUrl, label = "Auditar" }: { initialUrl?: stri
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-2">
-      <div className="flex gap-2">
-        {initialUrl === undefined && (
+    <form onSubmit={onSubmit} className="aud-form">
+      {initialUrl === undefined ? (
+        <div className="field">
           <input
             value={url}
             onChange={(e) => setUrl(e.target.value)}
-            placeholder="exemplo.com.br"
-            className="flex-1 rounded-lg border border-neutral-700 bg-neutral-900 px-4 py-2 outline-none focus:border-neutral-400"
+            placeholder="seusite.com.br"
+            aria-label="Endereço do site"
+            inputMode="url"
           />
-        )}
-        <button disabled={loading || !url} className="rounded-lg bg-white px-4 py-2 text-sm font-medium text-black disabled:opacity-50">
+          <button disabled={loading || !url} className="btn btn-solid">
+            {loading ? "Analisando..." : label}
+          </button>
+        </div>
+      ) : (
+        <button disabled={loading || !url} className="btn btn-solid btn-auto">
           {loading ? "Analisando... (até 1 min)" : label}
         </button>
-      </div>
-      {error && <p className="text-sm text-red-400">{error}</p>}
+      )}
+      {loading && initialUrl === undefined && <p className="side-note">Pode levar até 1 minuto.</p>}
+      {error && <p className="pay-err" role="alert">{error}</p>}
     </form>
   );
 }
 
 export function SiteToggles({ siteId, weekly, alerts }: { siteId: string; weekly: boolean; alerts: boolean }) {
   const [pending, start] = useTransition();
-  const box = "h-4 w-4 accent-white";
   return (
-    <div className="flex flex-wrap items-center gap-4 text-sm text-neutral-300">
-      <label className="flex items-center gap-2">
-        <input type="checkbox" className={box} disabled={pending} defaultChecked={weekly}
+    <div className="toggles">
+      <label>
+        <input type="checkbox" disabled={pending} defaultChecked={weekly}
           onChange={(e) => start(() => setWeekly(siteId, e.target.checked))} />
         Reauditar toda semana
       </label>
-      <label className="flex items-center gap-2">
-        <input type="checkbox" className={box} disabled={pending} defaultChecked={alerts}
+      <label>
+        <input type="checkbox" disabled={pending} defaultChecked={alerts}
           onChange={(e) => start(() => setEmailAlerts(siteId, e.target.checked))} />
         Alerta por e-mail
       </label>
@@ -76,15 +81,15 @@ export function DeleteSiteButton({ siteId }: { siteId: string }) {
   const [confirming, setConfirming] = useState(false);
   const [pending, start] = useTransition();
   if (!confirming) {
-    return <button onClick={() => setConfirming(true)} className="text-sm text-neutral-500 hover:text-red-400">Remover site</button>;
+    return <button onClick={() => setConfirming(true)} className="linkish">Remover site</button>;
   }
   return (
-    <span className="text-sm">
+    <span className="confirm">
       Apagar o site e todo o histórico?{" "}
-      <button disabled={pending} className="text-red-400" onClick={() => start(async () => { await deleteSite(siteId); router.push("/painel"); })}>
+      <button disabled={pending} className="linkish danger" onClick={() => start(async () => { await deleteSite(siteId); router.push("/painel"); })}>
         Sim, apagar
       </button>{" "}
-      <button className="text-neutral-400" onClick={() => setConfirming(false)}>Cancelar</button>
+      <button className="linkish" onClick={() => setConfirming(false)}>Cancelar</button>
     </span>
   );
 }

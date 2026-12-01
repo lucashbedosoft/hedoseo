@@ -1,36 +1,34 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Fragment } from "react";
 import { PIX_PERIOD_DAYS, PLANS, type PlanId } from "@/lib/billing/plans";
+import { ALL_CHECKS } from "@/lib/checks";
 import { getCurrentUser } from "@/lib/supabase/server";
 import { CheckoutButtons } from "./CheckoutButtons";
-import { PromptTabs, Reveal } from "./client";
+import { PromptTabs, Reveal } from "@/components/hedo/client";
+import { Arrow, Check, Constellation, Dash, JsonLd, SiteFoot, SiteTop } from "@/components/hedo/chrome";
+import { SITE_NAME, SITE_URL } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Planos e preços da ferramenta de SEO",
   description:
-    "Comece grátis e assine quando precisar de mais: correção pronta e prompts para IA em todos os problemas, perda estimada em R$, reauditoria semanal e mais sites. Pague com cartão ou Pix.",
+    "Planos da Hedoseo: grátis para começar e Pro com correção pronta e prompts para IA em todos os erros de SEO. Cartão ou Pix.",
   alternates: { canonical: "/precos" },
 };
 
 const n = new Intl.NumberFormat("pt-BR");
+const CHECKS = ALL_CHECKS.length;
 
-const Check = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="m5 12 5 5 9-10" />
-  </svg>
-);
-const Dash = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M7 12h10" />
-  </svg>
-);
-const Arrow = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M5 12h14M13 6l6 6-6 6" />
-  </svg>
-);
+
+/** Linhas do cartão de exemplo no topo: [o que vem, vem no Grátis para este problema?] */
+const TICKET: [string, boolean][] = [
+  ["O problema e as páginas", true],
+  ["Quanto custa em R$", true],
+  ["O código certo para colar", false],
+  ["Prompts para IA", false],
+];
 
 const sites = (k: number) => (k === 1 ? "1 site" : `${n.format(k)} sites`);
 
@@ -39,16 +37,106 @@ type Cell = boolean | string;
 const ORDER: PlanId[] = ["free", "pro", "agency"];
 const { free, pro, agency } = PLANS;
 
-const ROWS: { label: string; hint?: string; values: [Cell, Cell, Cell] }[] = [
-  { label: "Auditorias por mês", values: [n.format(free.limits.auditsPerMonth), n.format(pro.limits.auditsPerMonth), n.format(agency.limits.auditsPerMonth)] },
-  { label: "Páginas por auditoria", values: [n.format(free.limits.maxPagesPerAudit), n.format(pro.limits.maxPagesPerAudit), n.format(agency.limits.maxPagesPerAudit)] },
-  { label: "Sites por mês", values: [sites(free.limits.maxSitesPerMonth), sites(pro.limits.maxSitesPerMonth), sites(agency.limits.maxSitesPerMonth)] },
-  { label: "Erros técnicos de SEO", hint: "Indexação, títulos, links, velocidade, dados estruturados", values: [true, true, true] },
-  { label: "Perda estimada em R$", hint: "Quanto cada problema pode estar custando", values: [true, true, true] },
-  { label: "Reauditoria semanal", hint: "Com alerta por e‑mail quando algo piora", values: [true, true, true] },
-  { label: "Correção pronta para colar", hint: "O código certo de cada página afetada", values: ["Só o problema mais importante", "Todos os problemas", "Todos os problemas"] },
-  { label: "Prompts para IA", hint: "Editor de código, ChatGPT ou Gemini, servidor e textos", values: ["Só o problema mais importante", "Todos os problemas", "Todos os problemas"] },
-  { label: "Relatórios com a sua marca", values: [false, false, "Em breve"] },
+const secs = (ms: number) => (ms < 60_000 ? `${Math.round(ms / 1000)} s` : `${n.format(Math.round(ms / 6_000) / 10)} min`);
+const per = (pick: (id: PlanId) => string): [Cell, Cell, Cell] => [pick("free"), pick("pro"), pick("agency")];
+const L = (id: PlanId) => PLANS[id].limits;
+
+/** Tabela em grupos. Tudo que é número vem de PLANS e de ALL_CHECKS, então muda sozinho com o código. */
+const GROUPS: { title: string; rows: { label: string; hint?: string; values: [Cell, Cell, Cell] }[] }[] = [
+  {
+    title: "Análise",
+    rows: [
+      { label: "Verificações de SEO", hint: "Indexação, títulos, links, velocidade, segurança, celular, dados estruturados", values: per(() => `${CHECKS}`) },
+      { label: "Páginas por auditoria", values: per((id) => n.format(L(id).maxPagesPerAudit)) },
+      { label: "Profundidade", hint: "Níveis de links seguidos a partir da página inicial", values: per((id) => `${L(id).crawl.maxDepth} níveis`) },
+      { label: "Links checados", hint: "Links testados para achar os quebrados", values: per((id) => `até ${n.format(L(id).crawl.maxLinkChecks)}`) },
+      { label: "Tempo de rastreamento", hint: "Quanto tempo a auditoria pode passar lendo o site", values: per((id) => `até ${secs(L(id).crawl.budgetMs)}`) },
+    ],
+  },
+  {
+    title: "Resultado",
+    rows: [
+      { label: "Nota de 0 a 100 e notas por área", values: [true, true, true] },
+      { label: "Perda estimada em R$", hint: "Total e por problema", values: [true, true, true] },
+      { label: "Correção pronta para colar", hint: "O código certo de cada página afetada", values: ["Só o problema mais importante", "Todos os problemas", "Todos os problemas"] },
+      { label: "Prompts para IA", hint: "Editor de código, ChatGPT ou Gemini, servidor e textos", values: ["Só o problema mais importante", "Todos os problemas", "Todos os problemas"] },
+    ],
+  },
+  {
+    title: "Acompanhamento",
+    rows: [
+      { label: "Histórico e gráfico da nota", values: [true, true, true] },
+      { label: "Reauditoria semanal", hint: "Com alerta por e‑mail quando a nota cai ou surge erro crítico", values: [true, true, true] },
+      { label: "O que é novo, piorou ou foi resolvido", hint: "Comparação entre as duas últimas auditorias", values: [true, true, true] },
+    ],
+  },
+  {
+    title: "Volume por mês",
+    rows: [
+      { label: "Auditorias", values: per((id) => n.format(L(id).auditsPerMonth)) },
+      { label: "Sites diferentes", values: per((id) => sites(L(id).maxSitesPerMonth)) },
+      { label: "Relatórios com a sua marca", values: [false, false, "Em breve"] },
+    ],
+  },
+];
+
+/** Os quatro ganhos do Pro, com os números tirados dos limites dos planos. */
+const GAINS = [
+  {
+    stat: "Todos",
+    statLabel: "os problemas com código",
+    title: "Correção pronta em cada problema",
+    text: "No Grátis, só o problema mais importante vem com o código. No Pro, cada problema traz o trecho certo para colar em cada página afetada.",
+  },
+  {
+    stat: "4",
+    statLabel: "versões de prompt",
+    title: "Prompts para a ferramenta que você usa",
+    text: "Editor de código com IA, ChatGPT ou Gemini, servidor e hospedagem, e textos. Cada prompt já vem com o endereço, o código atual e o que mudar.",
+  },
+  {
+    stat: n.format(pro.limits.maxPagesPerAudit),
+    statLabel: "páginas por auditoria",
+    title: "Auditoria mais funda",
+    text: `${pro.limits.crawl.maxDepth} níveis de links e até ${n.format(pro.limits.crawl.maxLinkChecks)} links checados, contra ${free.limits.maxPagesPerAudit} páginas, ${free.limits.crawl.maxDepth} níveis e ${free.limits.crawl.maxLinkChecks} links no Grátis. Em site grande, isso acha problemas que a análise rápida não alcança.`,
+  },
+  {
+    stat: n.format(pro.limits.auditsPerMonth),
+    statLabel: "auditorias por mês",
+    title: "Espaço para corrigir e conferir",
+    text: `Corrija, audite de novo e veja a nota subir, em até ${sites(pro.limits.maxSitesPerMonth)} por mês.`,
+  },
+];
+
+/** Para quem cada plano faz sentido. */
+const FIT: { plan: PlanId; title: string; items: string[] }[] = [
+  {
+    plan: "free",
+    title: "Para conhecer",
+    items: [
+      `Seu site tem até ${free.limits.maxPagesPerAudit} páginas`,
+      "Você quer saber a nota e o que está errado",
+      "Você consegue corrigir a partir da explicação",
+    ],
+  },
+  {
+    plan: "pro",
+    title: "Para corrigir de verdade",
+    items: [
+      `O site tem mais de ${free.limits.maxPagesPerAudit} páginas`,
+      "Você quer o código pronto ou usa IA para mexer no site",
+      "Você vai auditar de novo depois de corrigir",
+    ],
+  },
+  {
+    plan: "agency",
+    title: "Para vários clientes",
+    items: [
+      `Você cuida de mais de ${pro.limits.maxSitesPerMonth} sites por mês`,
+      `Os sites têm mais de ${n.format(pro.limits.maxPagesPerAudit)} páginas`,
+      `Você precisa de mais de ${pro.limits.auditsPerMonth} auditorias por mês`,
+    ],
+  },
 ];
 
 function CellView({ v }: { v: Cell }) {
@@ -66,58 +154,100 @@ function CellView({ v }: { v: Cell }) {
 export default async function Precos() {
   const { user } = await getCurrentUser();
 
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    name: SITE_NAME,
+    url: `${SITE_URL}/precos`,
+    applicationCategory: "BusinessApplication",
+    operatingSystem: "Web",
+    description: "Auditoria de SEO técnico com perda estimada em R$, correção pronta e prompts para IA.",
+    offers: ORDER.map((id) => ({
+      "@type": "Offer",
+      name: `Plano ${PLANS[id].name}`,
+      price: PLANS[id].priceBRL.toFixed(2),
+      priceCurrency: "BRL",
+      url: `${SITE_URL}/precos`,
+      ...(PLANS[id].priceBRL > 0 && {
+        priceSpecification: { "@type": "UnitPriceSpecification", price: PLANS[id].priceBRL.toFixed(2), priceCurrency: "BRL", unitText: "MONTH" },
+      }),
+    })),
+  };
+
   return (
     <Reveal>
-      <header className="top">
-        <Link className="logo" href="/" aria-label="Hedoseo, início">
-          <svg viewBox="0 0 26 26" fill="none" aria-hidden="true">
-            <path d="M4 3v20M4 13h12M16 3v20" stroke="currentColor" strokeWidth="2" />
-            <circle cx="21.5" cy="5" r="2.2" fill="#c2a878" />
-          </svg>
-          <span>
-            <b>HEDOSEO</b>
-            <small lang="en">SEO PLATFORM</small>
-          </span>
-        </Link>
-        <nav className="nav" aria-label="Principal">
-          <Link className="hide-m" href="/">
-            Início
-          </Link>
-          <Link className="hide-m" href="/#como-funciona">
-            Como funciona
-          </Link>
-          <Link href="/precos" aria-current="page">
-            Planos
-          </Link>
-          <Link href={user ? "/painel" : "/entrar"}>{user ? "Painel" : "Entrar"}</Link>
-        </nav>
-        <Link className="corner" href="/auditoria">
-          <span>Analisar grátis</span>
-        </Link>
-      </header>
+      <JsonLd data={jsonLd} />
+      <div className="hero">
+        <Constellation />
+        <SiteTop active="planos" loggedIn={!!user} />
 
-      <main id="conteudo">
-        <section className="intro" aria-labelledby="precos-title">
-          <span className="ghost" aria-hidden="true">
-            Planos
-          </span>
-          <div className="wrap intro-head">
-            <div>
-              <p className="eyebrow" data-fx>
-                Planos e preços
-              </p>
-              <h1 id="precos-title" data-fx style={{ ["--d" as string]: 100 }}>
-                Comece grátis. <em>Assine quando</em> quiser mais.
-              </h1>
-            </div>
-            <p className="lead" data-fx style={{ ["--d" as string]: 250 }}>
-              Todos os planos encontram os erros do site e mostram quanto eles custam em R$. A diferença está no que vem
-              depois: <strong>no Pro, cada problema chega com a correção pronta e um prompt para a IA que você já usa.</strong>
+        <section className="wrap hero-in" aria-labelledby="precos-title">
+          <div>
+            <p className="eyebrow" data-fx>
+              Planos e preços
             </p>
+            <h1 id="precos-title" data-fx style={{ ["--d" as string]: 100 }}>
+              Comece grátis. <em>Assine quando</em> quiser mais.
+            </h1>
+            <p className="sub" data-fx style={{ ["--d" as string]: 250 }}>
+              Todos os planos encontram os erros do site e mostram quanto eles custam em R$. No Pro, cada problema também
+              vem com o código certo para colar e prompts prontos para a IA que você já usa.
+            </p>
+            <div className="ctas" data-fx style={{ ["--d" as string]: 350 }}>
+              <a className="btn btn-solid cut" href="#planos">
+                Ver os planos <Arrow />
+              </a>
+              <a className="btn btn-line" href="#comparar">
+                <span>Comparar tudo</span>
+              </a>
+            </div>
+          </div>
+
+          <div className="ticket-wrap" data-fx style={{ ["--d" as string]: 300 }} aria-hidden="true">
+            <span className="float f1">
+              <small>Pro</small>
+              <i>Código e prompts</i>
+            </span>
+            <div className="ticket">
+              <p className="vlabel">Um problema da auditoria · exemplo</p>
+              <div className="t-head">
+                <b>Títulos repetidos</b>
+                <span>Importante</span>
+              </div>
+              <div className="t-meta">
+                <p>
+                  <small>Páginas afetadas</small>
+                  <b>3</b>
+                </p>
+                <p>
+                  <small>Perda estimada</small>
+                  <b>
+                    R$ 570<i>/mês</i>
+                  </b>
+                </p>
+              </div>
+              <div className="t-grid">
+                <span />
+                <span className="t-col">Grátis</span>
+                <span className="t-col pro">Pro</span>
+                {TICKET.map(([label, inFree]) => (
+                  <Fragment key={label}>
+                    <span className="t-label">{label}</span>
+                    <span className={inFree ? "t-yes" : "t-no"}>{inFree ? <Check /> : <Dash />}</span>
+                    <span className="t-yes pro">
+                      <Check />
+                    </span>
+                  </Fragment>
+                ))}
+              </div>
+              <p className="t-note">No Grátis, o código e os prompts vêm só no problema mais importante de cada auditoria.</p>
+            </div>
           </div>
         </section>
+      </div>
 
-        <section className="plans" aria-label="Planos">
+      <main id="conteudo">
+        <section className="plans" id="planos" aria-label="Planos">
           <div className="wrap plan-grid">
             <article className="plan" data-fx aria-labelledby="p-free">
               <h2 id="p-free">{free.name}</h2>
@@ -129,6 +259,10 @@ export default async function Precos() {
               <ul>
                 <li>
                   <Check />
+                  {CHECKS} verificações de SEO em cada auditoria
+                </li>
+                <li>
+                  <Check />
                   <span>
                     <strong>{n.format(free.limits.auditsPerMonth)} auditorias</strong> por mês
                   </span>
@@ -136,6 +270,10 @@ export default async function Precos() {
                 <li>
                   <Check />
                   Até {n.format(free.limits.maxPagesPerAudit)} páginas por auditoria
+                </li>
+                <li>
+                  <Check />
+                  {free.limits.crawl.maxDepth} níveis de links e até {n.format(free.limits.crawl.maxLinkChecks)} links checados
                 </li>
                 <li>
                   <Check />
@@ -200,6 +338,10 @@ export default async function Precos() {
                 </li>
                 <li>
                   <Check />
+                  {pro.limits.crawl.maxDepth} níveis de links e até {n.format(pro.limits.crawl.maxLinkChecks)} links checados
+                </li>
+                <li>
+                  <Check />
                   {sites(pro.limits.maxSitesPerMonth)}
                 </li>
                 <li>
@@ -240,6 +382,10 @@ export default async function Precos() {
                 </li>
                 <li>
                   <Check />
+                  {agency.limits.crawl.maxDepth} níveis de links e até {n.format(agency.limits.crawl.maxLinkChecks)} links checados
+                </li>
+                <li>
+                  <Check />
                   {sites(agency.limits.maxSitesPerMonth)}
                 </li>
                 <li>
@@ -255,6 +401,38 @@ export default async function Precos() {
               </ul>
               <CheckoutButtons plan="agency" planName={agency.name} loggedIn={!!user} primary={false} />
             </article>
+          </div>
+        </section>
+
+        <section className="section" aria-labelledby="pro-title">
+          <div className="wrap">
+            <div className="section-head">
+              <div>
+                <p className="eyebrow" data-fx>
+                  O que o Pro muda
+                </p>
+                <h2 id="pro-title" data-fx style={{ ["--d" as string]: 100 }}>
+                  Do diagnóstico <em>à correção</em>.
+                </h2>
+              </div>
+              <p className="lead" data-fx style={{ ["--d" as string]: 250 }}>
+                O Grátis mostra o que está errado e quanto custa. O Pro entrega o que fazer em cada problema e analisa o
+                site com mais profundidade.
+              </p>
+            </div>
+            <ol className="gains">
+              {GAINS.map((g, i) => (
+                <li key={g.title} className="gain" data-fx style={{ ["--d" as string]: i * 120 }}>
+                  <span className="gain-n">0{i + 1}</span>
+                  <p className="gain-stat">
+                    <b>{g.stat}</b>
+                    <span>{g.statLabel}</span>
+                  </p>
+                  <h3>{g.title}</h3>
+                  <p>{g.text}</p>
+                </li>
+              ))}
+            </ol>
           </div>
         </section>
 
@@ -323,7 +501,42 @@ export default async function Precos() {
           </div>
         </section>
 
-        <section className="section" aria-labelledby="inclui-title">
+        <section className="section" aria-labelledby="fit-title">
+          <div className="wrap">
+            <div className="section-head">
+              <div>
+                <p className="eyebrow" data-fx>
+                  Qual escolher
+                </p>
+                <h2 id="fit-title" data-fx style={{ ["--d" as string]: 100 }}>
+                  Assine só se <em>fizer sentido</em>.
+                </h2>
+              </div>
+              <p className="lead" data-fx style={{ ["--d" as string]: 250 }}>
+                Comece pelo Grátis. Se a primeira auditoria mostrar muitos problemas ou uma perda alta, o Pro costuma se
+                pagar.
+              </p>
+            </div>
+            <div className="fit">
+              {FIT.map((f, i) => (
+                <div key={f.plan} className={`fit-col${f.plan === "pro" ? " pro" : ""}`} data-fx style={{ ["--d" as string]: i * 120 }}>
+                  <p className="side-tag">{PLANS[f.plan].name}</p>
+                  <h3>{f.title}</h3>
+                  <ul>
+                    {f.items.map((t) => (
+                      <li key={t}>
+                        <Check />
+                        {t}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="section" id="comparar" aria-labelledby="inclui-title">
           <div className="wrap">
             <div className="section-head">
               <div>
@@ -350,22 +563,32 @@ export default async function Precos() {
                   </span>
                 ))}
               </div>
-              {ROWS.map((r) => (
-                <div className="cmp-row" role="row" key={r.label}>
-                  <div className="cmp-label" role="rowheader">
-                    <b>{r.label}</b>
-                    {r.hint && <small>{r.hint}</small>}
+              {GROUPS.map((g) => (
+                <Fragment key={g.title}>
+                  <div className="cmp-row group" role="row">
+                    <span role="rowheader">{g.title}</span>
+                    <span className="g-fill" role="cell" />
+                    <span className="g-fill pro" role="cell" />
+                    <span className="g-fill" role="cell" />
                   </div>
-                  {r.values.map((v, i) => (
-                    <div
-                      key={ORDER[i]}
-                      role="cell"
-                      className={`cmp-val${ORDER[i] === "pro" ? " pro" : ""}${v === false ? " dim" : ""}`}
-                    >
-                      <CellView v={v} />
+                  {g.rows.map((r) => (
+                    <div className="cmp-row" role="row" key={r.label}>
+                      <div className="cmp-label" role="rowheader">
+                        <b>{r.label}</b>
+                        {r.hint && <small>{r.hint}</small>}
+                      </div>
+                      {r.values.map((v, i) => (
+                        <div
+                          key={ORDER[i]}
+                          role="cell"
+                          className={`cmp-val${ORDER[i] === "pro" ? " pro" : ""}${v === false ? " dim" : ""}`}
+                        >
+                          <CellView v={v} />
+                        </div>
+                      ))}
                     </div>
                   ))}
-                </div>
+                </Fragment>
               ))}
             </div>
           </div>
@@ -389,10 +612,12 @@ export default async function Precos() {
             </div>
             <div className="pay">
               <div className="pay-card" data-fx>
+                <svg className="pay-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" /><path d="M3 10h18M7 15h4" /></svg>
                 <h3>Cartão</h3>
                 <p>Renova sozinho todo mês até você cancelar.</p>
               </div>
               <div className="pay-card" data-fx style={{ ["--d" as string]: 120 }}>
+                <svg className="pay-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 9-9 9-9-9z" /><path d="m8 12 4-4 4 4-4 4z" /></svg>
                 <h3>Pix</h3>
                 <p>
                   Cada pagamento libera {PIX_PERIOD_DAYS} dias do plano. Não renova sozinho: quando acabar, você paga de
@@ -400,6 +625,7 @@ export default async function Precos() {
                 </p>
               </div>
               <div className="pay-card" data-fx style={{ ["--d" as string]: 240 }}>
+                <svg className="pay-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="m8 12 3 3 5-6" /></svg>
                 <h3>Liberação</h3>
                 <p>O plano é liberado na sua conta assim que o Mercado Pago confirma o pagamento.</p>
               </div>
@@ -424,16 +650,7 @@ export default async function Precos() {
         </section>
       </main>
 
-      <footer>
-        <div className="wrap">
-          <span>© 2026 Hedoseo</span>
-          <nav aria-label="Links do rodapé">
-            <Link href="/auditoria">Auditoria de SEO grátis</Link>
-            <Link href="/guia">Guias de SEO</Link>
-            <Link href="/">Início</Link>
-          </nav>
-        </div>
-      </footer>
+      <SiteFoot />
     </Reveal>
   );
 }
