@@ -7,7 +7,8 @@ export function SiteTop({ active, loggedIn }: { active: Active; loggedIn: boolea
   const cur = (k: Active) => (active === k ? ({ "aria-current": "page" } as const) : {});
   return (
     <header className="top">
-      <Link className="logo" href="/" aria-label="Hedoseo, início">
+      {/* "/" é a landing estática (public/landing.html): <a> comum evita o 404 do prefetch do Next */}
+      <a className="logo" href="/" aria-label="Hedoseo, início">
         <svg viewBox="0 0 26 26" fill="none" aria-hidden="true">
           <path d="M4 3v20M4 13h12M16 3v20" stroke="currentColor" strokeWidth="2" />
           <circle cx="21.5" cy="5" r="2.2" fill="#c2a878" />
@@ -16,11 +17,11 @@ export function SiteTop({ active, loggedIn }: { active: Active; loggedIn: boolea
           <b>HEDOSEO</b>
           <small lang="en">SEO PLATFORM</small>
         </span>
-      </Link>
+      </a>
       <nav className="nav" aria-label="Principal">
-        <Link className="hide-m" href="/">
+        <a className="hide-m" href="/">
           Início
-        </Link>
+        </a>
         <Link className="hide-m" href="/auditoria" {...cur("auditoria")}>
           Auditoria
         </Link>
@@ -47,7 +48,7 @@ export function SiteFoot() {
           <Link href="/auditoria">Auditoria de SEO grátis</Link>
           <Link href="/precos">Planos</Link>
           <Link href="/guia">Guias de SEO</Link>
-          <Link href="/">Início</Link>
+          <a href="/">Início</a>
         </nav>
       </div>
     </footer>
@@ -93,3 +94,8 @@ export const Arrow = () => (
     <path d="M5 12h14M13 6l6 6-6 6" />
   </svg>
 );
+
+/** Dados estruturados (schema.org) da página. */
+export function JsonLd({ data }: { data: object }) {
+  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }} />;
+}

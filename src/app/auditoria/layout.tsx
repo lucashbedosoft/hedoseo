@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import "@/components/hedo/hedo.css";
 import "@/components/hedo/app.css";
-import { SiteFoot, SiteTop } from "@/components/hedo/chrome";
+import { JsonLd, SiteFoot, SiteTop } from "@/components/hedo/chrome";
+import { SITE_NAME, SITE_URL } from "@/lib/site";
 import { hedoFonts } from "@/components/hedo/fonts";
 import { getCurrentUser } from "@/lib/supabase/server";
 
@@ -17,6 +18,19 @@ export default async function AuditoriaLayout({ children }: { children: React.Re
   const { user } = await getCurrentUser();
   return (
     <div className={hedoFonts}>
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "WebApplication",
+          name: `Auditoria de SEO grátis | ${SITE_NAME}`,
+          url: `${SITE_URL}/auditoria`,
+          applicationCategory: "BusinessApplication",
+          operatingSystem: "Web",
+          description:
+            "Analise o SEO técnico do seu site: indexação, títulos, links quebrados, velocidade, HTTPS e dados estruturados, com a perda estimada em R$.",
+          offers: { "@type": "Offer", price: "0", priceCurrency: "BRL" },
+        }}
+      />
       <div className="hp app-shell">
         <SiteTop active="auditoria" loggedIn={!!user} />
         {children}

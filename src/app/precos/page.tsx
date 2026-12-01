@@ -5,14 +5,15 @@ import { PIX_PERIOD_DAYS, PLANS, type PlanId } from "@/lib/billing/plans";
 import { getCurrentUser } from "@/lib/supabase/server";
 import { CheckoutButtons } from "./CheckoutButtons";
 import { PromptTabs, Reveal } from "@/components/hedo/client";
-import { Arrow, Check, Constellation, Dash, SiteFoot, SiteTop } from "@/components/hedo/chrome";
+import { Arrow, Check, Constellation, Dash, JsonLd, SiteFoot, SiteTop } from "@/components/hedo/chrome";
+import { SITE_NAME, SITE_URL } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Planos e preços da ferramenta de SEO",
   description:
-    "Comece grátis e assine quando precisar de mais: correção pronta e prompts para IA em todos os problemas, perda estimada em R$, reauditoria semanal e mais sites. Pague com cartão ou Pix.",
+    "Planos da Hedoseo: grátis para começar e Pro com correção pronta e prompts para IA em todos os erros de SEO. Cartão ou Pix.",
   alternates: { canonical: "/precos" },
 };
 
@@ -61,8 +62,29 @@ function CellView({ v }: { v: Cell }) {
 export default async function Precos() {
   const { user } = await getCurrentUser();
 
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    name: SITE_NAME,
+    url: `${SITE_URL}/precos`,
+    applicationCategory: "BusinessApplication",
+    operatingSystem: "Web",
+    description: "Auditoria de SEO técnico com perda estimada em R$, correção pronta e prompts para IA.",
+    offers: ORDER.map((id) => ({
+      "@type": "Offer",
+      name: `Plano ${PLANS[id].name}`,
+      price: PLANS[id].priceBRL.toFixed(2),
+      priceCurrency: "BRL",
+      url: `${SITE_URL}/precos`,
+      ...(PLANS[id].priceBRL > 0 && {
+        priceSpecification: { "@type": "UnitPriceSpecification", price: PLANS[id].priceBRL.toFixed(2), priceCurrency: "BRL", unitText: "MONTH" },
+      }),
+    })),
+  };
+
   return (
     <Reveal>
+      <JsonLd data={jsonLd} />
       <div className="hero">
         <Constellation />
         <SiteTop active="planos" loggedIn={!!user} />
