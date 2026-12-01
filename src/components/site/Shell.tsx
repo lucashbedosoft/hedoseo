@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { fontVars } from "./fonts";
-import "@/app/precos/precos.css";
+import "@/components/hedo/hedo.css";
 import "./site.css";
 
 /*

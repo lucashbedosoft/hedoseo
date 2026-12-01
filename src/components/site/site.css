@@ -1,4 +1,4 @@
-/* Peças comuns das páginas que usam Shell (guias, 404, retorno). Cores e fontes vêm de precos.css (.hp). */
+/* Peças comuns das páginas que usam Shell (guias, 404, retorno). Cores e fontes vêm de src/components/hedo/hedo.css (.hp). */
 .hp .skip { position: absolute; left: 16px; top: -80px; z-index: 100; background: var(--ivory); color: var(--bg); padding: 12px 18px; font-weight: 600; transition: top 0.2s; }
 .hp .skip:focus { top: 16px; }
 .hp main:focus { outline: none; }
