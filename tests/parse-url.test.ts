@@ -22,7 +22,12 @@ describe("parseDatabaseUrl", () => {
   it("localhost sem ssl", () => {
     expect(parseDatabaseUrl("postgres://postgres@localhost:5499/postgres")).toMatchObject({ ssl: false, password: "" });
   });
-  it("recusa lixo", () => {
-    expect(() => parseDatabaseUrl("postgres.abc")).toThrow(/formato/);
+  it("aceita a linha inteira com o nome da variável ou sem o postgresql://", () => {
+    expect(parseDatabaseUrl(`DATABASE_URL="postgresql://postgres.abc:S1@${HOST}:6543/postgres"`)).toMatchObject({ host: HOST, password: "S1" });
+    expect(parseDatabaseUrl(`postgres.abc:S1@${HOST}:6543/postgres`)).toMatchObject({ host: HOST, username: "postgres.abc" });
+  });
+  it("recusa lixo e mostra só a forma, sem a senha", () => {
+    expect(() => parseDatabaseUrl("Segredo99")).toThrow(/formato.*xxxxxxxxx/);
+    expect(() => parseDatabaseUrl("Segredo99")).not.toThrow(/Segredo/);
   });
 });
