@@ -23,6 +23,8 @@ export const metadata: Metadata = {
   },
   twitter: { card: "summary_large_image", images: ["/og.png"] },
   icons: { icon: "/favicon.svg", apple: "/apple-touch-icon.png" },
+  // Bing Webmaster Tools (a verificação lê a home, mas a tag em todas as páginas não atrapalha)
+  verification: { other: { "msvalidate.01": "E6A411826C3AD0BF5C0C2AC55B10F351" } },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
