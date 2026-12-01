@@ -135,20 +135,27 @@
   .globe{position:relative;aspect-ratio:1;width:100%;max-width:540px;justify-self:center}
   .globe canvas{position:absolute;inset:0;width:100%;height:100%}
   .globe::after{content:"";position:absolute;left:20%;right:20%;bottom:-7%;height:22px;border-radius:50%;background:radial-gradient(ellipse,rgba(0,0,0,.6),transparent 70%);filter:blur(4px)}
-  .chip{position:absolute;z-index:2;padding:11px 22px 12px 14px;background:var(--hair-2);--cut:polygon(0 0,100% 0,100% calc(100% - 16px),calc(100% - 8px) 100%,0 100%);clip-path:var(--cut)}
-  .chip::before{content:"";position:absolute;inset:1px;clip-path:var(--cut);background:var(--surface)}
-  .chip span,.chip b{position:relative;display:block}
-  .chip span{font:600 10.5px/1.3 var(--body);letter-spacing:.16em;text-transform:uppercase;color:var(--stone)}
-  .chip b{margin-top:3px;font:600 15px/1.3 var(--body);color:var(--ivory)}
-  .chip.c1{top:13%;left:-3%}
-  .chip.c2{bottom:15%;right:-1%}
+  /* etiquetas do globo: legenda presa ao globo por uma linha fina */
+  .chip{position:absolute;z-index:2;padding:9px 16px 10px 14px;border-left:1px solid var(--brass);
+        background:linear-gradient(90deg,rgba(20,19,17,.82),rgba(20,19,17,.45));-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+  .chip span,.chip b{position:relative;display:block;white-space:nowrap}
+  .chip span{font:600 10px/1.3 var(--body);letter-spacing:.18em;text-transform:uppercase;color:var(--brass)}
+  .chip b{margin-top:2px;font:400 italic 17px/1.25 var(--display);letter-spacing:-.005em;color:var(--ivory)}
+  .chip i{position:absolute;top:50%;left:100%;width:var(--len,72px);height:1px;background:linear-gradient(90deg,rgba(var(--brass-rgb),.85),rgba(var(--brass-rgb),.25));
+          transform-origin:left;transition:transform 1s var(--ease) .4s}
+  .chip i::after{content:"";position:absolute;right:-4px;top:-3px;width:7px;height:7px;border-radius:50%;border:1px solid var(--brass);background:var(--bg);box-shadow:0 0 0 3px rgba(var(--brass-rgb),.12)}
+  .chip.c1{top:16%;left:-4%;--len:78px}
+  .chip.c2{bottom:19%;right:-3%;border-left:0;border-right:1px solid var(--brass);text-align:right;padding:9px 14px 10px 16px;
+           background:linear-gradient(270deg,rgba(20,19,17,.82),rgba(20,19,17,.45));--len:64px}
+  .chip.c2 i{left:auto;right:100%;transform-origin:right;background:linear-gradient(270deg,rgba(var(--brass-rgb),.85),rgba(var(--brass-rgb),.25))}
+  .chip.c2 i::after{right:auto;left:-4px}
+  .js .chip[data-fx]:not(.in) i{transform:scaleX(0)}
 
-  .cue{position:absolute;z-index:3;left:max(24px,calc(50% - 576px));bottom:30px;display:flex;align-items:center;gap:14px;padding:12px 0;
+  .cue{position:absolute;z-index:3;left:max(24px,calc(50% - 576px));bottom:26px;display:flex;align-items:center;justify-content:center;width:44px;height:56px;margin-left:-10px;
        font:600 11px/1 var(--body);letter-spacing:.18em;text-transform:uppercase;color:var(--stone);transition:color .45s ease}
   .cue:hover{color:var(--ivory)}
-  .cue i{position:relative;width:1px;height:34px;background:var(--hair-2);overflow:hidden}
-  .cue i::after{content:"";position:absolute;inset:0;background:var(--brass);transform:translateY(-100%);animation:cue 2.8s var(--ease) infinite}
-  @keyframes cue{60%,100%{transform:translateY(100%)}}
+  .cue svg{width:18px;height:30px;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round;animation:cue 2.6s var(--ease) infinite}
+  @keyframes cue{0%,100%{transform:translateY(-3px);opacity:.55}50%{transform:translateY(5px);opacity:1}}
 
   /* ---------- Seção 3: Como funciona (história com rolagem) ---------- */
   .why{position:relative;padding:150px 0 70px}
@@ -441,7 +448,11 @@
     .globe{position:absolute;right:-30vw;bottom:22px;width:108vw;max-width:none}
     .globe::after{display:none}
     .chip.c1{top:17%;left:-16vw;right:auto}
-    .chip.c2{bottom:25%;left:-9vw;right:auto}
+    .chip.c2{bottom:25%;left:-9vw;right:auto;border-right:0;border-left:1px solid var(--brass);text-align:left;padding:9px 16px 10px 14px;
+             background:linear-gradient(90deg,rgba(20,19,17,.82),rgba(20,19,17,.45));--len:40px}
+    .chip.c2 i{right:auto;left:100%;transform-origin:left;background:linear-gradient(90deg,rgba(var(--brass-rgb),.85),rgba(var(--brass-rgb),.25))}
+    .chip.c2 i::after{left:auto;right:-4px}
+    .chip.c1{--len:44px}
     .cue{display:none}
 
     /* como funciona: texto e tela empilhados, uma etapa por vez */
@@ -533,7 +544,7 @@
       <li><a href="/painel">Entrar</a></li>
     </ul>
   </nav>
-  <a class="corner" href="#auditoria"><span>Começar</span></a>
+  <a class="corner" href="#auditoria"><span>Analisar grátis</span></a>
   <button class="menu-btn" type="button" aria-controls="menu" aria-expanded="false" aria-label="Abrir menu"><i></i><i></i></button>
 </header>
 
@@ -557,11 +568,11 @@
 
       <div class="globe" aria-hidden="true">
         <canvas id="globe"></canvas>
-        <div class="chip c1" data-fx style="--d:1700"><span>Conserta pra mim</span><b>Correção pronta</b></div>
-        <div class="chip c2" data-fx style="--d:2000"><span>Diagnóstico</span><b>Auditoria técnica</b></div>
+        <div class="chip c1" data-fx style="--d:1700"><span>Conserta pra mim</span><b>Correção pronta</b><i></i></div>
+        <div class="chip c2" data-fx style="--d:2000"><span>Diagnóstico</span><b>Auditoria técnica</b><i></i></div>
       </div>
     </div>
-    <a class="cue" href="#auditoria" data-fx style="--d:1500"><i aria-hidden="true"></i>Role para analisar o seu site</a>
+    <a class="cue" href="#auditoria" data-fx style="--d:1500" aria-label="Descer para a auditoria grátis"><svg viewBox="0 0 18 30" aria-hidden="true"><path d="M9 2v25M3 21l6 6 6-6"/></svg></a>
   </section>
 
   <!-- ============ SEÇÃO 2: AUDITORIA GRÁTIS ============ -->
@@ -1134,6 +1145,12 @@ Instruções:
     catch { pcopy.textContent = 'Selecione e copie'; }
     setTimeout(() => { pcopy.textContent = 'Copiar prompt'; }, 2000);
   });
+
+
+  /* ---------- todo link para a auditoria leva ao campo do endereço, pronto para digitar ---------- */
+  $$('a[href="#auditoria"]').forEach(a => a.addEventListener('click', () => {
+    setTimeout(() => $('#site').focus({ preventScroll: true }), reduce ? 0 : 700);
+  }));
 
   /* ---------- "HEDOSEO" de fundo acompanha a rolagem ---------- */
   const ghost = $('.ghost'), why = $('.why');
