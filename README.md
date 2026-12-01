@@ -12,6 +12,11 @@ npm test                            # testes (unitários + ponta a ponta num sit
 npm run audit -- exemplo.com.br 30  # auditoria pelo terminal (30 = máx. de páginas)
 ```
 
+## Contas e histórico
+
+Login, histórico de auditorias, reauditoria semanal e alerta por e-mail usam Supabase e Resend.
+Configuração e suposições em `docs/CONTAS.md`. Sem as variáveis do Supabase o app roda como antes, sem login.
+
 ## API
 
 `POST /api/audit` com `{ "url": "exemplo.com.br" }` → `AuditReport` (ver `src/lib/report-types.ts`).

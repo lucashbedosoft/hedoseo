@@ -4,6 +4,7 @@
  * Página provisória para testar a API. A interface 3D (thread de UI) substitui este arquivo
  * e consome o mesmo POST /api/audit -> AuditReport (src/lib/report-types.ts).
  */
+import Link from "next/link";
 import { useState } from "react";
 import type { AuditReport } from "@/lib/report-types";
 
@@ -39,6 +40,9 @@ export default function Home() {
   return (
     <main className="min-h-screen bg-neutral-950 px-4 py-16 text-neutral-100">
       <div className="mx-auto max-w-3xl">
+        <nav className="mb-10 flex justify-end text-sm">
+          <Link href="/painel" className="text-neutral-400 hover:text-neutral-200">Meus sites →</Link>
+        </nav>
         <h1 className="text-3xl font-semibold">HedosSEO</h1>
         <p className="mt-2 text-neutral-400">Auditoria técnica de SEO. Cole a URL do site.</p>
         <form onSubmit={onSubmit} className="mt-8 flex gap-2">
@@ -52,6 +56,9 @@ export default function Home() {
             {loading ? "Analisando..." : "Analisar"}
           </button>
         </form>
+        <p className="mt-3 text-sm text-neutral-500">
+          <Link href="/entrar" className="underline">Entre</Link> para salvar o histórico e receber reauditoria semanal por e-mail.
+        </p>
         {error && <p className="mt-6 text-red-400">{error}</p>}
         {report && (
           <section className="mt-10">

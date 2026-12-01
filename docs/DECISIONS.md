@@ -55,7 +55,7 @@ sem confirmação e merecem revisão.
 2. **Sites que renderizam no cliente** (SPA): o crawler lê o HTML do servidor, como o
    primeiro passo do Googlebot. Renderização com Playwright fica para depois.
 3. **Fila de jobs + progresso em tempo real** (crawls de centenas de páginas, SSE para a UI).
-4. **Persistência** (histórico de auditorias, comparação entre datas) e contas de usuário.
+4. ~~Persistência e contas de usuário~~: feito, ver `docs/CONTAS.md`.
 5. Checks extras: hreflang, Open Graph, páginas órfãs, conteúdo duplicado, tamanho de imagens,
    redirect http→https, Search Console.
 6. Rate limit e cache por domínio.
