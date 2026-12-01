@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildReport, runChecks } from "@/lib/audit";
 import { crawlSite } from "@/lib/crawler/crawler";
-import type { AuditReport } from "@/lib/report-types";
+import { CATEGORIES, type AuditReport } from "@/lib/report-types";
 import { startFixtureServer } from "./fixture-server";
 
 let server: Awaited<ReturnType<typeof startFixtureServer>>;
@@ -53,7 +53,8 @@ describe("auditoria ponta a ponta no site de exemplo", () => {
   it("gera relatório no formato acordado com a UI", () => {
     expect(report.score).toBeGreaterThanOrEqual(0);
     expect(report.score).toBeLessThanOrEqual(100);
-    expect(report.categories).toHaveLength(8);
+    expect(report.categories).toHaveLength(CATEGORIES.length);
+    expect(report.checksRun).toBeGreaterThan(200);
     expect(report.issues[0].severity).toBe("critical");
     expect(() => new Date(report.scannedAt).toISOString()).not.toThrow();
   });

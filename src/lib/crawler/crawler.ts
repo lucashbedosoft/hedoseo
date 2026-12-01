@@ -1,8 +1,18 @@
 import { fetchUrl, type FetchOpts } from "./fetch";
 import { parsePage } from "./parse";
 import { isAllowedByRobots, parseRobots } from "./robots";
+import { fetchPageSpeed } from "./pagespeed";
+import { runProbes } from "./probes";
 import { loadSitemaps } from "./sitemap";
-import { DEFAULT_CRAWL_OPTIONS, type CrawlOptions, type CrawlResult, type PageData } from "./types";
+import {
+  DEFAULT_CRAWL_OPTIONS,
+  type CrawlOptions,
+  type CrawlResult,
+  type PageData,
+  type PageSpeedResult,
+  type ResourceStatus,
+  type SiteProbes,
+} from "./types";
 import { isSameSite, looksLikeAsset, normalizeInputUrl } from "./url";
 
 /** Executa tarefas com limite de concorrência. */
@@ -33,6 +43,17 @@ export async function crawlSite(input: string, options: Partial<CrawlOptions> = 
   const first = await fetchUrl(startUrl, fetchOpts);
   if (first.status === 0) throw new Error(`Não foi possível acessar ${startUrl}: ${first.error}`);
   const origin = new URL(first.finalUrl).origin;
+
+  // Em paralelo ao rastreio: velocidade real (PageSpeed) e testes do site inteiro.
+  // Os dois respeitam o prazo total; se não terminarem a tempo, ficam de fora.
+  const timeLeft = () => Math.max(0, deadline - Date.now());
+  const pageSpeedP: Promise<PageSpeedResult | null> =
+    opts.pageSpeed && !opts.allowPrivateHosts
+      ? fetchPageSpeed(first.finalUrl, { timeoutMs: Math.max(5_000, timeLeft() - 2_000) })
+      : Promise.resolve(null);
+  const probesP: Promise<SiteProbes | undefined> = opts.probes
+    ? runProbes(origin, fetchOpts).catch(() => undefined)
+    : Promise.resolve(undefined);
 
   const robotsUrl = `${origin}/robots.txt`;
   const robotsRes = await fetchUrl(robotsUrl, fetchOpts);
@@ -112,6 +133,12 @@ export async function crawlSite(input: string, options: Partial<CrawlOptions> = 
     linkStatus.set(url, { status: res.status, error: res.error });
   });
 
+  const resources = await checkResources(pages, opts, fetchOpts, deadline);
+  const [pageSpeed, probes] = await Promise.all([
+    withDeadline(pageSpeedP, deadline, null),
+    withDeadline(probesP, deadline, undefined),
+  ]);
+
   return {
     startUrl,
     origin,
@@ -122,5 +149,64 @@ export async function crawlSite(input: string, options: Partial<CrawlOptions> = 
     inlinks,
     blockedByRobots,
     durationMs: Date.now() - started,
+    resources,
+    probes,
+    pageSpeed,
   };
+}
+
+/** Espera a promessa até o prazo do crawl (+1 s de folga); depois disso usa o valor padrão. */
+function withDeadline<T>(p: Promise<T>, deadline: number, fallback: T): Promise<T> {
+  const wait = Math.max(1_000, deadline - Date.now() + 1_000);
+  return Promise.race([p, new Promise<T>((r) => setTimeout(() => r(fallback), wait).unref?.())]);
+}
+
+/**
+ * Amostra de imagens, scripts e CSS: status (quebrado?), peso, formato e cache.
+ * Usa HEAD (só cabeçalhos), então é rápido; os mais usados entram primeiro.
+ */
+async function checkResources(
+  pages: PageData[],
+  opts: CrawlOptions,
+  fetchOpts: FetchOpts,
+  deadline: number,
+): Promise<Map<string, ResourceStatus>> {
+  const usage = new Map<string, { kind: ResourceStatus["kind"]; usedBy: Set<string> }>();
+  const add = (url: string, kind: ResourceStatus["kind"], page: string) => {
+    if (!/^https?:/i.test(url)) return;
+    if (!usage.has(url)) usage.set(url, { kind, usedBy: new Set() });
+    usage.get(url)!.usedBy.add(page);
+  };
+  for (const p of pages) {
+    if (!p.isHtml) continue;
+    p.images.forEach((i) => add(i.src, "image", p.url));
+    p.scripts?.forEach((s) => add(s.src, "script", p.url));
+    p.stylesheets?.forEach((s) => add(s.href, "style", p.url));
+  }
+  // os mais usados primeiro, e um pouco de cada tipo
+  const ranked = [...usage].sort((a, b) => b[1].usedBy.size - a[1].usedBy.size);
+  const quota = opts.maxResourceChecks;
+  const pick = [
+    ...ranked.filter(([, v]) => v.kind === "image").slice(0, Math.ceil(quota / 2)),
+    ...ranked.filter(([, v]) => v.kind !== "image").slice(0, Math.floor(quota / 2)),
+  ];
+  const out = new Map<string, ResourceStatus>();
+  await pool(pick, opts.concurrency * 2, async ([url, v]) => {
+    if (Date.now() >= deadline) return;
+    let res = await fetchUrl(url, { ...fetchOpts, method: "HEAD", timeoutMs: Math.min(opts.timeoutMs, 5000) });
+    if (res.status === 0 || res.status === 405 || res.status === 403) {
+      res = await fetchUrl(url, { ...fetchOpts, skipBody: true, timeoutMs: Math.min(opts.timeoutMs, 5000) });
+    }
+    const len = Number(res.headers["content-length"]);
+    out.set(url, {
+      kind: v.kind,
+      status: res.status,
+      bytes: Number.isFinite(len) && len > 0 ? len : null,
+      contentType: res.headers["content-type"] ?? null,
+      cacheControl: res.headers["cache-control"] ?? null,
+      encoding: res.headers["content-encoding"] ?? null,
+      usedBy: [...v.usedBy].slice(0, 10),
+    });
+  });
+  return out;
 }

@@ -949,7 +949,8 @@ Instruções:
   const form = $('.audit'), input = $('#site'), msg = $('.msg'), sbtn = $('button', form), out = $('#resultado');
   const BTN = sbtn.innerHTML;
   const CAT = { crawlability: 'Rastreamento', indexability: 'Indexação', performance: 'Velocidade', onpage: 'Conteúdo',
-    links: 'Links', 'structured-data': 'Dados estruturados', security: 'Segurança', mobile: 'Celular' };
+    links: 'Links', 'structured-data': 'Dados estruturados', security: 'Segurança', mobile: 'Celular',
+    images: 'Imagens', social: 'Redes sociais', accessibility: 'Acessibilidade', 'ai-search': 'Busca com IA' };
   const SEV = { critical: 'Crítico', warning: 'Atenção', notice: 'Melhoria' };
   const STEPS = ['Lendo robots.txt e sitemap', 'Rastreando as páginas do site', 'Verificando links e redirecionamentos',
     'Conferindo títulos, descrições e dados estruturados', 'Calculando a nota'];
@@ -1023,6 +1024,7 @@ Instruções:
     out.innerHTML =
       '<div class="rep-head"><div><p class="eyebrow">Resultado da análise grátis</p><h3>' + esc(host) + '</h3>' +
       '<p class="rep-meta">' + plural(r.pagesCrawled, 'página analisada', 'páginas analisadas') + ' · ' +
+      (r.checksRun ? plural(r.checksRun, 'verificação', 'verificações') + ' · ' : '') +
       plural(r.totals.issues, 'problema encontrado', 'problemas encontrados') + ' · ' + esc(when) + '</p></div>' +
       '<div class="score" aria-label="Nota ' + r.score + ' de 100"><b>' + r.score + '<small>/100</small></b><span>' + verdict(r.score) + '</span></div></div>' +
       '<div class="cats">' + cats + '</div>' +
@@ -1030,7 +1032,8 @@ Instruções:
         ? '<p class="rep-sub">Comece por aqui</p><ol class="issues">' + issues + '</ol>'
         : '<p class="empty">Não encontramos nenhum problema técnico nas páginas analisadas. Ótimo trabalho.</p>') +
       '<div class="lock">' + (L.issues ? '<div class="lock-rows" aria-hidden="true">' + '<div></div>'.repeat(8) + '</div>' : '') +
-      '<div class="lock-in"><div><h4>' + lockTitle + '</h4><p>' + lockCopy + '</p></div>' +
+      '<div class="lock-in"><div><h4>' + lockTitle + '</h4><p>' + lockCopy + '</p>' +
+      (r.planAdvice ? '<p style="margin-top:10px">' + esc(r.planAdvice.headline) + '</p>' : '') + '</div>' +
       '<form class="lead" novalidate><label class="eyebrow" for="lead-email">Seu e-mail</label>' +
       '<div class="field" style="margin-top:12px"><input id="lead-email" type="email" inputmode="email" autocomplete="email" placeholder="voce@empresa.com.br" required>' +
       '<button class="btn btn-solid" type="submit">Criar conta grátis</button></div>' +

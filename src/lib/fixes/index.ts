@@ -21,6 +21,7 @@ import {
   suggestTitle,
 } from "./text";
 import { buildPrompts, detectPlatform, type Platform } from "./prompts";
+import { EXTRA_GENERATORS, type ExtraHelpers } from "./extra";
 
 /** Máximo de trechos por problema; o resto vira `moreItems`. */
 export const MAX_FIX_ITEMS = 20;
@@ -406,9 +407,25 @@ const GENERATORS: Record<string, Generator> = {
   }),
 };
 
+function extraHelpers(issue: Issue, ctx: FixContext): ExtraHelpers {
+  return {
+    pagesOf: (i) => pagesOf(i, ctx),
+    crawl: ctx.crawl,
+    htmlPages: ctx.htmlPages,
+    byUrl: ctx.byUrl,
+    brand: ctx.brand,
+    pasteInHead: PASTE_IN_HEAD,
+    redirectRule,
+    sitemapFile: () => sitemapFile(ctx),
+    robotsFile: () => robotsFile(ctx),
+    organizationJsonLd: () => organizationJsonLd(ctx),
+  };
+}
+
 /** Monta a correção pronta de um problema, ou undefined se ainda não há gerador. */
 export function buildFix(issue: Issue, ctx: FixContext): IssueFix | undefined {
-  const gen = GENERATORS[issue.id];
+  const gen: Generator | undefined =
+    GENERATORS[issue.id] ?? (EXTRA_GENERATORS[issue.id] && ((i, c) => EXTRA_GENERATORS[i.id](i, extraHelpers(i, c))));
   if (!gen) return undefined;
   const out = gen(issue, ctx);
   if (!out || !out.items.length) return undefined;
@@ -422,4 +439,4 @@ export function buildFix(issue: Issue, ctx: FixContext): IssueFix | undefined {
 }
 
 /** ids que têm correção pronta (usado nos testes e na página de vendas). */
-export const FIXABLE_CHECK_IDS = Object.keys(GENERATORS);
+export const FIXABLE_CHECK_IDS = [...new Set([...Object.keys(GENERATORS), ...Object.keys(EXTRA_GENERATORS)])];

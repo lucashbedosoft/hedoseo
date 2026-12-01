@@ -28,7 +28,8 @@ export const statusChecks = [
     title: "Páginas inacessíveis",
     description: "Não foi possível obter resposta destas páginas (timeout, erro de DNS ou conexão recusada).",
     recommendation: "Confirme que o servidor responde a essas URLs em menos de 10 segundos e sem bloquear robôs.",
-    run: ({ crawl }) => ({ affectedUrls: crawl.pages.filter((p) => p.fetch.status === 0).map((p) => p.fetch.url) }),
+    // loops de redirecionamento têm check próprio (redirect-loop)
+    run: ({ crawl }) => ({ affectedUrls: crawl.pages.filter((p) => p.fetch.status === 0 && !/loop|demais/i.test(p.fetch.error ?? "")).map((p) => p.fetch.url) }),
   }),
   defineCheck({
     id: "redirect-chain",

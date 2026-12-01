@@ -34,6 +34,30 @@ export interface ImageRef {
   /** null = atributo alt ausente; "" = alt vazio (decorativa) */
   alt: string | null;
   lazy: boolean;
+  /** tem width e height no HTML (evita a página "pular" ao carregar) */
+  hasDimensions?: boolean;
+  /** tem srcset ou está dentro de <picture> */
+  responsive?: boolean;
+  /** está dentro de um link (o alt vira o texto do link) */
+  inLink?: boolean;
+  /** está no cabeçalho, menu ou rodapé (logo, ícones) */
+  inChrome?: boolean;
+}
+
+export interface ScriptRef {
+  src: string;
+  async: boolean;
+  defer: boolean;
+  module: boolean;
+  inHead: boolean;
+}
+
+/** Objeto schema.org achatado de um bloco JSON-LD (um por @type encontrado). */
+export interface SchemaNode {
+  type: string;
+  props: Record<string, unknown>;
+  /** o bloco tinha @context de schema.org */
+  hasContext: boolean;
 }
 
 export interface PageData {
@@ -60,6 +84,75 @@ export interface PageData {
   mixedContent: string[];
   wordCount: number;
   depth: number;
+  // ---- campos adicionados na ampliação dos checks (todos opcionais para não quebrar dados antigos) ----
+  /** meta property="og:*" e name="twitter:*" */
+  social?: Record<string, string>;
+  hasDoctype?: boolean;
+  charset?: string | null;
+  metaRefresh?: string | null;
+  favicon?: boolean;
+  scripts?: ScriptRef[];
+  stylesheets?: { href: string; inHead: boolean }[];
+  inlineScriptBytes?: number;
+  inlineStyleBytes?: number;
+  domElements?: number;
+  /** links sem texto acessível (sem texto, aria-label, title ou img com alt) */
+  emptyLinks?: string[];
+  /** links com texto genérico ("clique aqui", "saiba mais") */
+  genericAnchors?: string[];
+  /** links target=_blank para fora sem rel=noopener/noreferrer */
+  unsafeBlankLinks?: number;
+  buttonsWithoutText?: number;
+  inputsWithoutLabel?: number;
+  iframesWithoutTitle?: number;
+  iframes?: number;
+  positiveTabindex?: number;
+  duplicateIds?: string[];
+  deprecatedTags?: string[];
+  plugins?: number;
+  framesets?: number;
+  /** links para AMP, paginação, etc. */
+  ampHtml?: string | null;
+  relNext?: string | null;
+  relPrev?: string | null;
+  /** meta name="author", article:published_time/modified_time */
+  author?: string | null;
+  publishedTime?: string | null;
+  modifiedTime?: string | null;
+  schema?: SchemaNode[];
+  /** canonical como escrito no HTML (para ver se é relativa) */
+  canonicalRaw?: string | null;
+  /** canonical fora do <head> */
+  canonicalInBody?: boolean;
+  /** forms com campo de senha */
+  passwordForm?: boolean;
+  /** forms que enviam para http:// */
+  insecureFormAction?: boolean;
+  /** texto do corpo, normalizado (para conteúdo duplicado) */
+  textHash?: string;
+  /** impressão digital de 64 bits (2 x 32) para quase-duplicados */
+  simhash?: [number, number];
+  /** caracteres de texto / bytes de HTML */
+  textRatio?: number;
+  /** maior bloco de texto sem subtítulo (palavras) */
+  longestUnbrokenText?: number;
+  loremIpsum?: boolean;
+  /** shell de app JS (div#root/#app vazia, quase sem texto) */
+  jsShell?: boolean;
+  /** noscript com conteúdo relevante */
+  hasNoscript?: boolean;
+  /** quantos links de saída a página tem no total */
+  outlinks?: number;
+  /** meta robots com nosnippet / max-snippet:0 (some dos resumos do Google e das IAs) */
+  nosnippet?: boolean;
+  /** frases que indicam data no conteúdo visível (para conteúdo antigo) */
+  yearsMentioned?: number[];
+  /** links para http:// do próprio site numa página https */
+  httpInternalLinks?: string[];
+  /** formatos de vídeo embutidos */
+  videos?: number;
+  /** tem <main> ou role=main */
+  hasMain?: boolean;
 }
 
 export interface RobotsInfo {
@@ -70,12 +163,20 @@ export interface RobotsInfo {
   sitemaps: string[];
   /** regras do grupo que se aplica ao nosso user-agent (ou "*") */
   rules: { allow: boolean; path: string }[];
+  /** todos os grupos (para checar robôs de IA) */
+  groups?: { agents: string[]; rules: { allow: boolean; path: string }[] }[];
 }
 
 export interface SitemapInfo {
   /** sitemaps tentados e seu status */
-  sources: { url: string; status: number; urlCount: number; error?: string }[];
+  sources: { url: string; status: number; urlCount: number; error?: string; bytes?: number }[];
   urls: string[];
+  /** URLs com <lastmod>, por URL */
+  lastmod?: Record<string, string>;
+  /** URLs que aparecem em mais de um sitemap */
+  repeated?: string[];
+  /** paramos de ler antes do fim (muitos sitemaps ou URLs): a lista não está completa */
+  truncated?: boolean;
 }
 
 export interface CrawlResult {
@@ -91,6 +192,64 @@ export interface CrawlResult {
   /** URLs que o robots.txt impediu de rastrear */
   blockedByRobots: string[];
   durationMs: number;
+  /** status/peso de imagens, JS e CSS verificados (amostra) */
+  resources?: Map<string, ResourceStatus>;
+  /** testes do site como um todo (http->https, www, 404 falso, llms.txt) */
+  probes?: SiteProbes;
+  /** métricas do Google PageSpeed Insights da página inicial (null = indisponível) */
+  pageSpeed?: PageSpeedResult | null;
+}
+
+export interface ResourceStatus {
+  kind: "image" | "script" | "style";
+  status: number;
+  bytes: number | null;
+  contentType: string | null;
+  cacheControl: string | null;
+  encoding: string | null;
+  /** páginas que usam o recurso */
+  usedBy: string[];
+}
+
+export interface ProbeResult {
+  url: string;
+  status: number;
+  finalUrl: string;
+  redirects: number;
+  body?: string;
+}
+
+export interface SiteProbes {
+  /** a versão http:// da home */
+  http?: ProbeResult;
+  /** a home no host alternativo (com/sem www) */
+  altHost?: ProbeResult;
+  /** URL que não deveria existir (detecta 404 falso) */
+  notFound?: ProbeResult;
+  llmsTxt?: ProbeResult;
+  /** dias até o certificado vencer (null = não deu para ver) */
+  certDaysLeft?: number | null;
+  /** versão do TLS negociada */
+  tlsVersion?: string | null;
+  /** motivo do navegador não confiar no certificado (null = confiável ou não testado) */
+  certError?: string | null;
+}
+
+export interface PageSpeedMetric {
+  /** valor em ms (CLS sem unidade) */
+  value: number;
+  category: "FAST" | "AVERAGE" | "SLOW" | null;
+}
+
+export interface PageSpeedResult {
+  url: string;
+  strategy: "mobile" | "desktop";
+  /** dados reais de usuários do Chrome (CrUX); null = site sem tráfego suficiente */
+  field: { lcp?: PageSpeedMetric; inp?: PageSpeedMetric; cls?: PageSpeedMetric; fcp?: PageSpeedMetric; ttfb?: PageSpeedMetric } | null;
+  /** nota 0-100 do Lighthouse por categoria */
+  scores: { performance?: number; accessibility?: number; bestPractices?: number; seo?: number };
+  /** auditorias do Lighthouse que falharam: id -> resumo */
+  audits: Record<string, { title: string; score: number | null; displayValue?: string; savingsMs?: number; savingsBytes?: number; items?: string[] }>;
 }
 
 export interface CrawlOptions {
@@ -105,6 +264,12 @@ export interface CrawlOptions {
   userAgent: string;
   /** só para testes: permite localhost/IPs privados */
   allowPrivateHosts: boolean;
+  /** máximo de imagens/JS/CSS checados por status e peso */
+  maxResourceChecks: number;
+  /** consulta o Google PageSpeed Insights (Core Web Vitals reais) em paralelo */
+  pageSpeed: boolean;
+  /** testes do site inteiro (http, www, 404 falso, llms.txt, certificado) */
+  probes: boolean;
 }
 
 export const DEFAULT_CRAWL_OPTIONS: CrawlOptions = {
@@ -116,4 +281,7 @@ export const DEFAULT_CRAWL_OPTIONS: CrawlOptions = {
   budgetMs: 45_000,
   userAgent: "Hedoseo-Bot/0.1 (+https://hedoseo.com.br/bot)",
   allowPrivateHosts: false,
+  maxResourceChecks: 40,
+  pageSpeed: true,
+  probes: true,
 };

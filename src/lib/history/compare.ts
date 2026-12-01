@@ -1,4 +1,8 @@
+import { ALL_CHECKS } from "../checks";
 import type { AuditReport, Issue, Severity } from "../report-types";
+
+/** Versão do motor em que cada check entrou (para não alertar checks recém-criados como "novos problemas"). */
+const CHECK_SINCE = new Map(ALL_CHECKS.map((c) => [c.id, c.since ?? 1]));
 
 /** Diferença entre duas auditorias do mesmo site. Funções puras, sem banco. */
 export interface AuditComparison {
@@ -27,7 +31,11 @@ export function compareAudits(previous: AuditReport, current: AuditReport): Audi
   const newIssues: Issue[] = [];
   for (const issue of current.issues) {
     const prev = prevById.get(issue.id);
-    if (!prev) newIssues.push(issue);
+    if (!prev) {
+      // Check que não existia quando a auditoria anterior rodou: não é problema novo do site.
+      if ((CHECK_SINCE.get(issue.id) ?? 1) > (previous.engineVersion ?? 1)) continue;
+      newIssues.push(issue);
+    }
     else if (issue.affectedUrls.length > prev.affectedUrls.length) {
       worsenedIssues.push({ issue, previousCount: prev.affectedUrls.length });
     }

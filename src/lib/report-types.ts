@@ -12,7 +12,11 @@ export type Category =
   | "links"
   | "structured-data"
   | "security"
-  | "mobile";
+  | "mobile"
+  | "images"
+  | "social"
+  | "accessibility"
+  | "ai-search";
 
 export interface Issue {
   /** id estável do check que gerou o problema, ex: "missing-title" */
@@ -121,6 +125,21 @@ export interface AuditReport {
   issues: Issue[];
   /** perda total estimada somando os problemas (sem contar duas vezes a mesma página) */
   loss?: ReportLoss;
+  /** quantas verificações rodaram nesta auditoria (para a tela: "verificamos N pontos") */
+  checksRun?: number;
+  /** versão do conjunto de verificações (ver ENGINE_VERSION em checks/types.ts) */
+  engineVersion?: number;
+  /** a velocidade real do Google (PageSpeed) entrou nesta auditoria */
+  pageSpeed?: boolean;
+  /** se o Pro vale a pena para este site, com o motivo (honesto: pode dizer que o Grátis basta) */
+  planAdvice?: PlanAdvice;
+}
+
+export interface PlanAdvice {
+  recommendPro: boolean;
+  /** frase pronta para a tela */
+  headline: string;
+  reasons: string[];
 }
 
 export const CATEGORIES: Category[] = [
@@ -132,6 +151,10 @@ export const CATEGORIES: Category[] = [
   "structured-data",
   "security",
   "mobile",
+  "images",
+  "social",
+  "accessibility",
+  "ai-search",
 ];
 
 /** Um problema mostrado na prévia grátis: sem a lista completa de URLs afetadas. */
@@ -162,4 +185,7 @@ export interface FreeAuditPreview {
   topIssues: PreviewIssue[];
   /** Problemas que ficam bloqueados até o cadastro, por gravidade. */
   locked: { issues: number; critical: number; warning: number; notice: number };
+  /** quantas verificações rodaram */
+  checksRun?: number;
+  planAdvice?: PlanAdvice;
 }

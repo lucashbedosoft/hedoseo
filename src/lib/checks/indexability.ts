@@ -2,6 +2,9 @@ import { defineCheck, pagesWhere } from "./types";
 
 const isNoindex = (v: string | null) => !!v && /noindex|none/i.test(v);
 
+/** Páginas que devem mesmo ficar fora do Google (login, conta, carrinho): noindex nelas é o certo. */
+export const PRIVATE_PATH = /\/(entrar|login|logout|sair|signin|sign-in|cadastro|registr|conta|minha-conta|my-account|account|painel|dashboard|admin|wp-admin|wp-login|carrinho|cart|checkout|finalizar|obrigado|thank-you|senha|password)(\/|$|\?|-)/i;
+
 export const indexabilityChecks = [
   defineCheck({
     id: "noindex",
@@ -10,7 +13,7 @@ export const indexabilityChecks = [
     title: "Páginas marcadas como noindex",
     description: "Estas páginas pedem para não aparecer no Google (meta robots ou cabeçalho X-Robots-Tag).",
     recommendation: "Confirme que é intencional. Se a página deve ranquear, remova o noindex.",
-    run: (ctx) => pagesWhere(ctx, (p) => isNoindex(p.metaRobots) || isNoindex(p.xRobotsTag)),
+    run: (ctx) => pagesWhere(ctx, (p) => (isNoindex(p.metaRobots) || isNoindex(p.xRobotsTag)) && !PRIVATE_PATH.test(new URL(p.url).pathname)),
   }),
   defineCheck({
     id: "noindex-in-sitemap",
