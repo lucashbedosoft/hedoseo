@@ -9,9 +9,9 @@ export const dynamic = "force-dynamic";
 export default async function Entrar({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string; erro?: string; info?: string }>;
+  searchParams: Promise<{ next?: string; erro?: string; info?: string; email?: string }>;
 }) {
-  const { next = "/painel", erro, info } = await searchParams;
+  const { next = "/painel", erro, info, email } = await searchParams;
   const { user } = await getCurrentUser();
   if (user) redirect(next.startsWith("/") && !next.startsWith("//") ? next : "/painel");
 
@@ -35,7 +35,7 @@ export default async function Entrar({
         {info && <p className="mt-6 rounded-lg border border-sky-800 p-3 text-sm text-sky-300">{info}</p>}
         <form className="mt-6 space-y-3">
           <input type="hidden" name="next" value={next} />
-          <input name="email" type="email" required autoComplete="email" placeholder="voce@empresa.com.br" className={input} />
+          <input name="email" type="email" required autoComplete="email" defaultValue={email} placeholder="voce@empresa.com.br" className={input} />
           <input name="password" type="password" required minLength={8} autoComplete="current-password" placeholder="Senha (mín. 8 caracteres)" className={input} />
           <div className="flex gap-2">
             <button formAction={signIn} className="flex-1 rounded-lg bg-white px-5 py-3 font-medium text-black">Entrar</button>

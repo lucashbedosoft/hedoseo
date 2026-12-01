@@ -9,6 +9,7 @@ aponta todos os problemas técnicos, com nota por categoria e recomendação de 
 npm install
 npm run dev                         # http://localhost:3000
 npm test                            # testes (unitários + ponta a ponta num site de exemplo)
+TEST_DATABASE_URL=postgres://... npm test   # inclui os testes do store Postgres (recria as tabelas!)
 npm run audit -- exemplo.com.br 30  # auditoria pelo terminal (30 = máx. de páginas)
 ```
 
@@ -22,15 +23,32 @@ Configuração e suposições em `docs/CONTAS.md`. Sem as variáveis do Supabase
 - `POST /api/audit/free` com `{ "url": "exemplo.com.br" }` → `FreeAuditPreview`: nota, notas por
   categoria, os 3 problemas mais urgentes e a contagem do que ficou bloqueado. É o que a landing usa.
   Limite de 5 análises por IP a cada 10 minutos (`429`).
-- `POST /api/audit` com o mesmo corpo → `AuditReport` completo (ver `src/lib/report-types.ts`).
+- `POST /api/audit` com o mesmo corpo → `AuditReport` completo (ver `src/lib/report-types.ts`), dentro da
+  cota do plano. Logado (cookie) ou com `Authorization: Bearer hk_...` usa a cota da conta; sem, a cota grátis do IP.
 - `POST /api/leads` com `{ "email", "url"? }` → registra o interesse em criar conta.
 
-Erros: `400` (corpo/URL inválidos), `422` (site inacessível ou host interno), `429`, `500`.
+Erros: `400` (corpo/URL inválidos), `402` (cota do plano esgotada), `422` (site inacessível ou host interno), `429`, `500`.
 
 ## Landing
 
 `public/landing.html` é a landing de hedoseo.com.br (HTML estático, sem build). O `next.config.ts`
 serve esse arquivo em `/`, então o formulário chama `/api/audit/free` na mesma origem.
+
+
+## Planos e assinatura (Mercado Pago)
+
+| Rota | O que faz |
+|---|---|
+| `GET /api/plans` | planos, preços e limites |
+| `POST /api/account` (logado) | gera ou troca a chave de API `hk_...` da conta (aparece uma vez só) |
+| `GET /api/billing/status` | plano atual, assinatura e uso do mês |
+| `POST /api/billing/checkout` `{ plan: "pro"\|"agency", method: "card"\|"pix" }` | cartão → `checkoutUrl`; Pix → QR Code (30 dias) |
+| `POST /api/billing/cancel` `{ subscriptionId }` | cancela a renovação; acesso segue até o fim do período |
+| `POST /api/webhooks/mercadopago` | notificações do Mercado Pago (assinadas) |
+
+Configuração: copie `.env.example`, aplique `supabase/migrations/` no Supabase e cadastre
+o webhook no painel do Mercado Pago (eventos "Pagamentos" e "Planos e assinaturas").
+Detalhes e suposições em `docs/DECISIONS.md`.
 
 ## Estrutura
 

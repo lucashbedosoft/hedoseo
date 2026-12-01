@@ -384,6 +384,8 @@
       <li><a href="#topo">Início</a></li>
       <li><a href="#recursos">Recursos</a></li>
       <li><a href="#auditoria">Auditoria</a></li>
+      <li><a href="/precos">Planos</a></li>
+      <li><a href="/painel">Entrar</a></li>
     </ul>
   </nav>
   <a class="corner" href="#auditoria"><span>Começar</span></a>
@@ -711,8 +713,8 @@
           body: JSON.stringify({ email, url: lastUrl }) });
         const d = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(d.error || 'Não deu certo agora. Tente de novo.');
-        f.innerHTML = '<p class="eyebrow">Tudo certo</p><p style="margin-top:12px;font-size:17px">Você está na lista de acesso antecipado. ' +
-          'Vamos avisar em <b>' + esc(email) + '</b> assim que a sua conta estiver pronta.</p>';
+        // Leva para o cadastro com o e-mail preenchido; depois de entrar, abre o painel.
+        location.href = '/entrar?email=' + encodeURIComponent(email) + '&next=' + encodeURIComponent('/painel');
       } catch (err) {
         b.disabled = false; m.classList.add('err'); m.textContent = err.message;
       }

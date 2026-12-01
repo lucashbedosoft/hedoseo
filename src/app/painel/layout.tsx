@@ -16,6 +16,8 @@ export default async function PainelLayout({ children }: { children: React.React
         <header className="flex items-center justify-between border-b border-neutral-800 pb-4">
           <Link href="/painel" className="text-lg font-semibold">Hedoseo</Link>
           <div className="flex items-center gap-4 text-sm text-neutral-400">
+            <Link href="/auditoria" className="hover:text-neutral-200">Auditoria completa</Link>
+            <Link href="/precos" className="hover:text-neutral-200">Planos</Link>
             <span className="hidden sm:inline">{user?.email}</span>
             <form action={signOut}><button className="hover:text-neutral-200">Sair</button></form>
           </div>
