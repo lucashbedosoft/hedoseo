@@ -3,8 +3,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { GUIAS, getGuia } from "@/content/guias";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
+import { Shell } from "@/components/site/Shell";
+import { formatDate, languageAlternates } from "@/lib/i18n";
+import { AuditCta } from "../AuditCta";
 import { Prose } from "../Prose";
-import { AuditCta, SiteHeader } from "../SiteHeader";
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -19,9 +21,9 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   if (!guia) return {};
   const path = `/guia/${guia.slug}`;
   return {
-    title: guia.title,
+    title: guia.seoTitle ?? guia.title,
     description: guia.description,
-    alternates: { canonical: path },
+    alternates: { canonical: path, languages: languageAlternates(path) },
     openGraph: {
       type: "article",
       url: path,
@@ -32,8 +34,6 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     },
   };
 }
-
-const dateFmt = new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
 export default async function GuiaPage({ params }: Params) {
   const guia = getGuia((await params).slug);
@@ -50,7 +50,7 @@ export default async function GuiaPage({ params }: Params) {
         dateModified: guia.updated,
         inLanguage: "pt-BR",
         mainEntityOfPage: url,
-        image: `${SITE_URL}/og.png`,
+        image: `${SITE_URL}/og.jpg`,
         author: { "@type": "Organization", name: SITE_NAME, url: SITE_URL },
         publisher: { "@id": `${SITE_URL}/#org` },
       },
@@ -75,46 +75,53 @@ export default async function GuiaPage({ params }: Params) {
   const others = GUIAS.filter((g) => g.slug !== guia.slug);
 
   return (
-    <div className="min-h-screen bg-neutral-950 text-neutral-100">
+    <Shell current="guia">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
-      <SiteHeader />
-      <main className="mx-auto max-w-3xl px-4 py-14">
-        <nav aria-label="Trilha" className="text-sm text-neutral-500">
-          <Link href="/" className="hover:text-neutral-300">Início</Link> /{" "}
-          <Link href="/guia" className="hover:text-neutral-300">Guias</Link>
-        </nav>
-        <article>
-          <h1 className="mt-4 text-4xl font-semibold leading-tight">{guia.title}</h1>
-          <p className="mt-3 text-sm text-neutral-500">
-            Atualizado em <time dateTime={guia.updated}>{dateFmt.format(new Date(guia.updated))}</time>
-          </p>
-          <div className="mt-8">
+      <main id="conteudo" tabIndex={-1} className="g-main">
+        <div className="wrap">
+          <nav aria-label="Trilha" className="crumbs">
+            <a href="/">Início</a>
+            <span aria-hidden="true">/</span>
+            <Link href="/guia">Guias</Link>
+          </nav>
+          <article>
+            <header className="g-head">
+              <h1>{guia.title}</h1>
+              <p className="g-date">
+                Atualizado em <time dateTime={guia.updated}>{formatDate(guia.updated)}</time>
+              </p>
+            </header>
             <Prose body={guia.body} />
-          </div>
-          <section className="mt-12">
-            <h2 className="text-2xl font-semibold">Perguntas frequentes</h2>
-            <dl className="mt-5 space-y-5">
-              {guia.faq.map((f) => (
-                <div key={f.q}>
-                  <dt className="font-semibold text-neutral-100">{f.q}</dt>
-                  <dd className="mt-1 text-neutral-400">{f.a}</dd>
-                </div>
+            <section className="faq" aria-labelledby="faq-title">
+              <h2 id="faq-title">Perguntas frequentes</h2>
+              <dl>
+                {guia.faq.map((f) => (
+                  <div key={f.q}>
+                    <dt>{f.q}</dt>
+                    <dd>{f.a}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          </article>
+          <AuditCta />
+          <section className="more" aria-labelledby="more-title">
+            <h2 id="more-title">Leia também</h2>
+            <ul>
+              {others.map((g) => (
+                <li key={g.slug}>
+                  <Link href={`/guia/${g.slug}`}>
+                    {g.title}
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M5 12h14M13 6l6 6-6 6" />
+                    </svg>
+                  </Link>
+                </li>
               ))}
-            </dl>
+            </ul>
           </section>
-        </article>
-        <AuditCta />
-        <section className="mt-14">
-          <h2 className="text-xl font-semibold">Leia também</h2>
-          <ul className="mt-4 space-y-2">
-            {others.map((g) => (
-              <li key={g.slug}>
-                <Link href={`/guia/${g.slug}`} className="text-sky-300 hover:text-sky-200">{g.title}</Link>
-              </li>
-            ))}
-          </ul>
-        </section>
+        </div>
       </main>
-    </div>
+    </Shell>
   );
 }

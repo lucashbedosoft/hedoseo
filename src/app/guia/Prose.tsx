@@ -6,14 +6,18 @@ function inline(text: string) {
   const parts = text.split(/(\*\*[^*]+\*\*|\[[^\]]+\]\([^)]+\))/g);
   return parts.map((part, i) => {
     const bold = part.match(/^\*\*([^*]+)\*\*$/);
-    if (bold) return <strong key={i} className="text-neutral-100">{bold[1]}</strong>;
+    if (bold) return <strong key={i}>{bold[1]}</strong>;
     const link = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
-    if (link)
+    if (link) {
+      const href = link[2];
+      // a home é HTML estático: <a> comum evita o 404 do <Link>
+      if (href === "/" || href.startsWith("/#") || /^https?:/.test(href)) return <a key={i} href={href}>{link[1]}</a>;
       return (
-        <Link key={i} href={link[2]} className="text-sky-300 underline underline-offset-2 hover:text-sky-200">
+        <Link key={i} href={href}>
           {link[1]}
         </Link>
       );
+    }
     return <Fragment key={i}>{part}</Fragment>;
   });
 }
@@ -22,18 +26,13 @@ function inline(text: string) {
 export function Prose({ body }: { body: string }) {
   const blocks = body.trim().split(/\n\s*\n/);
   return (
-    <div className="space-y-5 text-lg leading-relaxed text-neutral-300">
+    <div className="prose">
       {blocks.map((block, i) => {
-        if (block.startsWith("## "))
-          return (
-            <h2 key={i} className="pt-6 text-2xl font-semibold text-neutral-100">
-              {block.slice(3)}
-            </h2>
-          );
+        if (block.startsWith("## ")) return <h2 key={i}>{block.slice(3)}</h2>;
         const lines = block.split("\n");
         if (lines.every((l) => l.startsWith("- ")))
           return (
-            <ul key={i} className="list-disc space-y-2 pl-6">
+            <ul key={i}>
               {lines.map((l, j) => (
                 <li key={j}>{inline(l.slice(2))}</li>
               ))}

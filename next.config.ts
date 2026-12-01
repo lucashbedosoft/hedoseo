@@ -10,7 +10,11 @@ const nextConfig: NextConfig = {
     return { beforeFiles: [{ source: "/", destination: "/landing.html" }], afterFiles: [], fallback: [] };
   },
   async redirects() {
-    return [{ source: "/landing.html", destination: "/", permanent: true }];
+    return [
+      { source: "/landing.html", destination: "/", permanent: true },
+      // a imagem de compartilhamento virou JPG (60 KB em vez de 370 KB); links antigos continuam funcionando
+      { source: "/og.png", destination: "/og.jpg", permanent: true },
+    ];
   },
   async headers() {
     return [
@@ -25,8 +29,13 @@ const nextConfig: NextConfig = {
         ],
       },
       {
-        source: "/(og.png|favicon.svg|logo.png|apple-touch-icon.png)",
-        headers: [{ key: "Cache-Control", value: "public, max-age=604800" }],
+        source: "/(og.jpg|favicon.svg|favicon.ico|logo.png|apple-touch-icon.png)",
+        headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=86400" }],
+      },
+      {
+        // fontes da home: o nome muda se o arquivo mudar, então podem ficar em cache por um ano
+        source: "/fonts/(.*)",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
       },
     ];
   },
