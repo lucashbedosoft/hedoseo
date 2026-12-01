@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Fragment } from "react";
 import { PIX_PERIOD_DAYS, PLANS, type PlanId } from "@/lib/billing/plans";
 import { getCurrentUser } from "@/lib/supabase/server";
 import { CheckoutButtons } from "./CheckoutButtons";
@@ -31,6 +32,38 @@ const Arrow = () => (
     <path d="M5 12h14M13 6l6 6-6 6" />
   </svg>
 );
+
+/** Linhas do cartão de exemplo no topo: [o que vem, vem no Grátis para este problema?] */
+const TICKET: [string, boolean][] = [
+  ["O problema e as páginas", true],
+  ["Quanto custa em R$", true],
+  ["O código certo para colar", false],
+  ["Prompts para IA", false],
+];
+
+/** Pontos e linhas de fundo do topo, no espírito da malha da home (estático, sem JS). */
+function Constellation() {
+  const pts: [number, number][] = [
+    [820, 90], [940, 150], [1060, 70], [1180, 160], [1300, 100], [1390, 220], [870, 260], [1000, 300],
+    [1130, 260], [1260, 330], [1380, 400], [900, 430], [1040, 470], [1170, 420], [1320, 520], [960, 600],
+    [1100, 620], [1240, 660], [1400, 640], [780, 520],
+  ];
+  const links: [number, number][] = [
+    [0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [0, 6], [1, 7], [6, 7], [7, 8], [3, 8], [8, 9], [9, 10], [5, 10],
+    [6, 11], [11, 12], [7, 12], [12, 13], [8, 13], [13, 14], [9, 14], [11, 15], [15, 16], [12, 16], [16, 17],
+    [14, 17], [17, 18], [19, 11], [19, 15],
+  ];
+  return (
+    <svg className="constellation" viewBox="0 0 1440 760" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+      {links.map(([a, b]) => (
+        <line key={`${a}-${b}`} x1={pts[a][0]} y1={pts[a][1]} x2={pts[b][0]} y2={pts[b][1]} />
+      ))}
+      {pts.map(([x, y], i) => (
+        <circle key={i} cx={x} cy={y} r={i % 5 === 2 ? 2.6 : 1.6} className={i % 5 === 2 ? "b" : undefined} />
+      ))}
+    </svg>
+  );
+}
 
 const sites = (k: number) => (k === 1 ? "1 site" : `${n.format(k)} sites`);
 
@@ -68,56 +101,103 @@ export default async function Precos() {
 
   return (
     <Reveal>
-      <header className="top">
-        <Link className="logo" href="/" aria-label="Hedoseo, início">
-          <svg viewBox="0 0 26 26" fill="none" aria-hidden="true">
-            <path d="M4 3v20M4 13h12M16 3v20" stroke="currentColor" strokeWidth="2" />
-            <circle cx="21.5" cy="5" r="2.2" fill="#c2a878" />
-          </svg>
-          <span>
-            <b>HEDOSEO</b>
-            <small lang="en">SEO PLATFORM</small>
-          </span>
-        </Link>
-        <nav className="nav" aria-label="Principal">
-          <Link className="hide-m" href="/">
-            Início
+      <div className="hero">
+        <Constellation />
+        <header className="top">
+          <Link className="logo" href="/" aria-label="Hedoseo, início">
+            <svg viewBox="0 0 26 26" fill="none" aria-hidden="true">
+              <path d="M4 3v20M4 13h12M16 3v20" stroke="currentColor" strokeWidth="2" />
+              <circle cx="21.5" cy="5" r="2.2" fill="#c2a878" />
+            </svg>
+            <span>
+              <b>HEDOSEO</b>
+              <small lang="en">SEO PLATFORM</small>
+            </span>
           </Link>
-          <Link className="hide-m" href="/#como-funciona">
-            Como funciona
+          <nav className="nav" aria-label="Principal">
+            <Link className="hide-m" href="/">
+              Início
+            </Link>
+            <Link className="hide-m" href="/#como-funciona">
+              Como funciona
+            </Link>
+            <Link href="/precos" aria-current="page">
+              Planos
+            </Link>
+            <Link href={user ? "/painel" : "/entrar"}>{user ? "Painel" : "Entrar"}</Link>
+          </nav>
+          <Link className="corner" href="/auditoria">
+            <span>Analisar grátis</span>
           </Link>
-          <Link href="/precos" aria-current="page">
-            Planos
-          </Link>
-          <Link href={user ? "/painel" : "/entrar"}>{user ? "Painel" : "Entrar"}</Link>
-        </nav>
-        <Link className="corner" href="/auditoria">
-          <span>Analisar grátis</span>
-        </Link>
-      </header>
+        </header>
 
-      <main id="conteudo">
-        <section className="intro" aria-labelledby="precos-title">
-          <span className="ghost" aria-hidden="true">
-            Planos
-          </span>
-          <div className="wrap intro-head">
-            <div>
-              <p className="eyebrow" data-fx>
-                Planos e preços
-              </p>
-              <h1 id="precos-title" data-fx style={{ ["--d" as string]: 100 }}>
-                Comece grátis. <em>Assine quando</em> quiser mais.
-              </h1>
-            </div>
-            <p className="lead" data-fx style={{ ["--d" as string]: 250 }}>
-              Todos os planos encontram os erros do site e mostram quanto eles custam em R$. A diferença está no que vem
-              depois: <strong>no Pro, cada problema chega com a correção pronta e um prompt para a IA que você já usa.</strong>
+        <section className="wrap hero-in" aria-labelledby="precos-title">
+          <div>
+            <p className="eyebrow" data-fx>
+              Planos e preços
             </p>
+            <h1 id="precos-title" data-fx style={{ ["--d" as string]: 100 }}>
+              Comece grátis. <em>Assine quando</em> quiser mais.
+            </h1>
+            <p className="sub" data-fx style={{ ["--d" as string]: 250 }}>
+              Todos os planos encontram os erros do site e mostram quanto eles custam em R$. No Pro, cada problema também
+              vem com o código certo para colar e prompts prontos para a IA que você já usa.
+            </p>
+            <div className="ctas" data-fx style={{ ["--d" as string]: 350 }}>
+              <a className="btn btn-solid cut" href="#planos">
+                Ver os planos <Arrow />
+              </a>
+              <a className="btn btn-line" href="#comparar">
+                <span>Comparar tudo</span>
+              </a>
+            </div>
+          </div>
+
+          <div className="ticket-wrap" data-fx style={{ ["--d" as string]: 300 }} aria-hidden="true">
+            <span className="float f1">
+              <small>Pro</small>
+              <i>Código e prompts</i>
+            </span>
+            <div className="ticket">
+              <p className="vlabel">Um problema da auditoria · exemplo</p>
+              <div className="t-head">
+                <b>Títulos repetidos</b>
+                <span>Importante</span>
+              </div>
+              <div className="t-meta">
+                <p>
+                  <small>Páginas afetadas</small>
+                  <b>3</b>
+                </p>
+                <p>
+                  <small>Perda estimada</small>
+                  <b>
+                    R$ 570<i>/mês</i>
+                  </b>
+                </p>
+              </div>
+              <div className="t-grid">
+                <span />
+                <span className="t-col">Grátis</span>
+                <span className="t-col pro">Pro</span>
+                {TICKET.map(([label, inFree]) => (
+                  <Fragment key={label}>
+                    <span className="t-label">{label}</span>
+                    <span className={inFree ? "t-yes" : "t-no"}>{inFree ? <Check /> : <Dash />}</span>
+                    <span className="t-yes pro">
+                      <Check />
+                    </span>
+                  </Fragment>
+                ))}
+              </div>
+              <p className="t-note">No Grátis, o código e os prompts vêm só no problema mais importante de cada auditoria.</p>
+            </div>
           </div>
         </section>
+      </div>
 
-        <section className="plans" aria-label="Planos">
+      <main id="conteudo">
+        <section className="plans" id="planos" aria-label="Planos">
           <div className="wrap plan-grid">
             <article className="plan" data-fx aria-labelledby="p-free">
               <h2 id="p-free">{free.name}</h2>
@@ -323,7 +403,7 @@ export default async function Precos() {
           </div>
         </section>
 
-        <section className="section" aria-labelledby="inclui-title">
+        <section className="section" id="comparar" aria-labelledby="inclui-title">
           <div className="wrap">
             <div className="section-head">
               <div>
@@ -389,10 +469,12 @@ export default async function Precos() {
             </div>
             <div className="pay">
               <div className="pay-card" data-fx>
+                <svg className="pay-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" /><path d="M3 10h18M7 15h4" /></svg>
                 <h3>Cartão</h3>
                 <p>Renova sozinho todo mês até você cancelar.</p>
               </div>
               <div className="pay-card" data-fx style={{ ["--d" as string]: 120 }}>
+                <svg className="pay-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 9-9 9-9-9z" /><path d="m8 12 4-4 4 4-4 4z" /></svg>
                 <h3>Pix</h3>
                 <p>
                   Cada pagamento libera {PIX_PERIOD_DAYS} dias do plano. Não renova sozinho: quando acabar, você paga de
@@ -400,6 +482,7 @@ export default async function Precos() {
                 </p>
               </div>
               <div className="pay-card" data-fx style={{ ["--d" as string]: 240 }}>
+                <svg className="pay-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="m8 12 3 3 5-6" /></svg>
                 <h3>Liberação</h3>
                 <p>O plano é liberado na sua conta assim que o Mercado Pago confirma o pagamento.</p>
               </div>
