@@ -51,7 +51,7 @@ sem confirmação e merecem revisão.
 
 ## Planos e assinatura (Mercado Pago)
 
-### Planos **[SUPOSIÇÃO]** (preços e limites em `src/lib/billing/plans.ts`)
+### Planos (preços e limites em `src/lib/billing/plans.ts`)
 | | Grátis | Pro | Agência |
 |---|---|---|---|
 | Preço | R$ 0 | R$ 147/mês | R$ 397/mês |
@@ -62,8 +62,8 @@ sem confirmação e merecem revisão.
 | Profundidade de links / links verificados | 4 / 60 | 8 / 500 | 12 / 1.500 |
 | Relatório com a marca do cliente | não | não | sim (a flag existe; o relatório ainda não) |
 
-- O Bedo pediu (01/12) preços mais altos com benefícios à altura; os números acima são a
-  proposta, ainda a confirmar. Os planos pagos ganham auditoria mais profunda, não só mais cota.
+- Preços e limites **confirmados pelo Bedo em 01/12/2026** (ele pediu preços mais altos com
+  benefícios à altura). Os planos pagos ganham auditoria mais profunda, não só mais cota.
 - O teto de páginas é atingido só se couber no tempo de crawl do plano: num site lento o
   crawl para antes. Sites acima de ~2.000 páginas vão precisar da fila de jobs.
 - `/api/audit` usa `maxDuration = 300` (precisa de Fluid Compute na Vercel, padrão em
