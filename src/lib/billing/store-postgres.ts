@@ -1,4 +1,5 @@
 import postgres from "postgres";
+import { parseDatabaseUrl } from "@/lib/db/parse-url";
 import type { PaidPlanId } from "./plans";
 import type {
   Account,
@@ -49,7 +50,8 @@ export class PostgresBillingStore implements BillingStore {
 
   static fromUrl(url: string): PostgresBillingStore {
     // prepare:false para funcionar atrás do pooler do Supabase (pgbouncer em modo transação)
-    return new PostgresBillingStore(postgres(url, { max: 5, prepare: false }));
+    // Lê o endereço com tolerância a senha com símbolos ou entre colchetes (ver parse-url.ts)
+    return new PostgresBillingStore(postgres({ ...parseDatabaseUrl(url), max: 5, prepare: false }));
   }
 
   async close() {
