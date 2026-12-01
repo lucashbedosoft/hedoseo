@@ -14,9 +14,19 @@ export interface DbConnection {
 }
 
 export function parseDatabaseUrl(raw: string): DbConnection {
-  const url = raw.trim().replace(/^["']|["']$/g, "");
-  const m = url.match(/^postgres(?:ql)?:\/\/([^:@/]+)(?::([\s\S]*))?@([^@/?#:]+)(?::(\d+))?(?:\/([^?#]*))?(?:\?(.*))?$/);
-  if (!m) throw new Error("DATABASE_URL em formato inválido (esperado postgresql://usuario:senha@host:porta/banco)");
+  let url = raw
+    .trim()
+    .replace(/^(export\s+)?DATABASE_URL\s*=\s*/i, "") // colou a linha inteira, com o nome da variável
+    .replace(/^["'`]|["'`]$/g, "")
+    .trim();
+  // sem "postgresql://" na frente (copiou só a parte depois das barras)
+  if (!/^[a-z]+:\/\//i.test(url)) url = `postgresql://${url.replace(/^\/+/, "")}`;
+  const m = url.match(/^postgres(?:ql)?:\/\/([^:@/]+)(?::([\s\S]*))?@([^@/?#:\s]+)(?::(\d+))?(?:\/([^?#\s]*))?(?:\?(\S*))?$/i);
+  if (!m) {
+    // Mostra só a "forma" do valor (letras e números viram x), para achar o erro sem expor a senha
+    const shape = raw.trim().slice(0, 160).replace(/[A-Za-z0-9]/g, "x");
+    throw new Error(`DATABASE_URL em formato inválido (esperado postgresql://usuario:senha@host:porta/banco). Forma recebida: ${shape}`);
+  }
   const [, user, rawPass = "", host, port, db, query = ""] = m;
   let password = rawPass.replace(/^\[([\s\S]*)\]$/, "$1");
   try {
