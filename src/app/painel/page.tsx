@@ -39,7 +39,7 @@ export default function Home() {
   return (
     <main className="min-h-screen bg-neutral-950 px-4 py-16 text-neutral-100">
       <div className="mx-auto max-w-3xl">
-        <h1 className="text-3xl font-semibold">HedosSEO</h1>
+        <h1 className="text-3xl font-semibold">Hedoseo</h1>
         <p className="mt-2 text-neutral-400">Auditoria técnica de SEO. Cole a URL do site.</p>
         <form onSubmit={onSubmit} className="mt-8 flex gap-2">
           <input

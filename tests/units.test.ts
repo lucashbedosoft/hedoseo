@@ -5,7 +5,7 @@ import { normalizeInputUrl, resolveHref } from "@/lib/crawler/url";
 import { scoreReport } from "@/lib/scoring";
 
 describe("robots.txt", () => {
-  const r = parseRobots("x", 200, "User-agent: *\nDisallow: /admin\nAllow: /admin/public\nDisallow: /*.pdf$\n", "HedosSEO-Bot/0.1");
+  const r = parseRobots("x", 200, "User-agent: *\nDisallow: /admin\nAllow: /admin/public\nDisallow: /*.pdf$\n", "Hedoseo-Bot/0.1");
   it("aplica a regra de maior prefixo", () => {
     expect(isAllowedByRobots(r, "https://a.com/admin/x")).toBe(false);
     expect(isAllowedByRobots(r, "https://a.com/admin/public/x")).toBe(true);
@@ -16,7 +16,7 @@ describe("robots.txt", () => {
     expect(isAllowedByRobots(r, "https://a.com/f/doc.pdf?x=1")).toBe(true);
   });
   it("prefere o grupo específico do nosso robô", () => {
-    const g = parseRobots("x", 200, "User-agent: *\nDisallow: /\n\nUser-agent: hedosseo-bot\nAllow: /\n", "HedosSEO-Bot/0.1");
+    const g = parseRobots("x", 200, "User-agent: *\nDisallow: /\n\nUser-agent: hedoseo-bot\nAllow: /\n", "Hedoseo-Bot/0.1");
     expect(isAllowedByRobots(g, "https://a.com/")).toBe(true);
   });
   it("404 libera tudo", () => {

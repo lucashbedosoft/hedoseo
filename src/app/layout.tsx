@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "HedosSEO — Auditoria técnica de SEO",
+  title: "Hedoseo — Auditoria técnica de SEO",
   description: "Encontre todos os problemas técnicos de SEO do seu site.",
 };
 

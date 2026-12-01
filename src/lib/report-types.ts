@@ -52,3 +52,33 @@ export const CATEGORIES: Category[] = [
   "security",
   "mobile",
 ];
+
+/** Um problema mostrado na prévia grátis: sem a lista completa de URLs afetadas. */
+export interface PreviewIssue {
+  id: string;
+  category: Category;
+  severity: Severity;
+  title: string;
+  description: string;
+  recommendation: string;
+  affectedCount: number;
+  /** Uma URL de exemplo, para o usuário reconhecer o problema no próprio site. */
+  exampleUrl: string | null;
+}
+
+/**
+ * Resultado parcial da auditoria grátis (POST /api/audit/free), usado como isca de cadastro.
+ * O corte é feito no servidor: o relatório completo não chega ao navegador.
+ */
+export interface FreeAuditPreview {
+  url: string;
+  scannedAt: string;
+  pagesCrawled: number;
+  score: number;
+  categories: CategoryScore[];
+  totals: { issues: number; critical: number; warning: number; notice: number };
+  /** Os problemas mais urgentes, já em ordem de prioridade. */
+  topIssues: PreviewIssue[];
+  /** Problemas que ficam bloqueados até o cadastro, por gravidade. */
+  locked: { issues: number; critical: number; warning: number; notice: number };
+}
