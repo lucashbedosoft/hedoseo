@@ -55,7 +55,7 @@ export function MetricsView({ m, error }: { m: Metrics | null; error: string | n
               <p className="r-big">{brl(m.cash.netBRL)}</p>
               <p className="r-note">
                 {brl(m.cash.grossBRL)} recebidos em {n(m.cash.payments)} {m.cash.payments === 1 ? "pagamento" : "pagamentos"}, menos{" "}
-                {brl(m.cash.feesBRL)} de taxa estimada do Mercado Pago.
+                {brl(m.cash.feesBRL)} de taxa estimada do meio de pagamento.
               </p>
             </div>
             <div className="r-card">

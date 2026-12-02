@@ -34,8 +34,8 @@ export default function Privacidade() {
           e-mail nosso com &quot;SAIR&quot;.
         </li>
         <li>
-          <strong>Assinatura:</strong> plano, situação do pagamento e identificadores do Mercado Pago. Os dados do cartão
-          ficam com o Mercado Pago e não passam pelos nossos servidores.
+          <strong>Assinatura:</strong> plano, situação do pagamento e identificadores da Kiwify. Os dados do cartão
+          ficam com a Kiwify e não passam pelos nossos servidores.
         </li>
         <li>
           <strong>Dados técnicos:</strong> endereço IP e registros de acesso, usados para segurança e para limitar abusos.
@@ -64,7 +64,7 @@ export default function Privacidade() {
       <ul>
         <li>Vercel: hospedagem do site;</li>
         <li>Supabase: login e banco de dados;</li>
-        <li>Mercado Pago: cobrança;</li>
+        <li>Kiwify: cobrança;</li>
         <li>Resend: envio de e-mails.</li>
       </ul>
       <p>

@@ -55,7 +55,7 @@ export const PLANS: Record<PlanId, Plan> = {
   starter: {
     id: "starter",
     name: "Starter",
-    priceBRL: 49,
+    priceBRL: 50,
     annualPriceBRL: 390,
     limits: {
       auditsPerMonth: UNLIMITED_AUDITS,
@@ -84,7 +84,7 @@ export const PLANS: Record<PlanId, Plan> = {
     id: "agency",
     name: "Agência",
     priceBRL: 297,
-    annualPriceBRL: null,
+    annualPriceBRL: 1_990,
     limits: {
       auditsPerMonth: 1_000,
       maxPagesPerAudit: 2_500,
@@ -126,9 +126,17 @@ export function isPaidPlan(id: string): id is PaidPlanId {
 }
 
 /**
- * Liga e desliga o Pix sem mexer no código. Ligado por padrão; PIX_ENABLED=false na Vercel esconde
- * o botão e recusa o checkout por Pix (ex.: conta do Mercado Pago ainda sem chave Pix cadastrada).
+ * Checkout da Kiwify: um link por plano e ciclo. Pix e cartão são escolhidos lá.
+ * O webhook (/api/webhooks/kiwify) reconhece o plano também pelo código no fim do link.
  */
-export function pixEnabled(env: Record<string, string | undefined> = process.env): boolean {
-  return env.PIX_ENABLED?.trim().toLowerCase() !== "false";
+export const KIWIFY_CHECKOUT: Record<PaidPlanId, Record<BillingInterval, string>> = {
+  starter: { month: "https://pay.kiwify.com.br/0b2QuaB", year: "https://pay.kiwify.com.br/2xZqE2c" },
+  pro: { month: "https://pay.kiwify.com.br/8MnImGG", year: "https://pay.kiwify.com.br/UpFoMLT" },
+  agency: { month: "https://pay.kiwify.com.br/Ec6va2V", year: "https://pay.kiwify.com.br/deofi3Y" },
+};
+
+/** Link de checkout com o e-mail já preenchido quando a pessoa está logada. */
+export function kiwifyCheckoutUrl(plan: PaidPlanId, interval: BillingInterval, email?: string | null): string {
+  const base = KIWIFY_CHECKOUT[plan][interval];
+  return email ? `${base}?email=${encodeURIComponent(email)}` : base;
 }

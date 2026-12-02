@@ -105,8 +105,8 @@ export function buildLeadEmail(s: LeadSummary, appUrl: string) {
     : "Crie sua conta grátis para ver todas as páginas afetadas e como corrigir cada problema:";
   const ctaBtn = en ? "Create free account" : "Criar conta grátis";
   const plans = en
-    ? `From R$ 49/month, every issue comes with a ready-to-paste fix: ${pricing}`
-    : `A partir de R$ 49/mês, todos os problemas vêm com a correção pronta para colar: ${pricing}`;
+    ? `From R$ 50/month, every issue comes with a ready-to-paste fix: ${pricing}`
+    : `A partir de R$ 50/mês, todos os problemas vêm com a correção pronta para colar: ${pricing}`;
   const footer = en
     ? "You got this email because you entered your address after a free audit on hedoseo.com.br. Don't want more emails? Reply with STOP."
     : "Você recebeu este e-mail porque informou seu endereço depois de uma auditoria grátis em hedoseo.com.br. Não quer mais receber? Responda com SAIR.";

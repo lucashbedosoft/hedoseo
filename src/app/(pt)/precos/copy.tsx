@@ -25,11 +25,11 @@ export function formatters(lang: Lang) {
   const en = lang === "en";
   const n = new Intl.NumberFormat(en ? "en-US" : "pt-BR");
   const digits = (v: number) => ({ minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 });
-  /** "R$ 49" em português, "$9" em inglês (convertido de reais). */
+  /** "R$ 50" em português, "$9" em inglês (convertido de reais). */
   const money = en
     ? (v: number) => `$${toUSD(v).toLocaleString("en-US")}`
     : (v: number) => `R$ ${v.toLocaleString("pt-BR", digits(v))}`;
-  /** Valor que o Mercado Pago cobra de fato, em reais ("R$49"). Só no inglês, ao lado do dólar. */
+  /** Valor que a Kiwify cobra de fato, em reais ("R$50"). Só no inglês, ao lado do dólar. */
   const billed = (v: number) => `R$${v.toLocaleString("en-US", digits(v))}`;
   const sites = (k: number) => (k === 1 ? "1 site" : `${n.format(k)} sites`);
   const audits = (id: PlanId) =>
@@ -373,17 +373,17 @@ export function getCopy(lang: Lang) {
         eyebrow: "Pagamento",
         title: (
           <>
-            Cartão ou <em>Pix</em>.
+            Pix ou <em>cartão</em>.
           </>
         ),
         lead: (
           <>
-            O pagamento é feito pelo Mercado Pago. Você precisa estar com a conta criada; se não estiver, a Hedoseo
-            pede o login e volta para esta página.
+            O pagamento é feito no checkout seguro da Kiwify, com ativação imediata. Use no checkout o mesmo
+            e-mail da sua conta na Hedoseo; se você estiver logado, ele já vai preenchido.
           </>
         ),
         card: { title: "Cartão", text: <>Renova sozinho até você cancelar: todo mês no plano mensal, uma vez por ano no anual.</> },
-        activation: { title: "Liberação", text: <>O plano é liberado na sua conta assim que o Mercado Pago confirma o pagamento.</> },
+        activation: { title: "Liberação", text: <>O plano é liberado na sua conta assim que a Kiwify confirma o pagamento. Se ainda não tiver conta, crie com o mesmo e-mail e o plano aparece no primeiro login.</> },
       },
       end: {
         title: (
@@ -725,13 +725,13 @@ export function getCopy(lang: Lang) {
         ),
         lead: (
           <>
-            Payments go through Mercado Pago, which charges the price in Brazilian reais; your bank converts it to
-            your currency. You need an account; if you&apos;re not logged in, Hedoseo asks you to log in
-            and brings you back to this page.
+            Payments go through Kiwify&apos;s secure checkout, which charges the price in Brazilian reais; your bank
+            converts it to your currency. Use the same email as your Hedoseo account; if you&apos;re logged in, it&apos;s
+            filled in for you.
           </>
         ),
         card: { title: "Card", text: <>Renews automatically until you cancel: every month on monthly billing, once a year on annual.</> },
-        activation: { title: "Activation", text: <>Your plan is activated as soon as Mercado Pago confirms the payment.</> },
+        activation: { title: "Activation", text: <>Your plan is activated as soon as Kiwify confirms the payment. No account yet? Sign up with the same email and the plan shows up on your first login.</> },
       },
       end: {
         title: (
@@ -749,8 +749,8 @@ export function getCopy(lang: Lang) {
 /** Nota de moeda da página em inglês (no lugar do cartão do Pix): cobrança em reais, conversão pelo banco. */
 export const CURRENCY_NOTE_EN = {
   title: "Currency",
-  text: "Prices in dollars are approximate. You're billed the amount in Brazilian reais (BRL) through Mercado Pago, and your card's bank converts it and may charge a fee.",
+  text: "Prices in dollars are approximate. You're billed the amount in Brazilian reais (BRL) through Kiwify, and your card's bank converts it and may charge a fee.",
 };
 
 /** Título do valor em reais ao passar o mouse. */
-export const BILLED_TITLE = "The amount Mercado Pago charges. Your bank converts it to your currency.";
+export const BILLED_TITLE = "The amount Kiwify charges. Your bank converts it to your currency.";
