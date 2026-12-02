@@ -5,6 +5,7 @@ import { crawlSite } from "./crawler/crawler";
 import type { CrawlOptions, CrawlResult } from "./crawler/types";
 import type { AuditReport, Issue, Severity } from "./report-types";
 import { buildFix, createFixContext } from "./fixes";
+import { buildGeo } from "./geo";
 import { estimateLoss, type BusinessInput } from "./loss";
 import { planAdvice } from "./plan-advice";
 import { scoreReport } from "./scoring";
@@ -59,6 +60,7 @@ export function buildReport(crawl: CrawlResult, rawIssues: Issue[], business: Bu
     checksRun: countChecksRun(crawl),
     engineVersion: ENGINE_VERSION,
     pageSpeed: !!crawl.pageSpeed,
+    geo: buildGeo(crawl),
     planAdvice: planAdvice({ issues, loss: total }),
   };
 }

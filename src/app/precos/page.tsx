@@ -73,6 +73,7 @@ const GROUPS: { title: string; rows: { label: string; hint?: string; values: Row
     rows: [
       { label: "Nota de 0 a 100 e notas por área", values: [true, true, true, true] },
       { label: "Perda estimada em R$", hint: "Total e por problema", values: [true, true, true, true] },
+      { label: "GEO: pronto para as IAs", hint: "/llms.txt, Schema JSON-LD e robots.txt liberando GPTBot, ClaudeBot e Google-Extended", values: [true, true, true, true] },
       { label: "Correção pronta para colar", hint: "O código certo de cada página afetada", values: ["Só uma melhoria simples, como amostra", "Todos os problemas", "Todos os problemas", "Todos os problemas"] },
       { label: "Prompts para IA", hint: "Editor de código, ChatGPT ou Gemini, servidor e textos", values: ["Só uma melhoria simples, como amostra", "Todos os problemas", "Todos os problemas", "Todos os problemas"] },
     ],

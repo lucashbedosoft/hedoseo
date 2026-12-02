@@ -9,6 +9,18 @@ export function mockReport(url: string): AuditReport {
     url: base,
     scannedAt: new Date().toISOString(),
     pagesCrawled: 148,
+    geo: {
+      score: 50,
+      passed: 2,
+      total: 5,
+      items: [
+        { id: "llms-txt", label: "Arquivo /llms.txt", status: "fail", detail: "O site não tem /llms.txt, o resumo em texto simples que as IAs leem para entender quem você é." },
+        { id: "json-ld", label: "Schema JSON-LD válido", status: "warn", detail: "61 de 148 páginas têm JSON-LD válido, mas a página inicial não diz quem é a empresa (Organization ou LocalBusiness)." },
+        { id: "robots-gptbot", label: "robots.txt libera GPTBot", status: "fail", detail: "O robots.txt tem uma regra só para o GPTBot, robô da OpenAI, dona do ChatGPT, que proíbe o site inteiro." },
+        { id: "robots-claudebot", label: "robots.txt libera ClaudeBot", status: "pass", detail: "O ClaudeBot, robô da Anthropic, dona do Claude, pode ler o site." },
+        { id: "robots-google-extended", label: "robots.txt libera Google-Extended", status: "pass", detail: "O Google-Extended, controle do Google para o Gemini, pode ler o site." },
+      ],
+    },
     score: 72,
     categories: [
       { category: "crawlability", score: 88 },

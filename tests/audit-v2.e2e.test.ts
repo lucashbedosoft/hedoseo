@@ -6,6 +6,7 @@ import { parsePageSpeed } from "@/lib/crawler/pagespeed";
 import type { CrawlResult } from "@/lib/crawler/types";
 import { FIXABLE_CHECK_IDS } from "@/lib/fixes";
 import { compareAudits } from "@/lib/history/compare";
+import { toFreePreview } from "@/lib/free-preview";
 import { planAdvice, UNLOCK_PRICE_BRL } from "@/lib/plan-advice";
 import type { AuditReport, Issue } from "@/lib/report-types";
 import { SCORE_CAPS, scoreReport } from "@/lib/scoring";
@@ -133,6 +134,17 @@ describe("nota mais rígida", () => {
   });
   it("o site de exemplo cheio de problemas fica abaixo de 60", () => {
     expect(report.score).toBeLessThan(60);
+  });
+});
+
+describe("GEO no relatório", () => {
+  it("o relatório e a prévia grátis trazem o bloco de GEO com os 5 itens", () => {
+    expect(report.geo?.items).toHaveLength(5);
+    // o site de exemplo bloqueia o GPTBot no robots.txt e não tem /llms.txt
+    expect(report.geo?.items.find((i) => i.id === "robots-gptbot")?.status).toBe("fail");
+    expect(report.geo?.items.find((i) => i.id === "robots-claudebot")?.status).toBe("pass");
+    expect(report.geo?.items.find((i) => i.id === "llms-txt")?.status).toBe("fail");
+    expect(toFreePreview(report).geo).toEqual(report.geo);
   });
 });
 

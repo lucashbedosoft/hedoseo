@@ -2,12 +2,50 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import type { AuditReport, FixItem, FixPrompt, Issue, LossRange, Severity } from "@/lib/report-types";
+import type { AuditReport, FixItem, FixPrompt, GeoSummary, Issue, LossRange, Severity } from "@/lib/report-types";
 import { CATEGORY_LABEL, SEVERITY_META, scoreLabel } from "@/lib/report-meta";
 import { PLANS } from "@/lib/billing/plans";
 
 const PRO = PLANS.pro.limits;
 const STARTER_PRICE = PLANS.starter.priceBRL;
+
+const GEO_STATUS = { pass: "Pronto", warn: "Parcial", fail: "Corrigir", unknown: "Sem dados" } as const;
+
+/** Bloco de GEO: o site está pronto para ser lido e citado por ChatGPT, Gemini, Claude e Perplexity? */
+function GeoBlock({ geo }: { geo: GeoSummary }) {
+  return (
+    <section className="r-geo" aria-labelledby="geo-title">
+      <div className="r-geo-head">
+        <div>
+          <p className="vlabel">GEO · Otimização para IAs</p>
+          <h2 id="geo-title">O site está pronto para ChatGPT, Gemini e Claude?</h2>
+          <p>
+            Conferimos se as IAs conseguem ler o site e entender quem você é. As correções de cada item estão na lista
+            de problemas, na área Busca com IA.
+          </p>
+        </div>
+        <p className="r-geo-score">
+          <b>
+            {geo.passed}
+            <small>/{geo.total}</small>
+          </b>
+          <span>itens prontos</span>
+        </p>
+      </div>
+      <ul>
+        {geo.items.map((i) => (
+          <li key={i.id} className={`geo-${i.status}`}>
+            <span className="geo-tag">{GEO_STATUS[i.status]}</span>
+            <div>
+              <b>{i.label}</b>
+              <p>{i.detail}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 
 const brl = (v: number) => `R$ ${Math.round(v).toLocaleString("pt-BR")}`;
 const mid = (l: LossRange) => (l.minBRL + l.maxBRL) / 2;
@@ -231,6 +269,8 @@ export function Report({
           </div>
         ))}
       </div>
+
+      {report.geo && <GeoBlock geo={report.geo} />}
 
       <div className="r-issues-head">
         <div>

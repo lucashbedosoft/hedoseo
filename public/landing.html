@@ -382,6 +382,13 @@
   .others li{display:grid;grid-template-columns:86px minmax(0,1fr) 18px;gap:14px;align-items:center;padding:13px 0;border-bottom:1px solid var(--hair);font-size:15px;color:var(--text-2)}
   .others .sev{margin:0}
   .others svg{width:16px;height:16px;fill:none;stroke:var(--stone);stroke-width:1.6}
+  .rep-sub b{color:var(--ivory)}
+  .geo{margin-top:10px;border-top:1px solid var(--hair)}
+  .geo li{display:grid;grid-template-columns:86px minmax(0,1fr);gap:14px;align-items:start;padding:14px 0;border-bottom:1px solid var(--hair);font-size:14.5px;color:var(--text-2)}
+  .geo li b{display:block;margin-bottom:3px;font-weight:600;font-size:15px;color:var(--ivory)}
+  .geo .sev{margin:3px 0 0}
+  .geo .pass .sev{color:var(--ivory)}
+  .geo .fail .sev,.geo .warn .sev{color:var(--brass)}
   .rep-sub{margin:44px 0 6px;font:600 12px/1.3 var(--body);letter-spacing:.18em;text-transform:uppercase;color:var(--stone)}
   .issues{counter-reset:n}
   .issue{position:relative;display:grid;grid-template-columns:56px 1fr;gap:0 20px;padding:28px 0;border-bottom:1px solid var(--hair)}
@@ -1043,6 +1050,12 @@ Instruções:
         '<small>\u00a0/mês</small></b><p>Estimativa: entre ' + money(r.loss.minBRL) + ' e ' + money(r.loss.maxBRL) +
         ' por mês, com números médios de mercado. Na sua conta você troca pelos números do seu negócio.</p></div>'
       : '';
+    const GEO = { pass: 'Pronto', warn: 'Parcial', fail: 'Corrigir', unknown: 'Sem dados' };
+    const geo = r.geo
+      ? '<p class="rep-sub">GEO · Pronto para ChatGPT, Gemini e Claude? <b>' + r.geo.passed + ' de ' + r.geo.total + ' itens</b></p><ul class="geo">' +
+        r.geo.items.map(i => '<li class="' + i.status + '"><span class="sev">' + GEO[i.status] + '</span><span><b>' + esc(i.label) + '</b>' +
+          esc(i.detail) + '</span></li>').join('') + '</ul>'
+      : '';
     const L = r.locked, parts = [];
     if (L.critical) parts.push(plural(L.critical, 'crítico', 'críticos'));
     if (L.warning) parts.push(plural(L.warning, 'de atenção', 'de atenção'));
@@ -1064,7 +1077,7 @@ Instruções:
       (r.topIssues.length
         ? '<p class="rep-sub">Comece por aqui</p><ol class="issues">' + issues + '</ol>'
         : '<p class="empty">Não encontramos nenhum problema técnico nas páginas analisadas. Ótimo trabalho.</p>') +
-      (others ? '<p class="rep-sub">Também encontramos</p><ul class="others">' + others + '</ul>' : '') +
+      geo + (others ? '<p class="rep-sub">Também encontramos</p><ul class="others">' + others + '</ul>' : '') +
       '<div class="lock">' + (L.issues ? '<div class="lock-rows" aria-hidden="true">' + '<div></div>'.repeat(8) + '</div>' : '') +
       '<div class="lock-in"><div><h4>' + lockTitle + '</h4><p>' + lockCopy + '</p>' +
       (r.planAdvice ? '<p style="margin-top:10px">' + esc(r.planAdvice.headline) + '</p>' : '') + '</div>' +

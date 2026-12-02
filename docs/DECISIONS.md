@@ -212,3 +212,15 @@ sem confirmação e merecem revisão.
 - noindex em login/conta/carrinho/painel não é mais acusado (é o certo nessas páginas).
 - Next.js 15 manda metadados no corpo para robôs desconhecidos (streaming); o check de canonical
   fora do <head> ignora esses sites, porque Googlebot e Bingbot recebem no <head>.
+
+## GEO: otimização para IAs (02/12/2026)
+- O relatório ganhou o bloco **GEO** (`src/lib/geo.ts`, campo `geo` do `AuditReport`), montado com o
+  que o crawl já coleta: `/llms.txt` (existe e está no formato), Schema JSON-LD (sem erro de sintaxe
+  e com Organization/LocalBusiness/WebSite na home) e robots.txt liberando `GPTBot`, `ClaudeBot` e
+  `Google-Extended`. Cada item sai como pronto, parcial, corrigir ou sem dados.
+- O bloco aparece em todos os planos e também na prévia grátis da home. As correções continuam nos
+  problemas da área "Busca com IA", que seguem a regra de paywall do plano.
+- **Não medimos se as IAs citam o site** (não consultamos ChatGPT, Gemini nem Perplexity). Por isso a
+  página de preços não promete "visibilidade nas IAs" como recurso do Pro.
+- O próprio Hedoseo passou a ter `/llms.txt` (`public/llms.txt`, atualizar ao criar guias ou mudar
+  preços) e a liberar os robôs de IA de forma explícita no `robots.txt`.
