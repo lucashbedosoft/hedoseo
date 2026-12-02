@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { trackClick } from "@/lib/track-client";
 
 type Pix = { qrCode: string | null; qrCodeBase64: string | null; ticketUrl: string | null };
 
@@ -33,6 +34,7 @@ export function CheckoutButtons({
   const [copied, setCopied] = useState(false);
 
   async function start(method: "card" | "pix") {
+    trackClick("checkout_click", { plan, interval, method });
     if (!loggedIn) {
       window.location.href = `/entrar?next=${encodeURIComponent(yearly ? "/precos?ciclo=anual" : "/precos")}`;
       return;

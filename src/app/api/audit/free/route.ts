@@ -3,6 +3,7 @@ import { z } from "zod";
 import { runAudit } from "@/lib/audit";
 import { normalizeInputUrl } from "@/lib/crawler/url";
 import { toFreePreview } from "@/lib/free-preview";
+import { track } from "@/lib/metrics/track";
 import { clientIp, createRateLimiter } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
@@ -34,6 +35,7 @@ export async function POST(req: Request) {
   }
   try {
     const report = await runAudit(parsed.data.url);
+    await track("audit_free");
     return NextResponse.json(toFreePreview(report));
   } catch (err) {
     const message = err instanceof Error ? err.message : "";

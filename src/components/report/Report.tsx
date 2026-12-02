@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import type { AuditReport, FixItem, FixPrompt, GeoSummary, Issue, LossRange, Severity } from "@/lib/report-types";
 import { CATEGORY_LABEL, SEVERITY_META, scoreLabel } from "@/lib/report-meta";
 import { PLANS } from "@/lib/billing/plans";
+import { trackClick } from "@/lib/track-client";
 
 const PRO = PLANS.pro.limits;
 const STARTER_PRICE = PLANS.starter.priceBRL;
@@ -119,7 +120,7 @@ function IssueBody({ issue }: { issue: Issue }) {
               <path d="M8 11V7a4 4 0 0 1 8 0v4" />
             </svg>
             <span>
-              {fix.howTo} <Link href="/precos">Desbloquear a partir de R$&nbsp;{STARTER_PRICE}/mês</Link>
+              {fix.howTo} <Link href="/precos" onClick={() => trackClick("unlock_click")}>Desbloquear a partir de R$&nbsp;{STARTER_PRICE}/mês</Link>
             </span>
           </p>
         </div>
@@ -306,7 +307,7 @@ export function Report({
               <li>No Pro, auditoria mais funda: até {PRO.maxPagesPerAudit.toLocaleString("pt-BR")} páginas e {PRO.crawl.maxDepth} níveis de links</li>
             </ul>
           </div>
-          <Link className="btn btn-solid" href="/precos">
+          <Link className="btn btn-solid" href="/precos" onClick={() => trackClick("unlock_click")}>
             Desbloquear correções
           </Link>
         </div>

@@ -224,3 +224,21 @@ sem confirmação e merecem revisão.
   página de preços não promete "visibilidade nas IAs" como recurso do Pro.
 - O próprio Hedoseo passou a ter `/llms.txt` (`public/llms.txt`, atualizar ao criar guias ou mudar
   preços) e a liberar os robôs de IA de forma explícita no `robots.txt`.
+
+## Painel /admin/metrics (02/12/2026)
+- **Acesso**: só e-mails da variável `ADMIN_EMAILS` (separados por vírgula). Sem login vai para
+  `/entrar`; logado sem estar na lista recebe 404. Lista vazia = ninguém entra.
+- **Funil (30 dias)**: URLs auditadas → cliques em "desbloquear correções" → cliques no checkout →
+  novas contas pagantes. Os três primeiros vêm da tabela `funnel_events`
+  (migração `20261202000100_funil.sql`); o último, do primeiro pagamento aprovado de cada conta.
+  A tabela não guarda IP, e-mail nem conta.
+- **Registrar evento nunca derruba o fluxo** (`src/lib/metrics/track.ts`): sem banco, sem tabela ou
+  com banco lento (mais de 1,5 s), o evento se perde e a auditoria ou o checkout seguem.
+- **MRR**: assinaturas ativas com período pago, uma por conta, anual dividido por 12.
+  **Caixa líquido**: pagamentos aprovados no mês (fuso de São Paulo) menos taxa estimada do Mercado
+  Pago (`MP_FEE_PIX_PERCENT` 0,99 e `MP_FEE_CARD_PERCENT` 4,98 por padrão **[SUPOSIÇÃO]**: conferir
+  com a taxa real da conta). Não desconta servidor nem impostos; a API do PageSpeed é gratuita.
+- **Churn**: aproximação (contas vencidas em 30 dias sem outro plano em vigor, sobre vencidas mais
+  pagantes de hoje).
+- **CAC e LTV ficaram de fora** de propósito: não há gasto de aquisição registrado e o LTV precisa
+  de meses de histórico de cancelamento para não ser um número inventado.
