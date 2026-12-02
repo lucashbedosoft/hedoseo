@@ -124,3 +124,11 @@ export const PLAN_RANK: Record<PlanId, number> = { free: 0, starter: 1, pro: 2, 
 export function isPaidPlan(id: string): id is PaidPlanId {
   return (PAID_PLAN_IDS as string[]).includes(id);
 }
+
+/**
+ * Liga e desliga o Pix sem mexer no código. Ligado por padrão; PIX_ENABLED=false na Vercel esconde
+ * o botão e recusa o checkout por Pix (ex.: conta do Mercado Pago ainda sem chave Pix cadastrada).
+ */
+export function pixEnabled(env: Record<string, string | undefined> = process.env): boolean {
+  return env.PIX_ENABLED?.trim().toLowerCase() !== "false";
+}

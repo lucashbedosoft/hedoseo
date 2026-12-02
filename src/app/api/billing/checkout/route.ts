@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getBilling } from "@/lib/billing";
 import { billingErrorResponse } from "@/lib/billing/http";
+import { pixEnabled } from "@/lib/billing/plans";
 import { getSessionUser } from "@/lib/billing/session";
 
 export const runtime = "nodejs";
@@ -33,6 +34,9 @@ export async function POST(req: Request) {
     const billing = getBilling();
     const account = await billing.requireAccount(req, await getSessionUser());
     const { plan, method, interval, lang } = parsed.data;
+    if (method === "pix" && !pixEnabled()) {
+      return NextResponse.json({ error: "O Pix está indisponível no momento. Pague com cartão." }, { status: 409 });
+    }
     const result =
       method === "card"
         ? await billing.startCardCheckout(account.id, plan, account.email, interval, lang)

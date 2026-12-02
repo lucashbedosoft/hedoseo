@@ -266,3 +266,13 @@ describe("cobrança", () => {
     await expect(b.startPixPayment(account.id, "pro", account.email)).rejects.toMatchObject({ status: 503 });
   });
 });
+
+describe("chave de liga/desliga do Pix", () => {
+  it("fica ligado por padrão e só desliga com PIX_ENABLED=false", async () => {
+    const { pixEnabled } = await import("@/lib/billing/plans");
+    expect(pixEnabled({})).toBe(true);
+    expect(pixEnabled({ PIX_ENABLED: "true" })).toBe(true);
+    expect(pixEnabled({ PIX_ENABLED: "false" })).toBe(false);
+    expect(pixEnabled({ PIX_ENABLED: " FALSE " })).toBe(false);
+  });
+});
