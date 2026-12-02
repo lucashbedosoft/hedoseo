@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Report } from "@/components/report/Report";
-import { getBilling } from "@/lib/billing";
+import { PLANS } from "@/lib/billing/plans";
+import { planOf } from "../../plan";
 import { compareAudits } from "@/lib/history/compare";
 import type { AuditRow, SiteRow } from "@/lib/history/save";
-import { applyFixAccess, type FixPlan } from "@/lib/plan-features";
+import { applyFixAccess } from "@/lib/plan-features";
 import { getCurrentUser } from "@/lib/supabase/server";
 import { AuditForm, DeleteSiteButton, SiteToggles } from "../../components";
 import { Delta, fmtDate, hostOf, scoreTone } from "../../format";
@@ -14,19 +15,6 @@ export const dynamic = "force-dynamic";
 const SEV_LABEL = { critical: "crítico", warning: "atenção", notice: "aviso" } as const;
 
 type HistoryRow = Omit<AuditRow, "report">;
-
-/** Plano da conta, para mostrar só as correções que ele libera. Na dúvida, Grátis. */
-async function planOf(user: { id: string; email?: string }): Promise<FixPlan> {
-  if (!user.email) return "free";
-  try {
-    const billing = getBilling();
-    const subject = await billing.resolveSubject(new Request("http://painel.local"), { id: user.id, email: user.email });
-    return (await billing.planFor(subject)).plan.id;
-  } catch (err) {
-    console.error("[painel] não deu para ler o plano", err);
-    return "free";
-  }
-}
 
 /** Linha da nota ao longo do tempo (mais antiga à esquerda). */
 function ScoreChart({ points }: { points: { score: number; at: string }[] }) {
@@ -91,7 +79,14 @@ export default async function SitePage({ params }: { params: Promise<{ id: strin
         <AuditForm initialUrl={site.url} label="Auditar agora" />
       </div>
       <div className="panel site-settings">
-        <SiteToggles siteId={site.id} weekly={site.weekly_enabled} alerts={site.email_alerts} />
+        {PLANS[plan].limits.weeklyReaudit ? (
+          <SiteToggles siteId={site.id} weekly={site.weekly_enabled} alerts={site.email_alerts} />
+        ) : (
+          <p className="side-note">
+            A reauditoria semanal com alerta por e‑mail faz parte dos planos pagos.{" "}
+            <Link href="/precos">Ver planos a partir de R$&nbsp;{PLANS.starter.priceBRL}/mês</Link>
+          </p>
+        )}
         <DeleteSiteButton siteId={site.id} />
       </div>
 

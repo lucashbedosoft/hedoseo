@@ -47,6 +47,7 @@ export class MemoryBillingStore implements BillingStore {
       accountId: input.accountId,
       plan: input.plan,
       method: input.method,
+      interval: input.interval ?? "month",
       status: "pending",
       mpPreapprovalId: input.mpPreapprovalId ?? null,
       currentPeriodEnd: null,

@@ -131,8 +131,28 @@ export interface AuditReport {
   engineVersion?: number;
   /** a velocidade real do Google (PageSpeed) entrou nesta auditoria */
   pageSpeed?: boolean;
+  /** preparo do site para ChatGPT, Gemini, Claude e Perplexity (ausente em relatórios antigos) */
+  geo?: GeoSummary;
   /** se o Pro vale a pena para este site, com o motivo (honesto: pode dizer que o Grátis basta) */
   planAdvice?: PlanAdvice;
+}
+
+/** Um item do bloco de GEO: pronto, parcial, com problema ou não deu para conferir. */
+export interface GeoItem {
+  id: string;
+  label: string;
+  status: "pass" | "warn" | "fail" | "unknown";
+  /** frase pronta para a tela */
+  detail: string;
+}
+
+/** GEO (otimização para IAs): llms.txt, JSON-LD e liberação dos robôs de IA no robots.txt. */
+export interface GeoSummary {
+  /** 0-100: fração dos itens conferidos que estão prontos (parcial vale metade) */
+  score: number;
+  passed: number;
+  total: number;
+  items: GeoItem[];
 }
 
 export interface PlanAdvice {
@@ -183,6 +203,12 @@ export interface FreeAuditPreview {
   totals: { issues: number; critical: number; warning: number; notice: number };
   /** Os problemas mais urgentes, já em ordem de prioridade. */
   topIssues: PreviewIssue[];
+  /** Os demais problemas encontrados: só nome e gravidade (detalhes ficam para a conta). */
+  otherIssues: { severity: Severity; category: Category; title: string }[];
+  /** Perda estimada por mês, somando todos os problemas. */
+  loss?: { minBRL: number; maxBRL: number; headline: string };
+  /** Preparo do site para as IAs (GEO). */
+  geo?: GeoSummary;
   /** Problemas que ficam bloqueados até o cadastro, por gravidade. */
   locked: { issues: number; critical: number; warning: number; notice: number };
   /** quantas verificações rodaram */

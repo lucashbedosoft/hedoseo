@@ -148,8 +148,9 @@ export default function Auditoria() {
               <div className="aud-gets">
                 <p className="vlabel">E você recebe</p>
                 <p>
-                  A nota de 0 a 100, a perda estimada em R$ e a correção pronta do problema mais importante. Com o{" "}
-                  <Link href="/precos">plano Pro</Link>, todos os problemas vêm com correção e prompts para IA.
+                  A nota de 0 a 100, a perda estimada em R$ e a lista de problemas, com a correção pronta de uma
+                  melhoria simples como amostra. Nos <Link href="/precos">planos pagos</Link>, todos os problemas vêm
+                  com correção e prompts para IA.
                 </p>
               </div>
             </div>

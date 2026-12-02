@@ -1,6 +1,6 @@
 import postgres from "postgres";
 import { parseDatabaseUrl } from "@/lib/db/parse-url";
-import type { PaidPlanId } from "./plans";
+import type { BillingInterval, PaidPlanId } from "./plans";
 import type {
   Account,
   BillingStore,
@@ -19,6 +19,7 @@ interface SubRow {
   account_id: string;
   plan: PaidPlanId;
   method: PaymentMethod;
+  billing_interval: BillingInterval;
   status: SubscriptionStatus;
   mp_preapproval_id: string | null;
   current_period_end: Date | null;
@@ -31,6 +32,7 @@ const toSub = (r: SubRow): Subscription => ({
   accountId: r.account_id,
   plan: r.plan,
   method: r.method,
+  interval: r.billing_interval ?? "month",
   status: r.status,
   mpPreapprovalId: r.mp_preapproval_id,
   currentPeriodEnd: r.current_period_end,
@@ -85,8 +87,8 @@ export class PostgresBillingStore implements BillingStore {
 
   async createSubscription(input: Parameters<BillingStore["createSubscription"]>[0]) {
     const [r] = await this.sql<SubRow[]>`
-      insert into subscriptions (account_id, plan, method, mp_preapproval_id)
-      values (${input.accountId}, ${input.plan}, ${input.method}, ${input.mpPreapprovalId ?? null})
+      insert into subscriptions (account_id, plan, method, billing_interval, mp_preapproval_id)
+      values (${input.accountId}, ${input.plan}, ${input.method}, ${input.interval ?? "month"}, ${input.mpPreapprovalId ?? null})
       returning *`;
     return toSub(r);
   }

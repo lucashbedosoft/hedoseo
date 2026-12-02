@@ -34,7 +34,7 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[
 {"@type":"Organization","@id":"https://hedoseo.com.br/#org","name":"Hedoseo","url":"https://hedoseo.com.br/","logo":{"@type":"ImageObject","url":"https://hedoseo.com.br/logo.png","width":512,"height":512}},
 {"@type":"WebSite","@id":"https://hedoseo.com.br/#site","name":"Hedoseo","alternateName":"Hedoseo SEO","url":"https://hedoseo.com.br/","inLanguage":"pt-BR","publisher":{"@id":"https://hedoseo.com.br/#org"},"description":"Ferramenta de SEO em português: auditoria de SEO grátis, perda estimada em R$ e correção pronta para cada problema."},
-{"@type":"SoftwareApplication","@id":"https://hedoseo.com.br/#app","name":"Hedoseo","url":"https://hedoseo.com.br/auditoria","applicationCategory":"BusinessApplication","applicationSubCategory":"Ferramenta de SEO","operatingSystem":"Web","inLanguage":"pt-BR","description":"Auditoria técnica de SEO que encontra erros de indexação, títulos, links, velocidade, HTTPS e dados estruturados e entrega a correção pronta.","publisher":{"@id":"https://hedoseo.com.br/#org"},"offers":[{"@type":"Offer","name":"Grátis","price":"0","priceCurrency":"BRL"},{"@type":"Offer","name":"Pro","price":"147.00","priceCurrency":"BRL"},{"@type":"Offer","name":"Agência","price":"397.00","priceCurrency":"BRL"}]}
+{"@type":"SoftwareApplication","@id":"https://hedoseo.com.br/#app","name":"Hedoseo","url":"https://hedoseo.com.br/auditoria","applicationCategory":"BusinessApplication","applicationSubCategory":"Ferramenta de SEO","operatingSystem":"Web","inLanguage":"pt-BR","description":"Auditoria técnica de SEO que encontra erros de indexação, títulos, links, velocidade, HTTPS e dados estruturados e entrega a correção pronta.","publisher":{"@id":"https://hedoseo.com.br/#org"},"offers":[{"@type":"Offer","name":"Grátis","price":"0","priceCurrency":"BRL"},{"@type":"Offer","name":"Starter","price":"49.00","priceCurrency":"BRL"},{"@type":"Offer","name":"Pro","price":"127.00","priceCurrency":"BRL"},{"@type":"Offer","name":"Agência","price":"297.00","priceCurrency":"BRL"}]}
 ]}</script>
 <script>document.documentElement.classList.add('js')</script>
 <link rel="preload" href="/fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
@@ -109,7 +109,6 @@
   .logo{position:relative;z-index:50;display:flex;align-items:center;gap:12px;padding:0 68px 0 32px;background:var(--raise);clip-path:polygon(0 0,100% 0,calc(100% - 36px) 100%,0 100%)}
   .logo svg{width:26px;height:26px;flex:none}
   .logo b{display:block;font:800 18px/1 var(--body);letter-spacing:.08em}
-  .logo small{display:block;margin-top:5px;font:500 9px/1 var(--body);letter-spacing:.4em;color:var(--stone)}
   #menu{margin-left:auto;display:flex}
   #menu ul{display:flex;align-items:center;gap:38px;padding-right:46px}
   #menu a{position:relative;display:block;padding:15px 0;font:600 12px/1.3 var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--stone);transition:color .45s ease}
@@ -233,7 +232,7 @@
   .loss b.big small{font-size:.3em;color:var(--stone);letter-spacing:0}
   .bars{display:grid;gap:14px;margin-top:6px}
   .bars p{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:var(--text-2)}
-  .bars p b{font-weight:600;color:var(--ivory);font-variant-numeric:tabular-nums}
+  .bars p b{flex:none;white-space:nowrap;text-align:right;font-weight:600;color:var(--ivory);font-variant-numeric:tabular-nums}
   .bars i{display:block;height:3px;margin-top:8px;background:var(--hair-2)}
   .bars i::after{content:"";display:block;height:100%;width:var(--w);background:var(--brass);transform:scaleX(0);transform-origin:left;transition:transform 1.3s var(--ease) calc(.4s + var(--k,0)*.15s)}
   .vis.on .bars i::after,.vis.in .bars i::after{transform:none}
@@ -262,8 +261,8 @@
   /* ---------- Seção 4: Planos ---------- */
   .plans{position:relative;padding:150px 0 140px;background:linear-gradient(180deg,var(--bg),var(--surface) 55%,var(--bg))}
   .plans .why-head{align-items:end}
-  .plan-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:72px;align-items:stretch}
-  .plan{position:relative;display:flex;flex-direction:column;padding:36px 32px 40px;background:var(--hair-2);
+  .plan-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:72px;align-items:stretch}
+  .plan{position:relative;display:flex;flex-direction:column;padding:36px 24px 40px;background:var(--hair-2);
         --cut:polygon(0 0,100% 0,100% calc(100% - 44px),calc(100% - 22px) 100%,0 100%);clip-path:var(--cut);
         transform:translateY(0);transition:transform .6s var(--ease)}
   .plan::before{content:"";position:absolute;inset:1px;clip-path:var(--cut);background:var(--bg);transition:background-color .5s ease}
@@ -275,6 +274,10 @@
   .price{display:flex;align-items:baseline;gap:6px;margin-top:22px}
   .price b{font:300 clamp(48px,4.6vw,64px)/1 var(--display);letter-spacing:-.03em}
   .price small{font-size:15px;color:var(--stone)}
+  .price b{white-space:nowrap}
+  .plan .price b{font-size:clamp(40px,3.4vw,52px)}
+  .price-note{min-height:3em;margin-top:8px;font-size:13.5px;line-height:1.5;color:var(--stone)}
+  @media (max-width:1180px) and (min-width:1001px){.plan-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
   .plan .for{margin-top:10px;font-size:15px;color:var(--stone)}
   .plan ul{display:grid;gap:12px;margin:28px 0 34px;padding-top:26px;border-top:1px solid var(--hair)}
   .plan li{display:flex;gap:12px;font-size:15px;line-height:1.5;color:var(--text-2)}
@@ -371,6 +374,21 @@
   .cat i::after{content:"";display:block;height:100%;width:var(--w);background:var(--brass);transform-origin:left;animation:grow 1.2s var(--ease) both}
   .cat.low i::after{background:var(--ivory)}
   @keyframes grow{from{transform:scaleX(0)}}
+  .rep-loss{margin-top:36px;padding:26px 28px;border:1px solid rgba(var(--brass-rgb),.45);background:rgba(var(--brass-rgb),.07)}
+  .rep-loss b{display:block;margin-top:10px;font:300 clamp(40px,5vw,60px)/1 var(--display);letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .rep-loss b small{font-size:.32em;color:var(--stone);letter-spacing:0}
+  .rep-loss p{margin-top:12px;font-size:14.5px;color:var(--text-2)}
+  .others{margin-top:10px;border-top:1px solid var(--hair)}
+  .others li{display:grid;grid-template-columns:86px minmax(0,1fr) 18px;gap:14px;align-items:center;padding:13px 0;border-bottom:1px solid var(--hair);font-size:15px;color:var(--text-2)}
+  .others .sev{margin:0}
+  .others svg{width:16px;height:16px;fill:none;stroke:var(--stone);stroke-width:1.6}
+  .rep-sub b{color:var(--ivory)}
+  .geo{margin-top:10px;border-top:1px solid var(--hair)}
+  .geo li{display:grid;grid-template-columns:86px minmax(0,1fr);gap:14px;align-items:start;padding:14px 0;border-bottom:1px solid var(--hair);font-size:14.5px;color:var(--text-2)}
+  .geo li b{display:block;margin-bottom:3px;font-weight:600;font-size:15px;color:var(--ivory)}
+  .geo .sev{margin:3px 0 0}
+  .geo .pass .sev{color:var(--ivory)}
+  .geo .fail .sev,.geo .warn .sev{color:var(--brass)}
   .rep-sub{margin:44px 0 6px;font:600 12px/1.3 var(--body);letter-spacing:.18em;text-transform:uppercase;color:var(--stone)}
   .issues{counter-reset:n}
   .issue{position:relative;display:grid;grid-template-columns:56px 1fr;gap:0 20px;padding:28px 0;border-bottom:1px solid var(--hair)}
@@ -476,7 +494,7 @@
     .code{font-size:12.5px;padding:12px}
     .typed{height:20em}
 
-    /* planos: um embaixo do outro, o Pro primeiro */
+    /* planos: um embaixo do outro, o Starter primeiro */
     .plans{padding:92px 0 96px}
     .plan-grid{display:flex;flex-direction:column;gap:16px;margin-top:44px}
     .plan.best{order:-1}
@@ -540,12 +558,13 @@
     <svg viewBox="0 0 26 26" fill="none" aria-hidden="true">
       <path d="M4 3v20M4 13h12M16 3v20" stroke="currentColor" stroke-width="2"/><circle cx="21.5" cy="5" r="2.2" fill="#c2a878"/>
     </svg>
-    <span><b>HEDOSEO</b><small lang="en">SEO PLATFORM</small></span>
+    <b>HEDOSEO</b>
   </a>
   <nav id="menu" aria-label="Principal">
     <ul>
       <li><a href="#topo">Início</a></li>
       <li><a href="#auditoria">Auditoria</a></li>
+      <li><a href="/guia">Guias</a></li>
       <li><a href="#como-funciona">Como funciona</a></li>
       <li><a href="#planos">Planos</a></li>
       <li><a href="/entrar?next=%2Fpainel">Entrar</a></li>
@@ -665,13 +684,13 @@
             </div>
             <div class="vis loss" data-vis="loss" aria-hidden="true">
               <span class="vlabel">Você pode estar perdendo</span>
-              <b class="big"><span data-count="2700">R$ 2.700</span><small> /mês</small></b>
-              <p class="vnote">Estimativa: entre R$ 1.350 e R$ 4.050 por mês.</p>
+              <b class="big"><span data-count="2700">R$&nbsp;2.700</span><small>&nbsp;/mês</small></b>
+              <p class="vnote">Estimativa: entre R$&nbsp;1.350 e R$&nbsp;4.050 por mês.</p>
               <div class="bars">
-                <div style="--k:0"><p>Páginas fora do Google<b>R$ 1.680</b></p><i style="--w:100%"></i></div>
-                <div style="--k:1"><p>Títulos repetidos<b>R$ 570</b></p><i style="--w:34%"></i></div>
-                <div style="--k:2"><p>Site lento no celular<b>R$ 290</b></p><i style="--w:17%"></i></div>
-                <div style="--k:3"><p>Imagens sem descrição<b>R$ 160</b></p><i style="--w:10%"></i></div>
+                <div style="--k:0"><p><span>Páginas fora do Google</span> <b>R$&nbsp;1.680</b></p><i style="--w:100%"></i></div>
+                <div style="--k:1"><p><span>Títulos repetidos</span> <b>R$&nbsp;570</b></p><i style="--w:34%"></i></div>
+                <div style="--k:2"><p><span>Site lento no celular</span> <b>R$&nbsp;290</b></p><i style="--w:17%"></i></div>
+                <div style="--k:3"><p><span>Imagens sem descrição</span> <b>R$&nbsp;160</b></p><i style="--w:10%"></i></div>
               </div>
             </div>
           </li>
@@ -738,13 +757,13 @@ Hoje: "Loja Exemplo" (repetido em 12 páginas).</pre></div>
           <p class="eyebrow" data-fx>Planos</p>
           <h2 id="plans-title" data-split>Comece grátis. <em>Assine quando</em> quiser mais.</h2>
         </div>
-        <p class="lead" data-fx style="--d:350">A diferença principal está nos prompts. No Grátis, só o problema mais importante vem com a correção. No Pro e no Agência, todos vêm.</p>
+        <p class="lead" data-fx style="--d:350">A diferença principal está nos prompts. No Grátis, só uma melhoria simples vem com a correção, como amostra. A partir do Starter, por R$&nbsp;49 por mês, todos os problemas vêm.</p>
       </div>
 
 
       <div class="unlock" data-fx>
         <div class="unlock-head">
-          <p class="vlabel">O mesmo problema, nos dois planos</p>
+          <p class="vlabel">O mesmo problema, com e sem assinatura</p>
           <h3>Títulos duplicados <span>em 3 páginas de lojaexemplo.com.br</span></h3>
         </div>
         <div class="unlock-grid">
@@ -753,12 +772,12 @@ Hoje: "Loja Exemplo" (repetido em 12 páginas).</pre></div>
             <p class="side-txt">Você vê o problema, as páginas afetadas e o que deve ser feito: <q>Dê a cada página um título único que descreva seu conteúdo específico.</q></p>
             <div class="locked">
               <div class="locked-lines" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
-              <p><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>A correção pronta deste problema, com o código para colar e os prompts para IA, está no plano Pro.</p>
+              <p><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>A correção pronta deste problema, com o código para colar e os prompts para IA, está nos planos pagos, a partir do Starter.</p>
             </div>
-            <p class="side-note">No Grátis, só o problema mais importante de cada auditoria vem com a correção e os prompts.</p>
+            <p class="side-note">No Grátis, só uma melhoria simples de cada auditoria vem com a correção e os prompts, como amostra.</p>
           </div>
           <div class="side pro">
-            <p class="side-tag">Pro</p>
+            <p class="side-tag">Starter, Pro e Agência</p>
             <div class="ptabs" role="tablist" aria-label="Para qual ferramenta">
               <button type="button" role="tab" aria-selected="true" data-k="code-editor">Editor de código</button>
               <button type="button" role="tab" aria-selected="false" data-k="chat">ChatGPT ou Gemini</button>
@@ -805,55 +824,67 @@ Instruções:
       <div class="plan-grid">
         <article class="plan" data-fx aria-labelledby="p-free">
           <h3 id="p-free">Grátis</h3>
-          <p class="price"><b>R$ 0</b><small>/mês</small></p>
+          <p class="price"><b>R$&nbsp;0</b> <small>/mês</small></p>
+          <p class="price-note">Sem cartão.</p>
           <p class="for">Para conhecer a Hedoseo.</p>
           <ul>
-            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span><strong>5 auditorias</strong> por mês</span></li>
+            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span><strong>5 auditorias</strong> por mês em 1 site</span></li>
             <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Até 25 páginas por auditoria</li>
-            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>1 site</li>
-            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Perda estimada em R$</li>
-            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Correção pronta e prompts do problema mais importante</li>
-            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Reauditoria semanal com alerta por e‑mail</li>
-            <li class="no"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12h10"/></svg>Correções e prompts dos outros problemas</li>
+            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Nota, lista de problemas e perda estimada em R$</li>
+            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Correção pronta de uma melhoria simples, como amostra</li>
+            <li class="no"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12h10"/></svg>Correções e prompts dos problemas críticos e importantes</li>
+            <li class="no"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12h10"/></svg>Reauditoria semanal com alerta por e‑mail</li>
           </ul>
           <a class="btn btn-ghost" href="#auditoria">Analisar grátis</a>
         </article>
 
-        <article class="plan best" data-fx style="--d:150" aria-labelledby="p-pro">
-          <span class="badge">Com prompts</span>
-          <h3 id="p-pro">Pro</h3>
-          <p class="price"><b>R$ 147</b><small>/mês</small></p>
+        <article class="plan best" data-fx style="--d:120" aria-labelledby="p-starter">
+          <span class="badge">Para começar</span>
+          <h3 id="p-starter">Starter</h3>
+          <p class="price"><b>R$&nbsp;49</b> <small>/mês</small></p>
+          <p class="price-note">Ou R$&nbsp;390/ano à vista (33% a menos).</p>
           <p class="for">Para quem cuida do próprio site.</p>
           <ul>
             <li class="key"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span><strong>Prompts para IA em todos os problemas encontrados</strong>: editor de código, ChatGPT ou Gemini, servidor e textos</span></li>
             <li class="key"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span><strong>Conserta pra mim</strong>: o código pronto para colar em cada página</span></li>
-            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span><strong>200 auditorias</strong> por mês</span></li>
-            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Até 1.000 páginas por auditoria</li>
-            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>10 sites</li>
-            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Perda estimada em R$</li>
+            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span><strong>Auditorias ilimitadas</strong> em 1 site</span></li>
+            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Até 250 páginas por auditoria</li>
             <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Reauditoria semanal com alerta por e‑mail</li>
           </ul>
-          <a class="btn btn-solid" href="/precos">Assinar o Pro
+          <a class="btn btn-solid" href="/precos">Assinar o Starter
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
           </a>
         </article>
 
-        <article class="plan" data-fx style="--d:300" aria-labelledby="p-agency">
+        <article class="plan" data-fx style="--d:240" aria-labelledby="p-pro">
+          <h3 id="p-pro">Pro</h3>
+          <p class="price"><b>R$&nbsp;127</b> <small>/mês</small></p>
+          <p class="price-note">Ou R$&nbsp;990/ano à vista (35% a menos).</p>
+          <p class="for">Para sites grandes ou vários sites.</p>
+          <ul>
+            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span><strong>Tudo do Starter</strong>, em até 10 sites</span></li>
+            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span><strong>Auditoria profunda</strong>: até 1.000 páginas</span></li>
+            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span><strong>200 auditorias</strong> por mês</span></li>
+            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Reauditoria semanal com alerta por e‑mail</li>
+          </ul>
+          <a class="btn btn-ghost" href="/precos">Assinar o Pro</a>
+        </article>
+
+        <article class="plan" data-fx style="--d:360" aria-labelledby="p-agency">
           <h3 id="p-agency">Agência</h3>
-          <p class="price"><b>R$ 397</b><small>/mês</small></p>
+          <p class="price"><b>R$&nbsp;297</b> <small>/mês</small></p>
+          <p class="price-note">Cobrança mensal.</p>
           <p class="for">Para quem cuida de vários clientes.</p>
           <ul>
-            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span><strong>Tudo do Pro</strong>, com mais volume</span></li>
+            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span><strong>Tudo do Pro</strong>, em até 50 sites</span></li>
             <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span><strong>1.000 auditorias</strong> por mês</span></li>
             <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Até 2.500 páginas por auditoria</li>
-            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>50 sites</li>
-            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Conserta pra mim e prompts para IA em todos os sites</li>
             <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Relatórios com a sua marca (em breve)</li>
           </ul>
           <a class="btn btn-ghost" href="/precos">Assinar o Agência</a>
         </article>
       </div>
-      <p class="plans-note" data-fx>Cartão renova todo mês. Pix libera 30 dias, sem renovação automática. <a href="/precos">Ver detalhes dos planos</a></p>
+      <p class="plans-note" data-fx>Mensal ou anual à vista, no cartão ou no Pix. Cartão renova sozinho; Pix libera 30 dias (ou 365 no anual), sem renovação automática. <a href="/precos?ciclo=anual">Ver o plano anual</a></p>
     </div>
   </section>
 </main>
@@ -1010,6 +1041,21 @@ Instruções:
       '<p class="fix"><b>Como corrigir:</b> ' + esc(i.recommendation) + '</p>' +
       '<p class="where">' + plural(i.affectedCount, 'página afetada', 'páginas afetadas') +
       (i.exampleUrl ? ', por exemplo ' + esc(i.exampleUrl) : '') + '</p></div></li>').join('');
+    const others = (r.otherIssues || []).map(i =>
+      '<li><span class="sev ' + i.severity + '">' + SEV[i.severity] + '</span><span>' + esc(i.title) + '</span>' +
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></li>').join('');
+    const money = n => 'R$\u00a0' + Math.round(n).toLocaleString('pt-BR');
+    const loss = r.loss && r.loss.maxBRL > 0
+      ? '<div class="rep-loss"><span class="vlabel">Você pode estar perdendo</span><b>' + money((r.loss.minBRL + r.loss.maxBRL) / 2) +
+        '<small>\u00a0/mês</small></b><p>Estimativa: entre ' + money(r.loss.minBRL) + ' e ' + money(r.loss.maxBRL) +
+        ' por mês, com números médios de mercado. Na sua conta você troca pelos números do seu negócio.</p></div>'
+      : '';
+    const GEO = { pass: 'Pronto', warn: 'Parcial', fail: 'Corrigir', unknown: 'Sem dados' };
+    const geo = r.geo
+      ? '<p class="rep-sub">GEO · Pronto para ChatGPT, Gemini e Claude? <b>' + r.geo.passed + ' de ' + r.geo.total + ' itens</b></p><ul class="geo">' +
+        r.geo.items.map(i => '<li class="' + i.status + '"><span class="sev">' + GEO[i.status] + '</span><span><b>' + esc(i.label) + '</b>' +
+          esc(i.detail) + '</span></li>').join('') + '</ul>'
+      : '';
     const L = r.locked, parts = [];
     if (L.critical) parts.push(plural(L.critical, 'crítico', 'críticos'));
     if (L.warning) parts.push(plural(L.warning, 'de atenção', 'de atenção'));
@@ -1018,7 +1064,7 @@ Instruções:
       ? 'Mais <em>' + plural(L.issues, 'problema', 'problemas') + '</em> esperando por você.'
       : 'Acompanhe o seu site <em>toda semana.</em>';
     const lockCopy = L.issues
-      ? 'Encontramos também ' + parts.join(', ') + '. Crie sua conta grátis para ver a lista completa, com todas as páginas afetadas.'
+      ? 'Encontramos também ' + parts.join(', ') + '. Crie sua conta grátis para ver a explicação de cada um e todas as páginas afetadas.'
       : 'Esses são todos os problemas que encontramos hoje. Crie sua conta grátis para ser avisado quando algo quebrar.';
 
     out.innerHTML =
@@ -1027,10 +1073,11 @@ Instruções:
       (r.checksRun ? plural(r.checksRun, 'verificação', 'verificações') + ' · ' : '') +
       plural(r.totals.issues, 'problema encontrado', 'problemas encontrados') + ' · ' + esc(when) + '</p></div>' +
       '<div class="score" aria-label="Nota ' + r.score + ' de 100"><b>' + r.score + '<small>/100</small></b><span>' + verdict(r.score) + '</span></div></div>' +
-      '<div class="cats">' + cats + '</div>' +
+      loss + '<div class="cats">' + cats + '</div>' +
       (r.topIssues.length
         ? '<p class="rep-sub">Comece por aqui</p><ol class="issues">' + issues + '</ol>'
         : '<p class="empty">Não encontramos nenhum problema técnico nas páginas analisadas. Ótimo trabalho.</p>') +
+      geo + (others ? '<p class="rep-sub">Também encontramos</p><ul class="others">' + others + '</ul>' : '') +
       '<div class="lock">' + (L.issues ? '<div class="lock-rows" aria-hidden="true">' + '<div></div>'.repeat(8) + '</div>' : '') +
       '<div class="lock-in"><div><h4>' + lockTitle + '</h4><p>' + lockCopy + '</p>' +
       (r.planAdvice ? '<p style="margin-top:10px">' + esc(r.planAdvice.headline) + '</p>' : '') + '</div>' +
@@ -1073,7 +1120,7 @@ Instruções:
   const wide = matchMedia('(min-width:1001px)');
   const PJ = JSON.parse($('#pro-prompts').textContent);
   const PROMPTS = [PJ['code-editor'], PJ.chat, PJ.content];
-  const brl = n => 'R$ ' + Math.round(n).toLocaleString('pt-BR');
+  const brl = n => 'R$\u00a0' + Math.round(n).toLocaleString('pt-BR');
   const timers = new Map();
   function stopVis(v) { (timers.get(v) || []).forEach(clearTimeout); timers.set(v, []); }
   function later(v, fn, ms) { timers.get(v).push(setTimeout(fn, ms)); }

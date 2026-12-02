@@ -1,6 +1,6 @@
 import { Shell } from "./Shell";
 
-export const CONTACT_EMAIL = "lucash.bedo@gmail.com";
+export const CONTACT_EMAIL = "suporte@hedoseo.com.br";
 export const LEGAL_UPDATED = "2026-12-01";
 
 /** Moldura das páginas de Termos e Privacidade. */

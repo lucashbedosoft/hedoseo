@@ -16,13 +16,31 @@ export interface ReauditResult {
   error?: string;
 }
 
-/** Sites com reauditoria ligada e vencidos, os mais antigos primeiro. */
+/**
+ * Contas com plano pago em vigor (accounts.id é o mesmo id do usuário do login).
+ * A reauditoria semanal é exclusiva dos planos pagos; quem cai para o Grátis sai da fila
+ * sozinho e volta quando assinar de novo, sem perder o histórico.
+ */
+export async function paidUserIds(db: SupabaseClient, now = new Date()): Promise<string[]> {
+  const { data, error } = await db
+    .from("subscriptions")
+    .select("account_id")
+    .neq("status", "pending")
+    .gt("current_period_end", now.toISOString());
+  if (error) throw new Error(`Falha ao listar assinaturas: ${error.message}`);
+  return [...new Set((data ?? []).map((r) => (r as { account_id: string }).account_id))];
+}
+
+/** Sites de assinantes com reauditoria ligada e vencidos, os mais antigos primeiro. */
 export async function dueSites(db: SupabaseClient, limit: number, now = new Date()): Promise<SiteRow[]> {
+  const paid = await paidUserIds(db, now);
+  if (paid.length === 0) return [];
   const cutoff = new Date(now.getTime() - REAUDIT_INTERVAL_DAYS * 86_400_000).toISOString();
   const { data, error } = await db
     .from("sites")
     .select("*")
     .eq("weekly_enabled", true)
+    .in("user_id", paid)
     .or(`last_audited_at.is.null,last_audited_at.lte.${cutoff}`)
     .order("last_audited_at", { ascending: true, nullsFirst: true })
     .limit(limit);

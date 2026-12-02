@@ -7,6 +7,7 @@ import { normalizeInputUrl } from "@/lib/crawler/url";
 import { saveAudit, upsertSite } from "@/lib/history/save";
 import { getCurrentUser } from "@/lib/supabase/server";
 import { applyFixAccess } from "@/lib/plan-features";
+import { track } from "@/lib/metrics/track";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -82,6 +83,7 @@ export async function POST(req: Request) {
       parsed.data.business,
     );
     const visible = applyFixAccess(report, plan.id);
+    await track("audit", { plan: plan.id });
     const headers = {
       "x-plan": plan.id,
       "x-quota-remaining": String(Math.max(0, plan.limits.auditsPerMonth - result.usage.audits)),

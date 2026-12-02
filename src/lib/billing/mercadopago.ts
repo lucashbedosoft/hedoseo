@@ -62,6 +62,8 @@ export interface MercadoPagoClient {
     payerEmail: string;
     externalReference: string;
     backUrl: string;
+    /** de quantos em quantos meses cobra: 1 = mensal (padrão), 12 = anual */
+    frequencyMonths?: number;
   }): Promise<MpPreapproval>;
   getPreapproval(id: string): Promise<MpPreapproval>;
   cancelPreapproval(id: string): Promise<MpPreapproval>;
@@ -107,7 +109,7 @@ export function createMercadoPagoClient(accessToken: string, fetchImpl: typeof f
         back_url: i.backUrl,
         status: "pending",
         auto_recurring: {
-          frequency: 1,
+          frequency: i.frequencyMonths ?? 1,
           frequency_type: "months",
           transaction_amount: i.amountBRL,
           currency_id: "BRL",

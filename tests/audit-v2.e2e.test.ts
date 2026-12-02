@@ -6,7 +6,8 @@ import { parsePageSpeed } from "@/lib/crawler/pagespeed";
 import type { CrawlResult } from "@/lib/crawler/types";
 import { FIXABLE_CHECK_IDS } from "@/lib/fixes";
 import { compareAudits } from "@/lib/history/compare";
-import { planAdvice, PRO_PRICE_BRL } from "@/lib/plan-advice";
+import { toFreePreview } from "@/lib/free-preview";
+import { planAdvice, UNLOCK_PRICE_BRL } from "@/lib/plan-advice";
 import type { AuditReport, Issue } from "@/lib/report-types";
 import { SCORE_CAPS, scoreReport } from "@/lib/scoring";
 import { startFixtureV2 } from "./fixture-v2";
@@ -136,17 +137,28 @@ describe("nota mais rígida", () => {
   });
 });
 
+describe("GEO no relatório", () => {
+  it("o relatório e a prévia grátis trazem o bloco de GEO com os 5 itens", () => {
+    expect(report.geo?.items).toHaveLength(5);
+    // o site de exemplo bloqueia o GPTBot no robots.txt e não tem /llms.txt
+    expect(report.geo?.items.find((i) => i.id === "robots-gptbot")?.status).toBe("fail");
+    expect(report.geo?.items.find((i) => i.id === "robots-claudebot")?.status).toBe("pass");
+    expect(report.geo?.items.find((i) => i.id === "llms-txt")?.status).toBe("fail");
+    expect(toFreePreview(report).geo).toEqual(report.geo);
+  });
+});
+
 describe("recomendação honesta do plano", () => {
-  it("site com muitos problemas: recomenda o Pro e diz por quê", () => {
+  it("site com muitos problemas: recomenda assinar (Starter) e diz por quê", () => {
     expect(report.planAdvice?.recommendPro).toBe(true);
-    expect(report.planAdvice?.headline).toMatch(/Pro compensa/);
+    expect(report.planAdvice?.headline).toMatch(/Starter \(R\$\s49\/mês\) compensa/);
   });
   it("site quase limpo: diz que o Grátis basta", () => {
     const issues = [{ id: "og-type-missing", category: "social", severity: "notice", title: "", description: "", recommendation: "", affectedUrls: ["a"], fix: { howTo: "", items: [], moreItems: 0, prompts: [] } }] as Issue[];
     const a = planAdvice({ issues, loss: { visits: 1, minBRL: 5, maxBRL: 10, assumptions: { monthlyVisits: 1, conversionRate: 0, averageTicketBRL: 0, provided: false }, headline: "" } });
     expect(a.recommendPro).toBe(false);
     expect(a.headline).toMatch(/Grátis dá conta/);
-    expect(PRO_PRICE_BRL).toBe(147);
+    expect(UNLOCK_PRICE_BRL).toBe(49);
   });
 });
 

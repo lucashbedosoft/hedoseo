@@ -4,6 +4,8 @@ import type { SiteRow } from "@/lib/history/save";
 import { getCurrentUser } from "@/lib/supabase/server";
 import { AuditForm } from "./components";
 import { Delta, fmtDate, hostOf, scoreTone } from "./format";
+import { PLANS } from "@/lib/billing/plans";
+import { planOf } from "./plan";
 
 export const dynamic = "force-dynamic";
 
@@ -27,6 +29,7 @@ export default async function Painel() {
   }
 
   const list = (sites ?? []) as SiteRow[];
+  const weekly = PLANS[await planOf(user)].limits.weeklyReaudit;
 
   return (
     <section>
@@ -36,8 +39,8 @@ export default async function Painel() {
           Meus <em>sites</em>
         </h1>
         <p className="sub">
-          Cada site adicionado é auditado agora e guardado no histórico. Ligando a reauditoria semanal, você recebe um
-          e‑mail quando a nota cai ou aparece um erro crítico novo.
+          Cada site adicionado é auditado agora e guardado no histórico. Nos planos pagos, a reauditoria semanal avisa
+          por e‑mail quando a nota cai ou aparece um erro crítico novo.
         </p>
       </div>
 
@@ -60,7 +63,7 @@ export default async function Painel() {
                     <p className="site-host">{hostOf(s.url)}</p>
                     <p className="site-meta">
                       {last ? `Última auditoria ${fmtDate(last.created_at)}` : "Sem auditorias"} · {audits.length} no histórico
-                      {s.weekly_enabled ? " · semanal" : ""}
+                      {weekly && s.weekly_enabled ? " · semanal" : ""}
                       {last && last.critical_count > 0 ? ` · ${last.critical_count} críticos` : ""}
                     </p>
                   </div>

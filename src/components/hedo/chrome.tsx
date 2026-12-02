@@ -13,10 +13,7 @@ export function SiteTop({ active, loggedIn }: { active: Active; loggedIn: boolea
           <path d="M4 3v20M4 13h12M16 3v20" stroke="currentColor" strokeWidth="2" />
           <circle cx="21.5" cy="5" r="2.2" fill="#c2a878" />
         </svg>
-        <span>
-          <b>HEDOSEO</b>
-          <small lang="en">SEO PLATFORM</small>
-        </span>
+        <b>HEDOSEO</b>
       </a>
       <nav className="nav" aria-label="Principal">
         <a className="hide-m" href="/">
@@ -24,6 +21,9 @@ export function SiteTop({ active, loggedIn }: { active: Active; loggedIn: boolea
         </a>
         <Link className="hide-m" href="/auditoria" {...cur("auditoria")}>
           Auditoria
+        </Link>
+        <Link className="hide-m" href="/guia">
+          Guias
         </Link>
         <Link href="/precos" {...cur("planos")}>
           Planos

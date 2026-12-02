@@ -38,6 +38,20 @@ describe("prévia grátis", () => {
     expect(p.locked).toEqual({ issues: 2, critical: 0, warning: 1, notice: 1 });
     expect(p.score).toBe(71);
   });
+
+  it("lista o nome e a gravidade dos demais problemas, sem descrição nem URLs", () => {
+    expect(p.otherIssues).toEqual([
+      { severity: "warning", category: "onpage", title: "d" },
+      { severity: "notice", category: "onpage", title: "e" },
+    ]);
+    expect(JSON.stringify(p)).not.toContain("https://ex.com/4");
+  });
+
+  it("leva a perda estimada em R$ quando o relatório tem", () => {
+    expect(p.loss).toBeUndefined();
+    const loss = { visits: 10, minBRL: 100, maxBRL: 300, headline: "h", assumptions: { monthlyVisits: 1, conversionRate: 0, averageTicketBRL: 0, provided: false } };
+    expect(toFreePreview({ ...report, loss }).loss).toEqual({ minBRL: 100, maxBRL: 300, headline: "h" });
+  });
 });
 
 describe("rate limit", () => {

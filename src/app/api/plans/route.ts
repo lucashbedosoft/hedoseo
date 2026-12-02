@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { PAID_PLAN_IDS, PIX_PERIOD_DAYS, PLANS } from "@/lib/billing/plans";
+import { annualSaving, PAID_PLAN_IDS, PIX_PERIOD_DAYS, PIX_YEAR_DAYS, PLANS } from "@/lib/billing/plans";
 
 export const dynamic = "force-static";
 
@@ -11,10 +11,12 @@ export function GET() {
       id: p.id,
       name: p.name,
       priceBRL: p.priceBRL,
+      annualPriceBRL: p.annualPriceBRL,
+      annualSaving: annualSaving(p.id),
       limits: p.limits,
       paymentMethods: PAID_PLAN_IDS.includes(p.id as never) ? ["card", "pix"] : [],
     })),
-    pix: { periodDays: PIX_PERIOD_DAYS, autoRenew: false },
-    card: { autoRenew: true, frequency: "monthly" },
+    pix: { periodDays: PIX_PERIOD_DAYS, yearDays: PIX_YEAR_DAYS, autoRenew: false },
+    card: { autoRenew: true, frequency: ["monthly", "yearly"] },
   });
 }

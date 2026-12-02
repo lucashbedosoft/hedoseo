@@ -1,4 +1,4 @@
-import type { PaidPlanId } from "./plans";
+import type { BillingInterval, PaidPlanId } from "./plans";
 
 export interface Account {
   id: string;
@@ -21,6 +21,8 @@ export interface Subscription {
   accountId: string;
   plan: PaidPlanId;
   method: PaymentMethod;
+  /** ciclo de cobrança: mensal ou anual à vista */
+  interval: BillingInterval;
   status: SubscriptionStatus;
   /** id da preapproval no Mercado Pago (só cartão) */
   mpPreapprovalId: string | null;
@@ -74,6 +76,8 @@ export interface BillingStore {
     accountId: string;
     plan: PaidPlanId;
     method: PaymentMethod;
+    /** padrão: "month" */
+    interval?: BillingInterval;
     mpPreapprovalId?: string | null;
   }): Promise<Subscription>;
   getSubscription(id: string): Promise<Subscription | null>;

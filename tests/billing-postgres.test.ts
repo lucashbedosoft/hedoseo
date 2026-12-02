@@ -16,11 +16,22 @@ describe.skipIf(!url)("PostgresBillingStore", () => {
   beforeAll(async () => {
     sql = postgres(url!, { onnotice: () => {} });
     await sql`drop table if exists usage, payments, subscriptions, accounts cascade`;
-    await sql.unsafe(readFileSync("supabase/migrations/20261201000100_assinatura.sql", "utf8"));
+    for (const file of ["20261201000100_assinatura.sql", "20261202000000_starter_e_anual.sql"]) {
+      await sql.unsafe(readFileSync(`supabase/migrations/${file}`, "utf8"));
+    }
     store = new PostgresBillingStore(sql);
   });
   afterAll(async () => {
     await sql?.end();
+  });
+
+  it("starter e ciclo anual são aceitos; o padrão é mensal", async () => {
+    const acc = await store.createAccount("anual@a.com", "h-anual");
+    const year = await store.createSubscription({ accountId: acc.id, plan: "starter", method: "pix", interval: "year" });
+    const month = await store.createSubscription({ accountId: acc.id, plan: "pro", method: "card" });
+    expect(year).toMatchObject({ plan: "starter", interval: "year" });
+    expect(month.interval).toBe("month");
+    expect((await store.getSubscription(year.id))?.interval).toBe("year");
   });
 
   it("contas, assinaturas e pagamentos", async () => {
