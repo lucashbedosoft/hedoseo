@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Planos e preços da ferramenta de SEO",
   description:
-    "Planos da Hedoseo: grátis para começar e, a partir de R$ 49 por mês, correção pronta e prompts para IA em todos os erros de SEO. Mensal ou anual, no cartão ou Pix.",
+    "Planos da Hedoseo: grátis para começar e, a partir de R$ 49/mês, correção pronta para todos os erros de SEO. Mensal ou anual, cartão ou Pix.",
   alternates: { canonical: "/precos", languages: languageAlternates("/precos") },
 };
 

@@ -347,6 +347,7 @@ Verificar tudo isso à mão leva tempo. A [auditoria grátis da Hedoseo](/audito
   {
     slug: "como-aparecer-no-google",
     title: "Como aparecer no Google: guia para pequenas empresas",
+    seoTitle: "Como aparecer no Google: guia para empresas",
     description:
       "Passo a passo para colocar sua empresa no Google: Search Console, Perfil da Empresa, páginas por serviço, títulos certos e o que evitar.",
     keyword: "como aparecer no google",

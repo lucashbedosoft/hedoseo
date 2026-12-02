@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 
 export default function Terms() {
   return (
-    <Legal lang="en" altHref={href("pt", "terms")} title={<>Terms of <em>use</em></>}>
+    <Legal lang="en" name="Terms of use" path="/en/terms" altHref={href("pt", "terms")} title={<>Terms of <em>use</em></>}>
       <p>
         These terms apply to anyone who uses the hedoseo.com.br website and Hedoseo&apos;s services. Hedoseo is run by an
         individual based in Brazil. By creating an account or running an audit, you agree to the terms below. Questions:{" "}

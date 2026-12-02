@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 
 export default function Privacy() {
   return (
-    <Legal lang="en" altHref={href("pt", "privacy")} title={<>Privacy <em>policy</em></>}>
+    <Legal lang="en" name="Privacy policy" path="/en/privacy" altHref={href("pt", "privacy")} title={<>Privacy <em>policy</em></>}>
       <p>
         This policy explains what personal data Hedoseo processes and why, in accordance with Brazil&apos;s General Data
         Protection Law (LGPD, Law 13.709/2018). Hedoseo is run by an individual based in Brazil, who is the data
