@@ -39,7 +39,7 @@ export async function runChecks(crawl: CrawlResult, checks: Check[] = ALL_CHECKS
 export function buildReport(crawl: CrawlResult, rawIssues: Issue[], business: BusinessInput = {}, lang: Lang = "pt"): AuditReport {
   const { score, categories } = scoreReport(rawIssues, crawl.pages.length);
   const fixCtx = createFixContext(crawl, lang);
-  const { perIssue, total } = estimateLoss(rawIssues, crawl.pages.length, business, lang);
+  const { perIssue, total } = estimateLoss(rawIssues, crawl.pages.length, business, lang, new Set(crawl.sitemap.urls).size);
   const issues = rawIssues.map((issue) => {
     let fix;
     try {
