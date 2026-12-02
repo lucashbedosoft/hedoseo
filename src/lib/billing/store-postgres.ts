@@ -1,5 +1,6 @@
 import postgres from "postgres";
 import { parseDatabaseUrl } from "@/lib/db/parse-url";
+import type { KiwifyEvent, KiwifyKind } from "./kiwify";
 import type { BillingInterval, PaidPlanId } from "./plans";
 import type {
   Account,
@@ -181,5 +182,53 @@ export class PostgresBillingStore implements BillingStore {
     const [r] = await this.sql<{ audits: number; domains: string[] }[]>`
       select audits, domains from usage where subject = ${subject} and period = ${period}`;
     return r ? { period, audits: r.audits, domains: r.domains } : { period, audits: 0, domains: [] };
+  }
+
+  async saveKiwifyEvent(e: KiwifyEvent, payload: unknown) {
+    await this.sql`
+      insert into kiwify_events (order_id, event_type, kind, email, plan, billing_interval, method,
+        kiwify_subscription_id, amount_brl, next_payment, payload)
+      values (${e.orderId}, ${e.eventType}, ${e.kind}, ${e.email}, ${e.plan}, ${e.interval}, ${e.method},
+        ${e.subscriptionId}, ${e.amountBRL}, ${e.nextPayment}, ${this.sql.json(payload as never)})
+      on conflict (order_id, event_type) do nothing`;
+    const [r] = await this.sql<{ processed: boolean }[]>`
+      select processed_at is not null as processed from kiwify_events
+      where order_id = ${e.orderId} and event_type = ${e.eventType}`;
+    return { processed: !!r?.processed };
+  }
+  async markKiwifyEventProcessed(orderId: string, eventType: string, accountId: string) {
+    await this.sql`
+      update kiwify_events set processed_at = now(), account_id = ${accountId}
+      where order_id = ${orderId} and event_type = ${eventType}`;
+  }
+  async listPendingKiwifyEvents(email: string) {
+    const rows = await this.sql<
+      {
+        order_id: string;
+        event_type: string;
+        kind: KiwifyKind;
+        email: string | null;
+        plan: PaidPlanId | null;
+        billing_interval: BillingInterval | null;
+        method: PaymentMethod;
+        kiwify_subscription_id: string | null;
+        amount_brl: string | null;
+        next_payment: Date | null;
+      }[]
+    >`
+      select order_id, event_type, kind, email, plan, billing_interval, method, kiwify_subscription_id, amount_brl, next_payment
+      from kiwify_events where email = ${email} and processed_at is null order by created_at`;
+    return rows.map((r) => ({
+      orderId: r.order_id,
+      eventType: r.event_type,
+      kind: r.kind,
+      email: r.email,
+      plan: r.plan,
+      interval: r.billing_interval,
+      method: r.method,
+      subscriptionId: r.kiwify_subscription_id,
+      amountBRL: r.amount_brl === null ? null : Number(r.amount_brl),
+      nextPayment: r.next_payment,
+    }));
   }
 }

@@ -38,8 +38,8 @@ export default function Privacy() {
           them with &quot;STOP&quot;.
         </li>
         <li>
-          <strong>Subscription:</strong> plan, payment status and Mercado Pago identifiers. Card details stay with Mercado
-          Pago and never pass through our servers.
+          <strong>Subscription:</strong> plan, payment status and Kiwify identifiers. Card details stay with Kiwify
+          and never pass through our servers.
         </li>
         <li>
           <strong>Technical data:</strong> IP address and access logs, used for security and to prevent abuse. Hedoseo
@@ -71,7 +71,7 @@ export default function Privacy() {
       <ul>
         <li>Vercel: website hosting;</li>
         <li>Supabase: login and database;</li>
-        <li>Mercado Pago: payments;</li>
+        <li>Kiwify: payments;</li>
         <li>Resend: sending emails.</li>
       </ul>
       <p>

@@ -35,7 +35,7 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[
 {"@type":"Organization","@id":"https://hedoseo.com.br/#org","name":"Hedoseo","url":"https://hedoseo.com.br/","logo":{"@type":"ImageObject","url":"https://hedoseo.com.br/logo.png","width":512,"height":512}},
 {"@type":"WebSite","@id":"https://hedoseo.com.br/#site","name":"Hedoseo","alternateName":"Hedoseo SEO","url":"https://hedoseo.com.br/","inLanguage":"pt-BR","publisher":{"@id":"https://hedoseo.com.br/#org"},"description":"Ferramenta de SEO em português: auditoria de SEO grátis, perda estimada em R$ e correção pronta para cada problema."},
-{"@type":"SoftwareApplication","@id":"https://hedoseo.com.br/#app","name":"Hedoseo","url":"https://hedoseo.com.br/auditoria","applicationCategory":"BusinessApplication","applicationSubCategory":"Ferramenta de SEO","operatingSystem":"Web","inLanguage":"pt-BR","description":"Auditoria técnica de SEO que encontra erros de indexação, títulos, links, velocidade, HTTPS e dados estruturados e entrega a correção pronta.","publisher":{"@id":"https://hedoseo.com.br/#org"},"offers":[{"@type":"Offer","name":"Grátis","price":"0","priceCurrency":"BRL"},{"@type":"Offer","name":"Starter","price":"49.00","priceCurrency":"BRL"},{"@type":"Offer","name":"Pro","price":"127.00","priceCurrency":"BRL"},{"@type":"Offer","name":"Agência","price":"297.00","priceCurrency":"BRL"}]}
+{"@type":"SoftwareApplication","@id":"https://hedoseo.com.br/#app","name":"Hedoseo","url":"https://hedoseo.com.br/auditoria","applicationCategory":"BusinessApplication","applicationSubCategory":"Ferramenta de SEO","operatingSystem":"Web","inLanguage":"pt-BR","description":"Auditoria técnica de SEO que encontra erros de indexação, títulos, links, velocidade, HTTPS e dados estruturados e entrega a correção pronta.","publisher":{"@id":"https://hedoseo.com.br/#org"},"offers":[{"@type":"Offer","name":"Grátis","price":"0","priceCurrency":"BRL"},{"@type":"Offer","name":"Starter","price":"50.00","priceCurrency":"BRL"},{"@type":"Offer","name":"Pro","price":"127.00","priceCurrency":"BRL"},{"@type":"Offer","name":"Agência","price":"297.00","priceCurrency":"BRL"}]}
 ]}</script>
 <script>document.documentElement.classList.add('js')</script>
 <link rel="preload" href="/fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
@@ -763,7 +763,7 @@ Hoje: "Loja Exemplo" (repetido em 12 páginas).</pre></div>
           <p class="eyebrow" data-fx>Planos</p>
           <h2 id="plans-title" data-split>Comece grátis. <em>Assine quando</em> quiser mais.</h2>
         </div>
-        <p class="lead" data-fx style="--d:350">A diferença principal está nos prompts. No Grátis, só uma melhoria simples vem com a correção, como amostra. A partir do Starter, por R$&nbsp;49 por mês, todos os problemas vêm.</p>
+        <p class="lead" data-fx style="--d:350">A diferença principal está nos prompts. No Grátis, só uma melhoria simples vem com a correção, como amostra. A partir do Starter, por R$&nbsp;50 por mês, todos os problemas vêm.</p>
       </div>
 
 
@@ -844,11 +844,11 @@ Instruções:
           <a class="btn btn-ghost" href="#auditoria">Analisar grátis</a>
         </article>
 
-        <article class="plan best" data-fx style="--d:120" aria-labelledby="p-starter">
+        <article class="plan best" data-fx style="--d:120" aria-labelledby="p-starter" data-plan="starter">
           <span class="badge">Para começar</span>
           <h3 id="p-starter">Starter</h3>
-          <p class="price"><b>R$&nbsp;49</b> <small>/mês</small></p>
-          <p class="price-note">Ou R$&nbsp;390/ano à vista (33% a menos).</p>
+          <p class="price"><b data-price>R$&nbsp;50</b> <small data-per>/mês</small></p>
+          <p class="price-note" data-note>Ou R$&nbsp;390/ano à vista (35% a menos).</p>
           <p class="for">Para quem cuida do próprio site.</p>
           <ul>
             <li class="key"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span><strong>Prompts para IA em todos os problemas encontrados</strong>: editor de código, ChatGPT ou Gemini, servidor e textos</span></li>
@@ -857,15 +857,15 @@ Instruções:
             <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Até 250 páginas por auditoria</li>
             <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Reauditoria semanal com alerta por e‑mail</li>
           </ul>
-          <a class="btn btn-solid" href="/precos">Assinar o Starter
+          <a class="btn btn-solid" href="https://pay.kiwify.com.br/0b2QuaB" data-checkout="starter">Assinar o Starter
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
           </a>
         </article>
 
-        <article class="plan" data-fx style="--d:240" aria-labelledby="p-pro">
+        <article class="plan" data-fx style="--d:240" aria-labelledby="p-pro" data-plan="pro">
           <h3 id="p-pro">Pro</h3>
-          <p class="price"><b>R$&nbsp;127</b> <small>/mês</small></p>
-          <p class="price-note">Ou R$&nbsp;990/ano à vista (35% a menos).</p>
+          <p class="price"><b data-price>R$&nbsp;127</b> <small data-per>/mês</small></p>
+          <p class="price-note" data-note>Ou R$&nbsp;990/ano à vista (35% a menos).</p>
           <p class="for">Para sites grandes ou vários sites.</p>
           <ul>
             <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span><strong>Tudo do Starter</strong>, em até 10 sites</span></li>
@@ -873,13 +873,13 @@ Instruções:
             <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span><strong>200 auditorias</strong> por mês</span></li>
             <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Reauditoria semanal com alerta por e‑mail</li>
           </ul>
-          <a class="btn btn-ghost" href="/precos">Assinar o Pro</a>
+          <a class="btn btn-ghost" href="https://pay.kiwify.com.br/8MnImGG" data-checkout="pro">Assinar o Pro</a>
         </article>
 
-        <article class="plan" data-fx style="--d:360" aria-labelledby="p-agency">
+        <article class="plan" data-fx style="--d:360" aria-labelledby="p-agency" data-plan="agency">
           <h3 id="p-agency">Agência</h3>
-          <p class="price"><b>R$&nbsp;297</b> <small>/mês</small></p>
-          <p class="price-note">Cobrança mensal.</p>
+          <p class="price"><b data-price>R$&nbsp;297</b> <small data-per>/mês</small></p>
+          <p class="price-note" data-note>Ou R$&nbsp;1.990/ano à vista (44% a menos).</p>
           <p class="for">Para quem cuida de vários clientes.</p>
           <ul>
             <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span><strong>Tudo do Pro</strong>, em até 50 sites</span></li>
@@ -887,10 +887,10 @@ Instruções:
             <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Até 2.500 páginas por auditoria</li>
             <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Relatórios com a sua marca (em breve)</li>
           </ul>
-          <a class="btn btn-ghost" href="/precos">Assinar o Agência</a>
+          <a class="btn btn-ghost" href="https://pay.kiwify.com.br/Ec6va2V" data-checkout="agency">Assinar o Agência</a>
         </article>
       </div>
-      <p class="plans-note" data-fx>Mensal ou anual à vista, pelo Mercado Pago. No cartão, o plano renova sozinho e dá para cancelar quando quiser. <a href="/precos?ciclo=anual">Ver o plano anual</a></p>
+      <p class="plans-note" data-fx>Mensal ou anual à vista, via Pix ou cartão com ativação imediata. No cartão, o plano renova sozinho e dá para cancelar quando quiser. <a href="#planos" role="button" aria-pressed="false" data-cycle-toggle>Ver o plano anual</a></p>
     </div>
   </section>
 </main>
@@ -929,6 +929,49 @@ Instruções:
   const $$ = (s, c = document) => [...c.querySelectorAll(s)];
   const css = getComputedStyle(root);
   const IV = css.getPropertyValue('--ivory-rgb').trim() || '235,229,216';
+
+  /* ---------- planos: checkout da Kiwify, seletor mensal/anual e e-mail de quem está logado ---------- */
+  (() => {
+    const CHECKOUT = {
+      starter: { month: 'https://pay.kiwify.com.br/0b2QuaB', year: 'https://pay.kiwify.com.br/2xZqE2c' },
+      pro: { month: 'https://pay.kiwify.com.br/8MnImGG', year: 'https://pay.kiwify.com.br/UpFoMLT' },
+      agency: { month: 'https://pay.kiwify.com.br/Ec6va2V', year: 'https://pay.kiwify.com.br/deofi3Y' },
+    };
+    const NB = ' ';
+    const VIEW = {
+      starter: { month: ['R$' + NB + '50', '/mês', 'Ou R$' + NB + '390/ano à vista (35% a menos).'], year: ['R$' + NB + '390', '/ano', 'À vista. Sai por R$' + NB + '32,50 por mês (35% a menos).'] },
+      pro: { month: ['R$' + NB + '127', '/mês', 'Ou R$' + NB + '990/ano à vista (35% a menos).'], year: ['R$' + NB + '990', '/ano', 'À vista. Sai por R$' + NB + '82,50 por mês (35% a menos).'] },
+      agency: { month: ['R$' + NB + '297', '/mês', 'Ou R$' + NB + '1.990/ano à vista (44% a menos).'], year: ['R$' + NB + '1.990', '/ano', 'À vista. Sai por R$' + NB + '165,83 por mês (44% a menos).'] },
+    };
+    const toggle = document.querySelector('[data-cycle-toggle]');
+    let cycle = 'month', email = '';
+    function paint() {
+      document.querySelectorAll('[data-plan]').forEach(card => {
+        const id = card.dataset.plan, v = VIEW[id] && VIEW[id][cycle];
+        if (!v) return;
+        card.querySelector('[data-price]').textContent = v[0];
+        card.querySelector('[data-per]').textContent = v[1];
+        card.querySelector('[data-note]').textContent = v[2];
+        const a = card.querySelector('[data-checkout]');
+        if (a) a.href = CHECKOUT[id][cycle] + (email ? '?email=' + encodeURIComponent(email) : '');
+      });
+      if (toggle) {
+        toggle.textContent = cycle === 'year' ? 'Ver o plano mensal' : 'Ver o plano anual';
+        toggle.setAttribute('aria-pressed', String(cycle === 'year'));
+      }
+    }
+    if (toggle) toggle.addEventListener('click', e => {
+      e.preventDefault();
+      cycle = cycle === 'year' ? 'month' : 'year';
+      paint();
+    });
+    // Logado: o e-mail já vai preenchido para o checkout (Pix ou cartão).
+    fetch('/api/me', { credentials: 'same-origin' })
+      .then(r => (r.ok ? r.json() : null))
+      .then(d => { if (d && d.email) { email = d.email; paint(); } })
+      .catch(() => {});
+    if (/(^|[?&])ciclo=anual/.test(location.search)) { cycle = 'year'; paint(); }
+  })();
   const BR = css.getPropertyValue('--brass-rgb').trim() || '194,168,120';
 
   /* ---------- títulos: revelação palavra por palavra ---------- */

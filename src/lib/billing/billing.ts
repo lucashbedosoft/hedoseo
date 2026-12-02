@@ -1,7 +1,8 @@
 import { createHash, randomBytes } from "node:crypto";
+import type { KiwifyEvent } from "./kiwify";
 import type { MercadoPagoClient, MpPreapproval } from "./mercadopago";
 import { isPaidPlan, pixDaysFor, PLAN_RANK, PLANS, priceFor, type BillingInterval, type PaidPlanId, type Plan } from "./plans";
-import type { BillingStore, ConsumeResult, Subject, Subscription, SubscriptionStatus } from "./types";
+import type { Account, BillingStore, ConsumeResult, Subject, Subscription, SubscriptionStatus } from "./types";
 import { subjectKey } from "./types";
 
 const DAY = 24 * 3600_000;
@@ -116,9 +117,104 @@ export function createBilling(deps: BillingDeps) {
     return store.updateSubscription(sub.id, { status, currentPeriodEnd });
   }
 
+  /**
+   * Aplica um evento da Kiwify numa conta. Cada assinatura da Kiwify vira uma assinatura local
+   * (mp_preapproval_id = "kiwify:<id>"); uma venda avulsa usa o id do pedido.
+   */
+  async function applyKiwify(accountId: string, ev: KiwifyEvent): Promise<string> {
+    const keys = [ev.subscriptionId && `kiwify:${ev.subscriptionId}`, `kiwify:order:${ev.orderId}`].filter(Boolean) as string[];
+    let sub: Subscription | null = null;
+    for (const k of keys) if ((sub = await store.findSubscriptionByPreapproval(k))) break;
+    if (sub && sub.accountId !== accountId) return `assinatura ${sub.id} é de outra conta`;
+
+    if (ev.kind === "paid") {
+      if (!ev.plan || !ev.interval) return `pedido ${ev.orderId} sem plano reconhecido`;
+      sub ??= await store.createSubscription({
+        accountId,
+        plan: ev.plan,
+        method: ev.method,
+        interval: ev.interval,
+        mpPreapprovalId: keys[0],
+      });
+      const { firstApproval } = await store.recordPayment({
+        mpPaymentId: `kiwify:${ev.orderId}`,
+        accountId,
+        subscriptionId: sub.id,
+        plan: ev.plan,
+        method: ev.method,
+        status: "approved",
+        amountBRL: ev.amountBRL ?? priceFor(ev.plan, ev.interval) ?? 0,
+      });
+      if (!firstApproval) return `pedido ${ev.orderId} já aplicado`;
+      const t = now().getTime();
+      // Paga até a próxima cobrança da Kiwify (+ folga); sem essa data, 30 ou 365 dias a partir de hoje
+      // ou do fim do período atual. Nunca encurta um período já concedido.
+      const next = ev.nextPayment?.getTime();
+      const candidate =
+        next && next > t
+          ? next + CARD_GRACE_DAYS * DAY
+          : Math.max(t, sub.currentPeriodEnd?.getTime() ?? 0) + pixDaysFor(ev.interval) * DAY;
+      const end = new Date(Math.max(candidate, sub.currentPeriodEnd?.getTime() ?? 0));
+      const updated = await store.updateSubscription(sub.id, { status: "active", currentPeriodEnd: end, plan: ev.plan });
+      return `plano ${ev.plan} liberado até ${updated.currentPeriodEnd?.toISOString()}`;
+    }
+
+    if (!sub) return `${ev.eventType}: nenhuma assinatura local para o pedido ${ev.orderId}`;
+    if (ev.kind === "refunded" || ev.kind === "chargeback") {
+      // Dinheiro devolvido: o acesso acaba agora.
+      await store.recordPayment({
+        mpPaymentId: `kiwify:${ev.orderId}`,
+        accountId,
+        subscriptionId: sub.id,
+        plan: sub.plan,
+        method: sub.method,
+        status: ev.kind,
+        amountBRL: ev.amountBRL ?? 0,
+      });
+      await store.updateSubscription(sub.id, { status: "cancelled", currentPeriodEnd: now() });
+      return `assinatura ${sub.id} encerrada (${ev.kind})`;
+    }
+    if (ev.kind === "canceled") {
+      // Cancelou a renovação: o acesso segue até o fim do período pago.
+      await store.updateSubscription(sub.id, { status: "cancelled" });
+      return `assinatura ${sub.id} cancelada; acesso até ${sub.currentPeriodEnd?.toISOString() ?? "-"}`;
+    }
+    return `evento ${ev.eventType} ignorado`;
+  }
+
+  /** Compras feitas com o e-mail antes de a conta existir: aplica agora. Nunca derruba a requisição. */
+  async function claimKiwify(account: Account): Promise<Account> {
+    try {
+      for (const ev of await store.listPendingKiwifyEvents(account.email.toLowerCase())) {
+        const detail = await applyKiwify(account.id, ev);
+        await store.markKiwifyEventProcessed(ev.orderId, ev.eventType, account.id);
+        console.info(`[kiwify] ${ev.eventType} ${ev.orderId} aplicado no login: ${detail}`);
+      }
+    } catch (err) {
+      console.error("[kiwify] falha ao aplicar compras pendentes", err);
+    }
+    return account;
+  }
+
   return {
     planFor,
     planFromSubscriptions,
+
+    /**
+     * Evento do webhook da Kiwify (assinatura já conferida). Se ainda não há conta com o e-mail,
+     * o evento fica guardado e é aplicado no primeiro login com ele.
+     */
+    async handleKiwifyEvent(ev: KiwifyEvent, payload: unknown): Promise<{ handled: boolean; detail: string }> {
+      const { processed } = await store.saveKiwifyEvent(ev, payload);
+      if (processed) return { handled: true, detail: `${ev.eventType} ${ev.orderId} repetido` };
+      if (ev.kind === "ignored") return { handled: false, detail: `evento ${ev.eventType} ignorado` };
+      if (!ev.email) return { handled: false, detail: `pedido ${ev.orderId} sem e-mail` };
+      const account = await store.findAccountByEmail(ev.email);
+      if (!account) return { handled: true, detail: `sem conta para o e-mail; fica para o primeiro login` };
+      const detail = await applyKiwify(account.id, ev);
+      await store.markKiwifyEventProcessed(ev.orderId, ev.eventType, account.id);
+      return { handled: true, detail };
+    },
 
     async createAccount(emailRaw: string) {
       const email = emailRaw.trim().toLowerCase();
@@ -142,7 +238,7 @@ export function createBilling(deps: BillingDeps) {
       }
       if (auth) throw new BillingError("Chave de API inválida", 401, "Invalid API key");
       if (session) {
-        const account = await store.ensureAccount(session.id, session.email.toLowerCase());
+        const account = await claimKiwify(await store.ensureAccount(session.id, session.email.toLowerCase()));
         return { kind: "account", accountId: account.id };
       }
       const ip =
@@ -158,7 +254,7 @@ export function createBilling(deps: BillingDeps) {
         if (!account) throw new BillingError("Chave de API inválida", 401, "Invalid API key");
         return account;
       }
-      if (session) return store.ensureAccount(session.id, session.email.toLowerCase());
+      if (session) return claimKiwify(await store.ensureAccount(session.id, session.email.toLowerCase()));
       throw new BillingError("Entre na sua conta para continuar", 401, "Log in to continue");
     },
 
