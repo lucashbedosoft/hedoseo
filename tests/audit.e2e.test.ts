@@ -30,12 +30,19 @@ describe("auditoria ponta a ponta no site de exemplo", () => {
     ["noindex", "/produtos"],
     ["h1-multiple", "/produtos"],
     ["heading-level-skip", "/sobre"],
-    ["title-duplicate", "/produtos"],
+    ["title-duplicate", "/ofertas"],
     ["img-missing-alt", "/"],
     ["not-https", "/"],
     ["meta-description-missing", "/sobre"],
   ])("detecta %s em %s", (id, path) => {
     expect(issue(id)?.affectedUrls).toContain(`${server.base}${path}`);
+  });
+
+  it("não acusa duplicado em página com noindex nem em URL que redireciona para a mesma página", () => {
+    const dup = issue("title-duplicate")?.affectedUrls ?? [];
+    expect(dup).not.toContain(`${server.base}/produtos`);
+    expect(dup).not.toContain(`${server.base}/sobre`);
+    expect(issue("canonical-missing")?.affectedUrls ?? []).not.toContain(`${server.base}/produtos`);
   });
 
   it("detecta sitemap ausente", () => {

@@ -10,6 +10,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${SITE_URL}/auditoria`, changeFrequency: "monthly", priority: 0.9 },
     { url: `${SITE_URL}/precos`, changeFrequency: "monthly", priority: 0.8 },
     { url: `${SITE_URL}/guia`, changeFrequency: "weekly", priority: 0.7 },
+    { url: `${SITE_URL}/sobre`, changeFrequency: "yearly", priority: 0.3 },
     { url: `${SITE_URL}/termos`, changeFrequency: "yearly", priority: 0.2 },
     { url: `${SITE_URL}/privacidade`, changeFrequency: "yearly", priority: 0.2 },
   ];

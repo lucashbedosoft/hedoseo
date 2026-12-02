@@ -19,7 +19,7 @@ export async function startFixtureServer() {
         title: "Loja Exemplo — Tênis e roupas esportivas",
         desc: "A melhor loja de artigos esportivos com entrega rápida para todo o Brasil. Confira as ofertas da semana.",
         head: `<link rel="canonical" href="${base}/"><script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"Loja"}</script>`,
-        body: `<h1>Loja</h1><a href="/sobre">Sobre</a><a href="/produtos">Produtos</a><a href="/antigo">Antigo</a><a href="/nao-existe">Quebrado</a><a href="/privado/x">Privado</a><img src="/a.png">`,
+        body: `<h1>Loja</h1><a href="/sobre">Sobre</a><a href="/produtos">Produtos</a><a href="/ofertas">Ofertas</a><a href="/antigo">Antigo</a><a href="/nao-existe">Quebrado</a><a href="/privado/x">Privado</a><img src="/a.png">`,
       }),
     }),
     "/sobre": () => ({
@@ -29,6 +29,10 @@ export async function startFixtureServer() {
     "/produtos": () => ({
       status: 200,
       body: page({ title: "Loja Exemplo — Tênis e roupas esportivas", body: `<h1>A</h1><h1>B</h1><a href="/">Home</a>`, head: `<meta name="robots" content="noindex">` }),
+    }),
+    "/ofertas": () => ({
+      status: 200,
+      body: page({ title: "Loja Exemplo — Tênis e roupas esportivas", body: `<h1>Ofertas</h1><a href="/">Home</a>` }),
     }),
     "/antigo": () => ({ status: 302, headers: { location: "/antigo2" } }),
     "/antigo2": () => ({ status: 301, headers: { location: "/sobre" } }),

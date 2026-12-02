@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Shell } from "@/components/site/Shell";
 import { GUIAS } from "@/content/guias";
 import { languageAlternates } from "@/lib/i18n";
-import { SITE_NAME, SITE_URL } from "@/lib/site";
+import { OG_IMAGE, SITE_NAME, SITE_URL } from "@/lib/site";
 import { AuditCta } from "./AuditCta";
 
 export const metadata: Metadata = {
@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   description:
     "Guias práticos de SEO: como fazer auditoria de SEO, analisar o SEO de um site, checklist de SEO técnico e as melhores ferramentas de SEO.",
   alternates: { canonical: "/guia", languages: languageAlternates("/guia") },
-  openGraph: { url: "/guia", title: "Guias de SEO em português | Hedoseo" },
+  openGraph: { type: "website", url: "/guia", title: "Guias de SEO em português | Hedoseo", images: [OG_IMAGE] },
 };
 
 export default function GuiasIndex() {
