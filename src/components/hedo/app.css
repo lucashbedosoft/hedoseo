@@ -274,3 +274,11 @@
   .hp .adm-funnel-row { grid-template-columns: minmax(0, 1fr) auto; }
   .hp .adm-funnel-row small { grid-column: 1 / -1; text-align: left; }
 }
+
+/* Carregamento do painel (loading.tsx): blocos que pulsam enquanto a página chega */
+.hp .dash-skel { display: grid; gap: 14px; }
+.hp .dash-skel i { display: block; height: 78px; border: 1px solid var(--hair); background: var(--raise); animation: dash-pulse 1.2s ease-in-out infinite; }
+.hp .dash-skel i:nth-child(2) { animation-delay: .15s; }
+.hp .dash-skel i:nth-child(3) { animation-delay: .3s; }
+@keyframes dash-pulse { 50% { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .hp .dash-skel i { animation: none; } }
