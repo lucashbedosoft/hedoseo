@@ -6,6 +6,7 @@
  *
  * Usa o mesmo PlanId do módulo de assinatura ("free" | "pro" | "agency").
  */
+import type { Lang } from "./lang";
 import type { AuditReport } from "./report-types";
 
 export type FixPlan = "free" | "pro" | "agency";
@@ -15,8 +16,10 @@ export const FREE_UNLOCKED_FIXES = 1;
 
 export const LOCKED_FIX_MESSAGE =
   "A correção pronta deste problema, com o código para colar e os prompts para IA, está no plano Pro.";
+export const LOCKED_FIX_MESSAGE_EN =
+  "The ready-made fix for this issue, with the code to paste and the AI prompts, is included in the Pro plan.";
 
-export function applyFixAccess(report: AuditReport, plan: FixPlan): AuditReport {
+export function applyFixAccess(report: AuditReport, plan: FixPlan, lang: Lang = report.lang ?? "pt"): AuditReport {
   if (plan !== "free") return report;
   let unlocked = 0;
   return {
@@ -29,7 +32,7 @@ export function applyFixAccess(report: AuditReport, plan: FixPlan): AuditReport 
       }
       return {
         ...issue,
-        fix: { howTo: LOCKED_FIX_MESSAGE, items: [], moreItems: issue.fix.items.length + issue.fix.moreItems, prompts: [], locked: true },
+        fix: { howTo: lang === "en" ? LOCKED_FIX_MESSAGE_EN : LOCKED_FIX_MESSAGE, items: [], moreItems: issue.fix.items.length + issue.fix.moreItems, prompts: [], locked: true },
       };
     }),
   };

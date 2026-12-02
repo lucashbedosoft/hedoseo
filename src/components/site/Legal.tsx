@@ -1,18 +1,34 @@
+import { formatDate, localeOf } from "@/lib/i18n";
+import type { Lang } from "@/lib/lang";
 import { Shell } from "./Shell";
 
 export const CONTACT_EMAIL = "lucash.bedo@gmail.com";
 export const LEGAL_UPDATED = "2026-12-01";
 
-/** Moldura das páginas de Termos e Privacidade. */
-export function Legal({ title, children }: { title: React.ReactNode; children: React.ReactNode }) {
+/** Moldura das páginas de Termos e Privacidade (e Terms/Privacy em /en). */
+export function Legal({
+  title,
+  children,
+  lang = "pt",
+  altHref,
+}: {
+  title: React.ReactNode;
+  children: React.ReactNode;
+  lang?: Lang;
+  /** a mesma página no outro idioma */
+  altHref?: string;
+}) {
+  const date = formatDate(LEGAL_UPDATED, localeOf(lang));
   return (
-    <Shell>
+    <Shell lang={lang} altHref={altHref}>
       <main id="conteudo" tabIndex={-1} className="g-main">
         <div className="wrap">
           <header className="g-head">
             <p className="eyebrow">Hedoseo</p>
             <h1>{title}</h1>
-            <p className="g-date">Atualizado em 1 de dezembro de 2026</p>
+            <p className="g-date">
+              {lang === "en" ? "Updated" : "Atualizado em"} <time dateTime={LEGAL_UPDATED}>{date}</time>
+            </p>
           </header>
           <div className="prose">{children}</div>
         </div>

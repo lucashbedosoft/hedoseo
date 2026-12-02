@@ -214,7 +214,13 @@ export function createBilling(deps: BillingDeps) {
      * Cartão recorrente: cria a preapproval e devolve o link do checkout do Mercado Pago.
      * Anual: uma cobrança à vista a cada 12 meses.
      */
-    async startCardCheckout(accountId: string, plan: PaidPlanId, payerEmail: string, cycle: BillingCycle = "monthly") {
+    async startCardCheckout(
+      accountId: string,
+      plan: PaidPlanId,
+      payerEmail: string,
+      cycle: BillingCycle = "monthly",
+      lang: "pt" | "en" = "pt",
+    ) {
       const mp = requireMp();
       const sub = await store.createSubscription({ accountId, plan, method: "card", cycle });
       const pre = await mp.createPreapproval({
@@ -222,7 +228,7 @@ export function createBilling(deps: BillingDeps) {
         amountBRL: cyclePrice(PLANS[plan], cycle),
         payerEmail,
         externalReference: externalRefFor(sub.id),
-        backUrl: `${config.appUrl}/assinatura/retorno`,
+        backUrl: `${config.appUrl}${lang === "en" ? "/en/subscription/return" : "/assinatura/retorno"}`,
         frequencyMonths: cycle === "annual" ? 12 : 1,
       });
       await store.updateSubscription(sub.id, { mpPreapprovalId: pre.id });

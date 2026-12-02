@@ -52,7 +52,9 @@ export async function reauditSite(
   try {
     const previous = await latestAudit(db, site.id);
     const started = Date.now();
-    const report = await runAudit(site.url, opts.crawl);
+    // mantém o idioma da última auditoria do site (feita em /painel ou em /en/dashboard)
+    const lang = previous?.report.lang === "en" ? "en" : "pt";
+    const report = await runAudit(site.url, opts.crawl, {}, lang);
     await saveAudit(db, { userId: site.user_id, siteId: site.id, report, trigger: "scheduled" });
     await track("audit_run", {
       accountId: site.user_id,
@@ -70,7 +72,8 @@ export async function reauditSite(
           const email = buildAlertEmail({
             siteUrl: site.url,
             comparison,
-            historyUrl: `${appUrl.replace(/\/$/, "")}/painel/sites/${site.id}`,
+            historyUrl: `${appUrl.replace(/\/$/, "")}${lang === "en" ? "/en/dashboard" : "/painel"}/sites/${site.id}`,
+            lang,
           });
           alerted = await sendEmail({ to, ...email });
         }

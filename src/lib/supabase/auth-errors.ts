@@ -22,3 +22,27 @@ export function authErrorPt(err: { code?: string; message?: string; status?: num
   if (msg.includes("fetch failed") || msg.includes("network")) return "Não conseguimos falar com o servidor de login. Tente de novo em instantes.";
   return "Não deu certo. Tente de novo em instantes.";
 }
+
+/** O mesmo, em inglês. */
+export function authErrorEn(err: { code?: string; message?: string; status?: number } | null | undefined): string {
+  if (!err) return "That didn't work. Please try again.";
+  const code = err.code ?? "";
+  const msg = (err.message ?? "").toLowerCase();
+  if (code === "invalid_credentials" || msg.includes("invalid login credentials")) return "Wrong email or password.";
+  if (code === "email_not_confirmed" || msg.includes("email not confirmed"))
+    return "Your email isn't confirmed yet. Use “Forgot password” to get a link and log in.";
+  if (code === "user_already_exists" || code === "email_exists" || msg.includes("already registered") || msg.includes("already been registered"))
+    return "This email already has an account. Log in with your password or use “Forgot password”.";
+  if (code === "weak_password" || msg.includes("password should")) return "Weak password. Use at least 8 characters, mixing letters and numbers.";
+  if (code === "email_address_invalid" || code === "validation_failed" || msg.includes("invalid format") || msg.includes("is invalid"))
+    return "That email doesn't look valid. Check for typos.";
+  if (code === "over_email_send_rate_limit" || code === "over_request_rate_limit" || err.status === 429 || msg.includes("rate limit"))
+    return "Too many attempts in a row. Wait a few minutes and try again.";
+  if (code === "signup_disabled" || msg.includes("signups not allowed")) return "Sign-ups are closed right now.";
+  if (code === "same_password") return "The new password must be different from the old one.";
+  if (msg.includes("fetch failed") || msg.includes("network")) return "We couldn't reach the login server. Try again in a moment.";
+  return "That didn't work. Try again in a moment.";
+}
+
+export const authError = (err: Parameters<typeof authErrorPt>[0], lang: "pt" | "en" = "pt") =>
+  lang === "en" ? authErrorEn(err) : authErrorPt(err);

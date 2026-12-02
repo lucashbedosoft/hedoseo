@@ -133,6 +133,8 @@ export interface AuditReport {
   pageSpeed?: boolean;
   /** se o Pro vale a pena para este site, com o motivo (honesto: pode dizer que o Grátis basta) */
   planAdvice?: PlanAdvice;
+  /** idioma dos textos do relatório ("pt" quando ausente) */
+  lang?: "pt" | "en";
 }
 
 export interface PlanAdvice {
@@ -213,6 +215,8 @@ export interface FreeAuditPreview {
   checklist?: ChecklistItem[];
   /** quanto a análise levou, em ms */
   durationMs?: number;
+  /** idioma dos textos ("pt" quando ausente) */
+  lang?: "pt" | "en";
 }
 
 export type ChecklistStatus = "pass" | "warn" | "fail";

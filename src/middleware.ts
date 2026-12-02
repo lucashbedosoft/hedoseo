@@ -20,9 +20,11 @@ export async function middleware(request: NextRequest) {
   });
 
   const { data } = await supabase.auth.getUser();
-  if (!data.user && request.nextUrl.pathname.startsWith("/painel")) {
+  const path = request.nextUrl.pathname;
+  const enDash = path === "/en/dashboard" || path.startsWith("/en/dashboard/");
+  if (!data.user && (path.startsWith("/painel") || enDash)) {
     const login = request.nextUrl.clone();
-    login.pathname = "/entrar";
+    login.pathname = enDash ? "/en/login" : "/entrar";
     login.search = `?next=${encodeURIComponent(request.nextUrl.pathname)}`;
     return NextResponse.redirect(login);
   }
@@ -39,6 +41,11 @@ export const config = {
     "/precos/:path*",
     "/auditoria/:path*",
     "/assinatura/:path*",
+    "/en/dashboard/:path*",
+    "/en/login/:path*",
+    "/en/pricing/:path*",
+    "/en/audit/:path*",
+    "/en/subscription/:path*",
     "/api/((?!cron).*)",
   ],
 };

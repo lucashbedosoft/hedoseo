@@ -3,6 +3,7 @@ import { ENGINE_VERSION, type Check } from "./checks/types";
 import { toIssue } from "./checks/types";
 import { crawlSite } from "./crawler/crawler";
 import type { CrawlOptions, CrawlResult } from "./crawler/types";
+import type { Lang } from "./lang";
 import type { AuditReport, Issue, Severity } from "./report-types";
 import { buildFix, createFixContext } from "./fixes";
 import { estimateLoss, type BusinessInput } from "./loss";
@@ -12,13 +13,13 @@ import { scoreReport } from "./scoring";
 const SEVERITY_ORDER: Record<Severity, number> = { critical: 0, warning: 1, notice: 2 };
 
 /** Roda os checks sobre um crawl já feito (separado para facilitar testes). */
-export async function runChecks(crawl: CrawlResult, checks: Check[] = ALL_CHECKS): Promise<Issue[]> {
+export async function runChecks(crawl: CrawlResult, checks: Check[] = ALL_CHECKS, lang: Lang = "pt"): Promise<Issue[]> {
   const htmlPages = crawl.pages.filter((p) => p.isHtml && p.fetch.status >= 200 && p.fetch.status < 300);
-  const ctx = { crawl, htmlPages };
+  const ctx = { crawl, htmlPages, lang };
   const issues: Issue[] = [];
   for (const check of checks) {
     try {
-      const issue = toIssue(check, await check.run(ctx));
+      const issue = toIssue(check, await check.run(ctx), lang);
       if (issue) issues.push(issue);
     } catch (err) {
       // Um check com bug não derruba a auditoria inteira
@@ -34,10 +35,10 @@ export async function runChecks(crawl: CrawlResult, checks: Check[] = ALL_CHECKS
  * Monta o relatório: nota, correção pronta ("Conserta pra mim") e perda estimada em R$.
  * O relatório sai completo; o corte por plano é feito na borda (ver plan-features.ts).
  */
-export function buildReport(crawl: CrawlResult, rawIssues: Issue[], business: BusinessInput = {}): AuditReport {
+export function buildReport(crawl: CrawlResult, rawIssues: Issue[], business: BusinessInput = {}, lang: Lang = "pt"): AuditReport {
   const { score, categories } = scoreReport(rawIssues, crawl.pages.length);
-  const fixCtx = createFixContext(crawl);
-  const { perIssue, total } = estimateLoss(rawIssues, crawl.pages.length, business);
+  const fixCtx = createFixContext(crawl, lang);
+  const { perIssue, total } = estimateLoss(rawIssues, crawl.pages.length, business, lang);
   const issues = rawIssues.map((issue) => {
     let fix;
     try {
@@ -59,7 +60,8 @@ export function buildReport(crawl: CrawlResult, rawIssues: Issue[], business: Bu
     checksRun: countChecksRun(crawl),
     engineVersion: ENGINE_VERSION,
     pageSpeed: !!crawl.pageSpeed,
-    planAdvice: planAdvice({ issues, loss: total }),
+    planAdvice: planAdvice({ issues, loss: total }, lang),
+    lang,
   };
 }
 
@@ -72,7 +74,8 @@ export async function runAudit(
   url: string,
   options: Partial<CrawlOptions> = {},
   business: BusinessInput = {},
+  lang: Lang = "pt",
 ): Promise<AuditReport> {
-  const crawl = await crawlSite(url, options);
-  return buildReport(crawl, await runChecks(crawl), business);
+  const crawl = await crawlSite(url, { pageSpeedLocale: lang === "en" ? "en" : "pt_BR", ...options });
+  return buildReport(crawl, await runChecks(crawl, ALL_CHECKS, lang), business, lang);
 }

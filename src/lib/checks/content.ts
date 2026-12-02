@@ -179,7 +179,12 @@ export const contentChecks = [
       const tags = [...new Set(pages.flatMap((p) => p.deprecatedTags ?? []))];
       return {
         affectedUrls: pages.map((p) => p.url),
-        description: tags.length ? `Tags obsoletas encontradas: ${tags.map((t) => `<${t}>`).join(", ")}. Elas não existem mais no HTML atual.` : undefined,
+        description: tags.length
+          ? {
+              pt: `Tags obsoletas encontradas: ${tags.map((t) => `<${t}>`).join(", ")}. Elas não existem mais no HTML atual.`,
+              en: `Obsolete tags found: ${tags.map((t) => `<${t}>`).join(", ")}. They are no longer part of modern HTML.`,
+            }
+          : undefined,
       };
     },
   }),

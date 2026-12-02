@@ -1,5 +1,13 @@
 /** Utilitários de texto para montar as correções prontas. */
 import type { CrawlResult, PageData } from "../crawler/types";
+import type { Lang } from "../lang";
+
+/** Escolhe entre o texto em português e o em inglês. */
+export type T = (pt: string, en: string) => string;
+export const translator =
+  (lang: Lang): T =>
+  (pt, en) =>
+    lang === "en" ? en : pt;
 
 const TITLE_SEPARATORS = /\s+[|–—\-:·]\s+/;
 
@@ -66,30 +74,32 @@ export function pageTopic(page: PageData, brand: string): string {
 }
 
 /** Título sugerido: "Assunto | Marca", entre 15 e 60 caracteres. */
-export function suggestTitle(page: PageData, brand: string): string {
+export function suggestTitle(page: PageData, brand: string, lang: Lang = "pt"): string {
+  const official = lang === "en" ? "Official site" : "Site oficial";
   const topic = pageTopic(page, brand);
   if (page.depth === 0 || topic.toLowerCase() === brand.toLowerCase()) {
     // home: "Marca | slogan", reaproveitando o slogan que já existe no título
     const slogan = page.title?.split(TITLE_SEPARATORS).map((s) => s.trim()).find((s) => s && s !== brand);
     const sub = slogan ?? page.headings.find((h) => h.level === 2 && h.text.trim())?.text.trim();
     const t = sub ? `${brand} | ${sub}` : brand;
-    return truncate(t.length >= 15 ? t : `${brand} | Site oficial`, 60);
+    return truncate(t.length >= 15 ? t : `${brand} | ${official}`, 60);
   }
   const full = `${topic} | ${brand}`;
-  if (full.length <= 60) return full.length >= 15 ? full : `${topic} | ${brand} | Site oficial`.slice(0, 60);
+  if (full.length <= 60) return full.length >= 15 ? full : `${topic} | ${brand} | ${official}`.slice(0, 60);
   return truncate(topic, 60);
 }
 
 /** Descrição sugerida, 120-155 caracteres, montada com os subtítulos da própria página. */
-export function suggestDescription(page: PageData, brand: string): string {
+export function suggestDescription(page: PageData, brand: string, lang: Lang = "pt"): string {
+  const t = translator(lang);
   const topic = pageTopic(page, brand);
   const subs = page.headings
     .filter((h) => (h.level === 2 || h.level === 3) && h.text.trim() && h.text.trim() !== topic)
     .map((h) => h.text.trim().replace(/[.:!?]+$/, ""))
     .slice(0, 3);
   let text = subs.length ? `${topic}: ${subs.join(", ")}.` : `${topic}.`;
-  if (text.length < 110) text += ` Conheça a ${brand} e fale com a gente.`;
-  if (text.length < 120) text += " Atendimento rápido e sem compromisso.";
+  if (text.length < 110) text += t(` Conheça a ${brand} e fale com a gente.`, ` Get to know ${brand} and get in touch.`);
+  if (text.length < 120) text += t(" Atendimento rápido e sem compromisso.", " Fast service, no strings attached.");
   return truncate(text, 155);
 }
 

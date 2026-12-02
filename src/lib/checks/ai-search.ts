@@ -35,7 +35,12 @@ export const aiSearchChecks = [
       const b = blockedBots(ctx, AI_SEARCH_BOTS);
       return {
         affectedUrls: b.length ? [ctx.crawl.robots.url] : [],
-        description: b.length ? `O robots.txt bloqueia: ${b.join(", ")}. Esses robôs buscam páginas para o ChatGPT, Perplexity, Claude e Siri citarem nas respostas.` : undefined,
+        description: b.length
+          ? {
+              pt: `O robots.txt bloqueia: ${b.join(", ")}. Esses robôs buscam páginas para o ChatGPT, Perplexity, Claude e Siri citarem nas respostas.`,
+              en: `robots.txt blocks: ${b.join(", ")}. These bots fetch pages so ChatGPT, Perplexity, Claude and Siri can cite them in their answers.`,
+            }
+          : undefined,
       };
     },
   }),
@@ -50,7 +55,7 @@ export const aiSearchChecks = [
       const b = blockedBots(ctx, AI_TRAINING_BOTS);
       return {
         affectedUrls: b.length ? [ctx.crawl.robots.url] : [],
-        description: b.length ? `Robôs de treino bloqueados: ${b.join(", ")}.` : undefined,
+        description: b.length ? { pt: `Robôs de treino bloqueados: ${b.join(", ")}.`, en: `Blocked training bots: ${b.join(", ")}.` } : undefined,
       };
     },
   }),

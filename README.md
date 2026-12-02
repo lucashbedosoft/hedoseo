@@ -13,6 +13,12 @@ TEST_DATABASE_URL=postgres://... npm test   # inclui os testes do store Postgres
 npm run audit -- exemplo.com.br 30  # auditoria pelo terminal (30 = máx. de páginas)
 ```
 
+## Idiomas
+
+O site inteiro está em português (`/`) e em inglês (`/en`), inclusive o relatório da auditoria, as correções e os
+prompts. Os preços continuam em reais, com pagamento por cartão no Mercado Pago; em inglês o Pix fica escondido e
+aparece uma estimativa em US$. Detalhes em [docs/INTERNACIONAL.md](docs/INTERNACIONAL.md).
+
 ## Contas e histórico
 
 Login, histórico de auditorias, reauditoria semanal e alerta por e-mail usam Supabase e Resend.
@@ -96,11 +102,12 @@ Em desenvolvimento sem Supabase a página abre sem login, com os dados em memór
 ```
 src/
   app/
-    api/audit/route.ts      # relatório completo
-    page.tsx                # home com a análise grátis
+    (pt)/                   # páginas em português (layout raiz pt-BR; URLs sem prefixo)
+    (en)/en/                # páginas em inglês (layout raiz en) — ver docs/INTERNACIONAL.md
+    api/audit/route.ts      # relatório completo (aceita lang: "pt" | "en")
     api/audit/free/route.ts # análise rápida usada pela home
     api/leads/route.ts      # cadastro de interesse (e-mail)
-    painel/page.tsx         # página provisória com o relatório completo (a interface 3D substitui)
+  components/               # telas compartilhadas pelos dois idiomas (auth, dashboard, audit, home, report)
   lib/
     report-types.ts         # contrato do relatório (backend ↔ UI)
     audit.ts                # orquestra: crawl → checks → nota

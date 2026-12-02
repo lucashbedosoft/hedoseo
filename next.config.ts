@@ -1,7 +1,11 @@
 import type { NextConfig } from "next";
 
-/** A home é a página React em src/app/page.tsx (a landing estática antiga foi removida). */
+/**
+ * Duas árvores com layout raiz próprio: src/app/(pt) (português, URLs sem prefixo) e src/app/(en)/en (inglês).
+ * globalNotFound dá um 404 com layout para endereços que não caem em nenhuma das duas.
+ */
 const nextConfig: NextConfig = {
+  experimental: { globalNotFound: true },
   async redirects() {
     return [
       // endereço da landing estática antiga

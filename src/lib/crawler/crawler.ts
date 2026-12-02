@@ -52,7 +52,7 @@ export async function crawlSite(input: string, options: Partial<CrawlOptions> = 
   const timeLeft = () => Math.max(0, deadline - Date.now());
   const pageSpeedP: Promise<PageSpeedResult | null> =
     opts.pageSpeed && !opts.allowPrivateHosts
-      ? fetchPageSpeed(first.finalUrl, { timeoutMs: Math.max(5_000, timeLeft() - 2_000) })
+      ? fetchPageSpeed(first.finalUrl, { timeoutMs: Math.max(5_000, timeLeft() - 2_000), locale: opts.pageSpeedLocale })
       : Promise.resolve(null);
   const probesP: Promise<SiteProbes | undefined> = opts.probes
     ? runProbes(origin, fetchOpts).catch(() => undefined)

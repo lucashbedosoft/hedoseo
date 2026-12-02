@@ -1,8 +1,8 @@
 import type { PageData } from "../crawler/types";
+import { LIMITS } from "./limits";
 import { defineCheck, pagesWhere, type CheckContext } from "./types";
 
-/** Limites usuais (aprox. o que o Google exibe nos resultados). */
-export const LIMITS = { titleMin: 15, titleMax: 60, descMin: 70, descMax: 160, thinWords: 200 };
+export { LIMITS };
 
 function duplicates(ctx: CheckContext, key: (p: PageData) => string | null) {
   const groups = new Map<string, string[]>();
@@ -140,7 +140,12 @@ export const onpageChecks = [
       const count = pages.reduce((n, p) => n + p.images.filter((i) => i.alt === null).length, 0);
       return {
         affectedUrls: pages.map((p) => p.url),
-        description: count ? `${count} imagem(ns) sem atributo alt. Imagens sem alt são invisíveis para leitores de tela e para a busca de imagens do Google.` : undefined,
+        description: count
+          ? {
+              pt: `${count} imagem(ns) sem atributo alt. Imagens sem alt são invisíveis para leitores de tela e para a busca de imagens do Google.`,
+              en: `${count} ${count === 1 ? "image" : "images"} without an alt attribute. Images without alt are invisible to screen readers and to Google Image search.`,
+            }
+          : undefined,
       };
     },
   }),

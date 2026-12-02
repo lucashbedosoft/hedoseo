@@ -1,17 +1,24 @@
 import type { CrawlResult, PageData } from "../crawler/types";
+import type { L, Lang } from "../lang";
 import type { Category, Issue, Severity } from "../report-types";
+import { CHECK_EN } from "./en";
 
 export interface CheckContext {
   crawl: CrawlResult;
   /** páginas HTML com resposta 2xx: onde fazem sentido os checks de conteúdo */
   htmlPages: PageData[];
+  /** idioma do relatório (padrão: português) */
+  lang?: Lang;
 }
 
 /** O que um check encontrou. URLs vazias = nenhum problema. */
 export interface CheckFinding {
   affectedUrls: string[];
-  /** substitui a descrição padrão quando o detalhe depende dos dados */
-  description?: string;
+  /**
+   * Substitui a descrição padrão quando o detalhe depende dos dados.
+   * Use `{ pt, en }` para sair nos dois idiomas; uma string só vale para o português.
+   */
+  description?: string | L;
 }
 
 /**
@@ -42,16 +49,19 @@ export function defineCheck(check: Check): Check {
   return check;
 }
 
-export function toIssue(check: Check, finding: CheckFinding): Issue | null {
+export function toIssue(check: Check, finding: CheckFinding, lang: Lang = "pt"): Issue | null {
   if (!finding.affectedUrls.length) return null;
+  const en = lang === "en" ? CHECK_EN[check.id] : undefined;
+  const d = finding.description;
+  const dynamic = d === undefined ? undefined : typeof d === "string" ? (lang === "pt" ? d : undefined) : d[lang];
   return {
     id: check.id,
     category: check.category,
     severity: check.severity,
-    title: check.title,
-    description: finding.description ?? check.description,
+    title: en?.title ?? check.title,
+    description: dynamic ?? en?.description ?? check.description,
     affectedUrls: [...new Set(finding.affectedUrls)],
-    recommendation: check.recommendation,
+    recommendation: en?.recommendation ?? check.recommendation,
   };
 }
 

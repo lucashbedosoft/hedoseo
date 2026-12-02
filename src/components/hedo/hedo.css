@@ -439,3 +439,8 @@
   .hp .cycle button { padding: 0 10px; font-size: 13.5px; }
   .hp .cycle-save { display: block; margin: 2px 0 0; }
 }
+
+/* acessível só para leitor de tela; seletor de idioma no topo */
+.hp .sr-only, .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.hp .nav a.lang-switch { padding-left: 10px; padding-right: 10px; border: 1px solid var(--hair-2); border-radius: 6px; padding-top: 6px; padding-bottom: 6px; }
+.hp .nav a.lang-switch::after { display: none; }

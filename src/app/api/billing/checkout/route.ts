@@ -12,6 +12,7 @@ const Body = z.object({
   plan: z.enum(["pro", "agency"]),
   method: z.enum(["card", "pix"]),
   cycle: z.enum(["monthly", "annual"]).default("monthly"),
+  lang: z.enum(["pt", "en"]).default("pt"),
 });
 
 /**
@@ -30,12 +31,12 @@ export async function POST(req: Request) {
   try {
     const billing = getBilling();
     const account = await billing.requireAccount(req, await getSessionUser());
-    const { plan, method, cycle } = parsed.data;
+    const { plan, method, cycle, lang } = parsed.data;
     const result =
       method === "card"
-        ? await billing.startCardCheckout(account.id, plan, account.email, cycle)
+        ? await billing.startCardCheckout(account.id, plan, account.email, cycle, lang)
         : await billing.startPixPayment(account.id, plan, account.email, cycle);
-    await track("checkout_start", { accountId: account.id, props: { plan, method, cycle } });
+    await track("checkout_start", { accountId: account.id, props: { plan, method, cycle, lang } });
     return NextResponse.json({ method, plan, cycle, ...result }, { status: 201 });
   } catch (err) {
     return billingErrorResponse(err);

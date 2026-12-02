@@ -1,13 +1,32 @@
 import Link from "next/link";
+import { href } from "@/lib/i18n";
+import type { Lang } from "@/lib/lang";
 
 type Active = "planos" | "auditoria" | "painel" | null;
 
+const T = {
+  pt: { home: "Hedoseo, início", main: "Principal", start: "Início", audit: "Auditoria", plans: "Planos", sites: "Meus sites", login: "Entrar", analyze: "Analisar grátis", footer: "Links do rodapé", freeAudit: "Auditoria de SEO grátis", guides: "Guias de SEO", other: "English", otherLang: "en", otherPath: "/en" },
+  en: { home: "Hedoseo, home", main: "Main", start: "Home", audit: "Audit", plans: "Pricing", sites: "My sites", login: "Log in", analyze: "Free audit", footer: "Footer links", freeAudit: "Free SEO audit", guides: "SEO guides", other: "Português", otherLang: "pt-BR", otherPath: "/" },
+};
+
 /** Cabeçalho das páginas do app, igual ao da home. Fica por cima do painel .hero. */
-export function SiteTop({ active, loggedIn }: { active: Active; loggedIn: boolean }) {
+export function SiteTop({
+  active,
+  loggedIn,
+  lang = "pt",
+  altHref,
+}: {
+  active: Active;
+  loggedIn: boolean;
+  lang?: Lang;
+  /** mesma página no outro idioma (padrão: a home do outro idioma) */
+  altHref?: string;
+}) {
   const cur = (k: Active) => (active === k ? ({ "aria-current": "page" } as const) : {});
+  const t = T[lang];
   return (
     <header className="top">
-      <Link className="logo" href="/" aria-label="Hedoseo, início">
+      <Link className="logo" href={href(lang, "home")} aria-label={t.home}>
         <svg viewBox="0 0 26 26" fill="none" aria-hidden="true">
           <path d="M4 3v20M4 13h12M16 3v20" stroke="currentColor" strokeWidth="2" />
           <circle cx="21.5" cy="5" r="2.2" fill="#1d4ed8" />
@@ -17,37 +36,44 @@ export function SiteTop({ active, loggedIn }: { active: Active; loggedIn: boolea
           <small lang="en">SEO PLATFORM</small>
         </span>
       </Link>
-      <nav className="nav" aria-label="Principal">
-        <Link className="hide-m" href="/">
-          Início
+      <nav className="nav" aria-label={t.main}>
+        <Link className="hide-m" href={href(lang, "home")}>
+          {t.start}
         </Link>
-        <Link className="hide-m" href="/auditoria" {...cur("auditoria")}>
-          Auditoria
+        <Link className="hide-m" href={href(lang, "audit")} {...cur("auditoria")}>
+          {t.audit}
         </Link>
-        <Link href="/precos" {...cur("planos")}>
-          Planos
+        <Link href={href(lang, "pricing")} {...cur("planos")}>
+          {t.plans}
         </Link>
-        <Link href={loggedIn ? "/painel" : "/entrar"} {...cur("painel")}>
-          {loggedIn ? "Meus sites" : "Entrar"}
+        <Link href={href(lang, loggedIn ? "dashboard" : "login")} {...cur("painel")}>
+          {loggedIn ? t.sites : t.login}
+        </Link>
+        <Link className="lang-switch" href={altHref ?? t.otherPath} hrefLang={t.otherLang} lang={t.otherLang}>
+          {lang === "en" ? "PT" : "EN"}
+          <span className="sr-only"> ({t.other})</span>
         </Link>
       </nav>
-      <Link className="corner" href="/#analisar">
-        <span>Analisar grátis</span>
+      <Link className="corner" href={href(lang, "analyze")}>
+        <span>{t.analyze}</span>
       </Link>
     </header>
   );
 }
 
-export function SiteFoot() {
+export function SiteFoot({ lang = "pt", altHref }: { lang?: Lang; altHref?: string }) {
+  const t = T[lang];
   return (
     <footer>
       <div className="wrap">
         <span>© 2026 Hedoseo</span>
-        <nav aria-label="Links do rodapé">
-          <Link href="/auditoria">Auditoria de SEO grátis</Link>
-          <Link href="/precos">Planos</Link>
-          <Link href="/guia">Guias de SEO</Link>
-          <Link href="/">Início</Link>
+        <nav aria-label={t.footer}>
+          <Link href={href(lang, "audit")}>{t.freeAudit}</Link>
+          <Link href={href(lang, "pricing")}>{t.plans}</Link>
+          <Link href={href(lang, "guides")}>{t.guides}</Link>
+          <Link href={altHref ?? t.otherPath} hrefLang={t.otherLang} lang={t.otherLang}>
+            {t.other}
+          </Link>
         </nav>
       </div>
     </footer>
