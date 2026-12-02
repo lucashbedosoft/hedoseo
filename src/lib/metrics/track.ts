@@ -1,7 +1,7 @@
 import "server-only";
 import { metricsSql } from "./sql";
 
-export const FUNNEL_EVENTS = ["audit_free", "audit", "unlock_click", "checkout_click"] as const;
+export const FUNNEL_EVENTS = ["audit_free", "audit", "lead", "unlock_click", "checkout_click"] as const;
 export type FunnelEvent = (typeof FUNNEL_EVENTS)[number];
 
 /**
