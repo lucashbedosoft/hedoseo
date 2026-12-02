@@ -69,7 +69,7 @@ const EXPLAIN: Record<AccessErrorCode, AccessErrorExplanation> = {
   blocked: {
     title: "O site bloqueou a nossa análise",
     message: "Um firewall ou proteção anti-robô (Cloudflare, Akamai, Sucuri ou similar) respondeu com um bloqueio ou um desafio de verificação em vez da página.",
-    hint: "Isso não é necessariamente um erro, mas confira se essa proteção também não barra o Googlebot e os robôs de IA (GPTBot, PerplexityBot, ClaudeBot). Se barrar, o site some das buscas e das respostas das IAs.",
+    hint: "Se o site é seu, libere o nosso robô na proteção: no Cloudflare, em Security > WAF > Custom rules, crie uma regra \"User Agent contém Hedoseo-Bot\" com a ação Skip; em outros firewalls, coloque Hedoseo-Bot na lista de robôs permitidos. Depois analise de novo. Confira também se a proteção não barra o Googlebot e os robôs de IA (GPTBot, PerplexityBot, ClaudeBot): se barrar, o site some das buscas e das respostas das IAs.",
   },
   auth_required: {
     title: "O site pede login para abrir",
@@ -143,7 +143,7 @@ const EXPLAIN_EN: Record<AccessErrorCode, AccessErrorExplanation> = {
   blocked: {
     title: "The site blocked our check",
     message: "A firewall or bot protection (Cloudflare, Akamai, Sucuri or similar) responded with a block or a verification challenge instead of the page.",
-    hint: "This isn't necessarily a mistake, but make sure this protection doesn't also block Googlebot and AI crawlers (GPTBot, PerplexityBot, ClaudeBot). If it does, the site disappears from search results and AI answers.",
+    hint: "If it's your site, allow our bot through the protection: in Cloudflare, go to Security > WAF > Custom rules and create a rule \"User Agent contains Hedoseo-Bot\" with the Skip action; in other firewalls, add Hedoseo-Bot to the allowed bots. Then run the check again. Also make sure the protection doesn't block Googlebot and AI crawlers (GPTBot, PerplexityBot, ClaudeBot): if it does, the site disappears from search results and AI answers.",
   },
   auth_required: {
     title: "The site requires a login",
