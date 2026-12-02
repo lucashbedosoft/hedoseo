@@ -30,7 +30,11 @@ export function toFreePreview(report: AuditReport, limit = FREE_ISSUE_LIMIT): Fr
       affectedCount: i.affectedUrls.length,
       exampleUrl: i.affectedUrls[0] ?? null,
     })),
+    // Dos demais vai só o nome e a gravidade: a pessoa vê a lista inteira do que foi achado,
+    // mas a explicação, as páginas e a correção ficam para depois do cadastro.
+    otherIssues: hidden.map((i) => ({ severity: i.severity, category: i.category, title: i.title })),
     locked: countBySeverity(hidden),
+    loss: report.loss && { minBRL: report.loss.minBRL, maxBRL: report.loss.maxBRL, headline: report.loss.headline },
     checksRun: report.checksRun,
     planAdvice: report.planAdvice,
   };

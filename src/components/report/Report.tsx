@@ -7,6 +7,7 @@ import { CATEGORY_LABEL, SEVERITY_META, scoreLabel } from "@/lib/report-meta";
 import { PLANS } from "@/lib/billing/plans";
 
 const PRO = PLANS.pro.limits;
+const STARTER_PRICE = PLANS.starter.priceBRL;
 
 const brl = (v: number) => `R$ ${Math.round(v).toLocaleString("pt-BR")}`;
 const mid = (l: LossRange) => (l.minBRL + l.maxBRL) / 2;
@@ -80,7 +81,7 @@ function IssueBody({ issue }: { issue: Issue }) {
               <path d="M8 11V7a4 4 0 0 1 8 0v4" />
             </svg>
             <span>
-              {fix.howTo} <Link href="/precos">Ver o plano Pro</Link>
+              {fix.howTo} <Link href="/precos">Desbloquear a partir de R$&nbsp;{STARTER_PRICE}/mês</Link>
             </span>
           </p>
         </div>
@@ -253,18 +254,20 @@ export function Report({
           <div>
             <p>
               <b>
-                {locked} {locked === 1 ? "problema tem" : "problemas têm"} correção pronta no plano Pro.
+                {locked} {locked === 1 ? "problema tem" : "problemas têm"} correção pronta nos planos pagos, a partir de
+                R$&nbsp;{STARTER_PRICE}/mês.
               </b>{" "}
-              No Grátis, só o problema mais importante vem com ela.
+              No Grátis, só uma melhoria simples vem com a correção, como amostra.
             </p>
             <ul>
               <li>O código certo para colar em cada página afetada</li>
               <li>Prompts para editor de código, ChatGPT ou Gemini, servidor e textos</li>
-              <li>Auditoria mais funda: até {PRO.maxPagesPerAudit.toLocaleString("pt-BR")} páginas e {PRO.crawl.maxDepth} níveis de links</li>
+              <li>Reauditoria semanal com alerta por e‑mail quando a nota cai</li>
+              <li>No Pro, auditoria mais funda: até {PRO.maxPagesPerAudit.toLocaleString("pt-BR")} páginas e {PRO.crawl.maxDepth} níveis de links</li>
             </ul>
           </div>
           <Link className="btn btn-solid" href="/precos">
-            Ver o Pro
+            Desbloquear correções
           </Link>
         </div>
       )}

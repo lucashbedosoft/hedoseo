@@ -183,6 +183,10 @@ export interface FreeAuditPreview {
   totals: { issues: number; critical: number; warning: number; notice: number };
   /** Os problemas mais urgentes, já em ordem de prioridade. */
   topIssues: PreviewIssue[];
+  /** Os demais problemas encontrados: só nome e gravidade (detalhes ficam para a conta). */
+  otherIssues: { severity: Severity; category: Category; title: string }[];
+  /** Perda estimada por mês, somando todos os problemas. */
+  loss?: { minBRL: number; maxBRL: number; headline: string };
   /** Problemas que ficam bloqueados até o cadastro, por gravidade. */
   locked: { issues: number; critical: number; warning: number; notice: number };
   /** quantas verificações rodaram */

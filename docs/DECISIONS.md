@@ -71,18 +71,34 @@ sem confirmação e merecem revisão.
 ## Planos e assinatura (Mercado Pago)
 
 ### Planos (preços e limites em `src/lib/billing/plans.ts`)
-| | Grátis | Pro | Agência |
-|---|---|---|---|
-| Preço | R$ 0 | R$ 147/mês | R$ 397/mês |
-| Auditorias por mês | 5 | 200 | 1.000 |
-| Páginas por auditoria (teto) | 25 | 1.000 | 2.500 |
-| Sites diferentes por mês | 1 | 10 | 50 |
-| Tempo de crawl / requisições simultâneas | 45 s / 4 | 240 s / 8 | 270 s / 12 |
-| Profundidade de links / links verificados | 4 / 60 | 8 / 500 | 12 / 1.500 |
-| Relatório com a marca do cliente | não | não | sim (a flag existe; o relatório ainda não) |
+| | Grátis | Starter | Pro | Agência |
+|---|---|---|---|---|
+| Preço mensal | R$ 0 | R$ 49 | R$ 127 | R$ 297 |
+| Preço anual à vista | n/a | R$ 390 (33% a menos) | R$ 990 (35% a menos) | não tem |
+| Auditorias por mês | 5 | ilimitadas (teto técnico de 100.000) | 200 | 1.000 |
+| Páginas por auditoria (teto) | 25 | 250 | 1.000 | 2.500 |
+| Sites diferentes por mês | 1 | 1 | 10 | 50 |
+| Tempo de crawl / requisições simultâneas | 45 s / 4 | 120 s / 6 | 240 s / 8 | 270 s / 12 |
+| Profundidade de links / links verificados | 4 / 60 | 6 / 200 | 8 / 500 | 12 / 1.500 |
+| Correções e prompts | 1 melhoria simples (amostra) | todos | todos | todos |
+| Reauditoria semanal com alerta | não | sim | sim | sim |
+| Relatório com a marca do cliente | não | não | não | sim (a flag existe; o relatório ainda não) |
 
-- Preços e limites **confirmados pelo Bedo em 01/12/2026** (ele pediu preços mais altos com
-  benefícios à altura). Os planos pagos ganham auditoria mais profunda, não só mais cota.
+- **Estrutura pedida pelo Bedo em 02/12/2026**, no lugar da de 01/12 (Pro R$ 147, Agência R$ 397):
+  plano de entrada Starter para destravar as primeiras vendas, preços menores e ciclo anual à vista.
+- **Grátis sem "entregar o ouro"**: a correção pronta e os prompts só aparecem em UMA melhoria de
+  gravidade baixa, como amostra; críticos e importantes ficam trancados (`src/lib/plan-features.ts`).
+  A reauditoria semanal saiu do Grátis: o cron só reaudita sites de contas com plano pago em vigor
+  (`paidUserIds` em `src/lib/history/reaudit.ts`). Quem volta ao Grátis sai da fila sem perder o histórico.
+- **A auditoria sem login** (`/api/audit/free`) mostra a nota, a perda estimada em R$ por mês e a lista
+  de todos os problemas achados: os 3 primeiros completos, os demais só com nome e gravidade.
+- **Anual**: cartão = preapproval com cobrança de 12 em 12 meses; Pix = pagamento avulso que libera
+  365 dias. `subscriptions.billing_interval` guarda o ciclo (migração `20261202000000_starter_e_anual.sql`).
+  O Agência não tem preço anual definido. **[SUPOSIÇÃO]** Limites do Starter além de "1 site, auditorias
+  ilimitadas" (250 páginas, 120 s de crawl) foram escolhidos entre o Grátis e o Pro.
+- O pedido citava "economia de 2 meses" no Starter anual; a conta real é R$ 588 − R$ 390 = R$ 198
+  (33%, cerca de 4 mensalidades), e é esse número que a tela mostra.
+- Os planos pagos ganham auditoria mais profunda, não só mais cota.
 - O teto de páginas é atingido só se couber no tempo de crawl do plano: num site lento o
   crawl para antes. Sites acima de ~2.000 páginas vão precisar da fila de jobs.
 - `/api/audit` usa `maxDuration = 300` (precisa de Fluid Compute na Vercel, padrão em
@@ -191,7 +207,7 @@ sem confirmação e merecem revisão.
 - **Nota mais rígida** [pedido do Bedo]: cada tipo de problema tira do teto da nota geral
   (crítico 8, atenção 2, melhoria 0,5) e qualquer crítico segura em 74. Ver `scoring.ts`.
 - **Recomendação honesta do Pro** (`plan-advice.ts`): só recomenda com 2+ críticos, 5+ problemas
-  importantes, ou perda mínima estimada acima de R$ 147 com 3+ importantes. Senão diz que o
+  importantes, ou perda mínima estimada acima de R$ 147 com 3+ importantes (regra de 01/12; desde 02/12: 1+ crítico, 3+ importantes, ou perda acima de R$ 49 com 2+ importantes, recomendando o Starter). Senão diz que o
   Grátis basta.
 - noindex em login/conta/carrinho/painel não é mais acusado (é o certo nessas páginas).
 - Next.js 15 manda metadados no corpo para robôs desconhecidos (streaming); o check de canonical

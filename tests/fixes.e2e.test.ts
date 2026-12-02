@@ -123,17 +123,22 @@ describe("perda em R$", () => {
 });
 
 describe("acesso por plano", () => {
-  it("Pro e Agência veem todas as correções", () => {
+  it("Starter, Pro e Agência veem todas as correções", () => {
+    expect(applyFixAccess(report, "starter")).toBe(report);
     expect(applyFixAccess(report, "pro")).toBe(report);
     expect(applyFixAccess(report, "agency")).toBe(report);
   });
 
-  it("Grátis vê só a correção do problema mais importante; o resto fica trancado, mas a perda em R$ aparece", () => {
+  it("Grátis vê só a correção de uma melhoria simples; críticos e importantes ficam trancados, mas a perda em R$ aparece", () => {
     const free = applyFixAccess(report, "free");
     const withFix = free.issues.filter((i) => i.fix);
     const open = withFix.filter((i) => !i.fix!.locked);
     expect(open).toHaveLength(FREE_UNLOCKED_FIXES);
-    expect(open[0].id).toBe(report.issues.find((i) => i.fix)!.id);
+    expect(open[0].severity).toBe("notice");
+    expect(open[0].id).toBe(report.issues.find((i) => i.fix && i.severity === "notice")!.id);
+    const serious = withFix.filter((i) => i.severity !== "notice");
+    expect(serious.length).toBeGreaterThan(0);
+    expect(serious.every((i) => i.fix!.locked)).toBe(true);
     for (const i of withFix.filter((i) => i.fix!.locked)) {
       expect(i.fix!.items).toEqual([]);
       expect(i.fix!.prompts).toEqual([]);

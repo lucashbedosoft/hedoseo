@@ -182,6 +182,57 @@ describe("cobrança", () => {
     expect((await store.getSubscription(r.subscriptionId))!.currentPeriodEnd!.getTime()).toBe(clock.getTime() + 60 * DAY);
   });
 
+  it("starter: plano de entrada libera correções, 1 site e auditorias sem teto prático", async () => {
+    const { account, subject } = await newAccount();
+    const r = await billing.startPixPayment(account.id, "starter", account.email);
+    expect(r.amountBRL).toBe(49);
+    mp.payments.get(r.paymentId)!.status = "approved";
+    await billing.handleNotification("payment", r.paymentId);
+    const { plan } = await billing.planFor(subject);
+    expect(plan.id).toBe("starter");
+    expect(plan.limits.weeklyReaudit).toBe(true);
+    expect(PLANS.free.limits.weeklyReaudit).toBe(false);
+    for (let i = 0; i < 30; i++) expect((await billing.reserveAudit(subject, new URL("https://a.com"))).result.ok).toBe(true);
+    expect((await billing.reserveAudit(subject, new URL("https://b.com"))).result).toMatchObject({ ok: false, reason: "sites" });
+  });
+
+  it("anual no pix: cobra o ano à vista e libera 365 dias; pix mensal não libera o ano", async () => {
+    const { account, subject } = await newAccount();
+    const r = await billing.startPixPayment(account.id, "pro", account.email, "year");
+    expect(r.amountBRL).toBe(990);
+    // pagou só o valor mensal numa cobrança anual: não libera
+    Object.assign(mp.payments.get(r.paymentId)!, { status: "approved", transaction_amount: 127 });
+    expect((await billing.handleNotification("payment", r.paymentId)).handled).toBe(false);
+    expect((await billing.planFor(subject)).plan.id).toBe("free");
+
+    const r2 = await billing.startPixPayment(account.id, "pro", account.email, "year");
+    expect(r2.subscriptionId).toBe(r.subscriptionId);
+    mp.payments.get(r2.paymentId)!.status = "approved";
+    await billing.handleNotification("payment", r2.paymentId);
+    const sub = (await store.getSubscription(r2.subscriptionId))!;
+    expect(sub.interval).toBe("year");
+    expect(sub.currentPeriodEnd!.getTime()).toBe(clock.getTime() + 365 * DAY);
+
+    // o mensal do mesmo plano é outra assinatura
+    const m = await billing.startPixPayment(account.id, "pro", account.email);
+    expect(m.subscriptionId).not.toBe(r.subscriptionId);
+    expect(m.amountBRL).toBe(127);
+  });
+
+  it("anual no cartão: preapproval de 12 em 12 meses com o preço do ano", async () => {
+    const { account } = await newAccount();
+    const { subscriptionId } = await billing.startCardCheckout(account.id, "starter", account.email, "year");
+    const pre = [...mp.preapprovals.values()].at(-1)!;
+    expect(pre.auto_recurring).toMatchObject({ transaction_amount: 390, frequency: 12, frequency_type: "months" });
+    expect((await store.getSubscription(subscriptionId))!.interval).toBe("year");
+  });
+
+  it("plano sem ciclo anual recusa o pedido", async () => {
+    const { account } = await newAccount();
+    await expect(billing.startPixPayment(account.id, "agency", account.email, "year")).rejects.toMatchObject({ status: 400 });
+    await expect(billing.startCardCheckout(account.id, "agency", account.email, "year")).rejects.toMatchObject({ status: 400 });
+  });
+
   it("pix com valor menor que o plano não libera acesso", async () => {
     const { account, subject } = await newAccount();
     const r = await billing.startPixPayment(account.id, "agency", account.email);

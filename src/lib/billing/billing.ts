@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { MercadoPagoClient, MpPreapproval } from "./mercadopago";
-import { isPaidPlan, PIX_PERIOD_DAYS, PLAN_RANK, PLANS, type PaidPlanId, type Plan } from "./plans";
+import { isPaidPlan, pixDaysFor, PLAN_RANK, PLANS, priceFor, type BillingInterval, type PaidPlanId, type Plan } from "./plans";
 import type { BillingStore, ConsumeResult, Subject, Subscription, SubscriptionStatus } from "./types";
 import { subjectKey } from "./types";
 
@@ -75,6 +75,12 @@ export function createBilling(deps: BillingDeps) {
   function requireMp(): MercadoPagoClient {
     if (!deps.mp) throw new BillingError("Pagamentos não configurados (MERCADOPAGO_ACCESS_TOKEN ausente)", 503);
     return deps.mp;
+  }
+
+  function requirePrice(plan: PaidPlanId, interval: BillingInterval): number {
+    const price = priceFor(plan, interval);
+    if (price === null) throw new BillingError(`O plano ${PLANS[plan].name} não tem pagamento anual`, 400);
+    return price;
   }
 
   /** Plano vigente: o melhor entre as assinaturas com período pago ainda válido. */
@@ -185,6 +191,7 @@ export function createBilling(deps: BillingDeps) {
         subscription: subscription && {
           id: subscription.id,
           method: subscription.method,
+          interval: subscription.interval,
           status: subscription.status,
           currentPeriodEnd: subscription.currentPeriodEnd?.toISOString() ?? null,
         },
@@ -198,12 +205,14 @@ export function createBilling(deps: BillingDeps) {
     },
 
     /** Cartão recorrente: cria a preapproval e devolve o link do checkout do Mercado Pago. */
-    async startCardCheckout(accountId: string, plan: PaidPlanId, payerEmail: string) {
+    async startCardCheckout(accountId: string, plan: PaidPlanId, payerEmail: string, interval: BillingInterval = "month") {
       const mp = requireMp();
-      const sub = await store.createSubscription({ accountId, plan, method: "card" });
+      const amountBRL = requirePrice(plan, interval);
+      const sub = await store.createSubscription({ accountId, plan, method: "card", interval });
       const pre = await mp.createPreapproval({
-        reason: `Hedoseo ${PLANS[plan].name} (mensal)`,
-        amountBRL: PLANS[plan].priceBRL,
+        reason: `Hedoseo ${PLANS[plan].name} (${interval === "year" ? "anual" : "mensal"})`,
+        amountBRL,
+        frequencyMonths: interval === "year" ? 12 : 1,
         payerEmail,
         externalReference: externalRefFor(sub.id),
         backUrl: `${config.appUrl}/assinatura/retorno`,
@@ -213,16 +222,17 @@ export function createBilling(deps: BillingDeps) {
       return { subscriptionId: sub.id, checkoutUrl: pre.init_point };
     },
 
-    /** Pix: cobrança avulsa que libera PIX_PERIOD_DAYS dias ao ser aprovada. */
-    async startPixPayment(accountId: string, plan: PaidPlanId, payerEmail: string) {
+    /** Pix: cobrança avulsa que libera 30 dias (mensal) ou 365 dias (anual) ao ser aprovada. */
+    async startPixPayment(accountId: string, plan: PaidPlanId, payerEmail: string, interval: BillingInterval = "month") {
       const mp = requireMp();
+      const amountBRL = requirePrice(plan, interval);
       const subs = await store.listSubscriptions(accountId);
       const sub =
-        subs.find((s) => s.method === "pix" && s.plan === plan) ??
-        (await store.createSubscription({ accountId, plan, method: "pix" }));
+        subs.find((s) => s.method === "pix" && s.plan === plan && s.interval === interval) ??
+        (await store.createSubscription({ accountId, plan, method: "pix", interval }));
       const payment = await mp.createPixPayment({
-        description: `Hedoseo ${PLANS[plan].name} (${PIX_PERIOD_DAYS} dias)`,
-        amountBRL: PLANS[plan].priceBRL,
+        description: `Hedoseo ${PLANS[plan].name} (${pixDaysFor(interval)} dias)`,
+        amountBRL,
         payerEmail,
         externalReference: externalRefFor(sub.id),
         // sem notification_url: o aviso chega pelo webhook do painel, que vem assinado
@@ -313,15 +323,16 @@ export function createBilling(deps: BillingDeps) {
 
         // Pix
         if (!firstApproval) return { handled: true, detail: `pix ${pay.id} ${pay.status} (sem mudança)` };
-        const price = PLANS[sub.plan].priceBRL;
-        if (pay.currency_id !== "BRL" || pay.transaction_amount + 0.001 < price) {
+        // O preço é o do ciclo da assinatura: um Pix mensal nunca libera o ano.
+        const price = priceFor(sub.plan, sub.interval);
+        if (price === null || pay.currency_id !== "BRL" || pay.transaction_amount + 0.001 < price) {
           console.error(`[billing] pix ${pay.id} com valor ${pay.transaction_amount} ${pay.currency_id} < ${price}`);
           return { handled: false, detail: "valor do pix menor que o preço do plano" };
         }
         const base = Math.max(now().getTime(), sub.currentPeriodEnd?.getTime() ?? 0);
         const updated = await store.updateSubscription(sub.id, {
           status: "active",
-          currentPeriodEnd: new Date(base + PIX_PERIOD_DAYS * DAY),
+          currentPeriodEnd: new Date(base + pixDaysFor(sub.interval) * DAY),
         });
         return { handled: true, detail: `pix aprovado; acesso até ${updated.currentPeriodEnd?.toISOString()}` };
       }

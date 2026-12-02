@@ -347,3 +347,27 @@
   .hp .cmp-row.group > .g-fill { display: none; }
   .hp .cmp-row.group span[role="rowheader"] { grid-column: 1 / -1; padding-left: 0; }
 }
+
+/* ---------- Preços: seletor mensal/anual e grade de 4 planos ---------- */
+.hp .cycle { display: flex; width: fit-content; margin: 0 auto 36px; border: 1px solid var(--hair-2); }
+.hp .cycle a { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 22px; font: 600 12px/1 var(--body); letter-spacing: 0.14em; text-transform: uppercase; color: var(--stone); transition: color 0.3s ease, background-color 0.3s ease; }
+.hp .cycle a:hover { color: var(--ivory); }
+.hp .cycle a[aria-current="true"] { background: var(--ivory); color: var(--bg); }
+.hp .cycle a span { padding: 4px 7px; background: var(--brass); color: var(--bg); font-size: 10px; letter-spacing: 0.08em; white-space: nowrap; }
+.hp .price b { white-space: nowrap; }
+.hp .price-note { min-height: 3em; margin-top: 8px; font-size: 13.5px; line-height: 1.5; color: var(--stone); }
+.hp .plan-grid.four { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.hp .plan-grid.four .plan { padding-left: 24px; padding-right: 24px; }
+.hp .plan-grid.four .price b { font-size: clamp(40px, 3.4vw, 52px); }
+.hp .fit.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.hp .cmp.four .cmp-row { grid-template-columns: minmax(0, 1.4fr) repeat(4, minmax(0, 1fr)); }
+@media (max-width: 1180px) {
+  .hp .plan-grid.four, .hp .fit.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hp .plan-grid.four { align-items: stretch; }
+}
+@media (max-width: 700px) {
+  .hp .plan-grid.four, .hp .fit.four { grid-template-columns: 1fr; }
+  .hp .cmp.four .cmp-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .hp .cmp.four .cmp-val, .hp .cmp.four .cmp-row.head span { font-size: 12.5px; overflow-wrap: anywhere; }
+  .hp .cycle a { padding: 0 14px; }
+}

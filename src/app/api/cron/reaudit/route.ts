@@ -9,7 +9,7 @@ export const maxDuration = 300;
 
 /**
  * Reauditoria semanal. Chamado pelo Vercel Cron (vercel.json) uma vez por dia;
- * cada execução reaudita os sites cuja última auditoria tem 7+ dias.
+ * cada execução reaudita os sites de assinantes (planos pagos) cuja última auditoria tem 7+ dias.
  * O Vercel manda "Authorization: Bearer $CRON_SECRET".
  */
 export async function GET(req: Request) {

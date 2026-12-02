@@ -42,7 +42,7 @@ serve esse arquivo em `/`, então o formulário chama `/api/audit/free` na mesma
 | `GET /api/plans` | planos, preços e limites |
 | `POST /api/account` (logado) | gera ou troca a chave de API `hk_...` da conta (aparece uma vez só) |
 | `GET /api/billing/status` | plano atual, assinatura e uso do mês |
-| `POST /api/billing/checkout` `{ plan: "pro"\|"agency", method: "card"\|"pix" }` | cartão → `checkoutUrl`; Pix → QR Code (30 dias) |
+| `POST /api/billing/checkout` `{ plan: "starter"\|"pro"\|"agency", method: "card"\|"pix", interval?: "month"\|"year" }` | cartão → `checkoutUrl`; Pix → QR Code (30 dias, ou 365 no anual) |
 | `POST /api/billing/cancel` `{ subscriptionId }` | cancela a renovação; acesso segue até o fim do período |
 | `POST /api/webhooks/mercadopago` | notificações do Mercado Pago (assinadas) |
 

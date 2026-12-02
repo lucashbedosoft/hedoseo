@@ -13,6 +13,7 @@ Primeira versão. Itens **[SUPOSIÇÃO]** foram decididos sem confirmação.
 - **Reauditoria semanal**: Vercel Cron chama `/api/cron/reaudit` todo dia às 09:00 UTC (06:00 em
   Brasília). Cada execução reaudita os sites com reauditoria ligada cuja última auditoria tem
   7 dias ou mais, então cada site é reauditado uma vez por semana.
+  Só entram sites de contas com plano pago em vigor (Starter, Pro ou Agência).
 - **Alerta por e-mail** (Resend) quando, comparando com a auditoria anterior, a nota cai
   **5 pontos ou mais** ou aparece um problema **crítico novo** **[SUPOSIÇÃO]**.
   Cada site tem chaves para desligar a reauditoria e o alerta.

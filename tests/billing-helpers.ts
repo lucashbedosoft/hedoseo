@@ -17,7 +17,7 @@ export function fakeMercadoPago() {
         external_reference: i.externalReference,
         payer_email: i.payerEmail,
         next_payment_date: null,
-        auto_recurring: { transaction_amount: i.amountBRL, currency_id: "BRL", frequency: 1, frequency_type: "months" },
+        auto_recurring: { transaction_amount: i.amountBRL, currency_id: "BRL", frequency: i.frequencyMonths ?? 1, frequency_type: "months" },
       };
       preapprovals.set(id, p);
       return { ...p };
