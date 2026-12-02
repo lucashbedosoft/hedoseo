@@ -25,6 +25,8 @@ interface SubRow {
   current_period_end: Date | null;
   created_at: Date;
   updated_at: Date;
+  started_at?: Date | null;
+  cancelled_at?: Date | null;
 }
 
 const toSub = (r: SubRow): Subscription => ({
@@ -38,6 +40,8 @@ const toSub = (r: SubRow): Subscription => ({
   currentPeriodEnd: r.current_period_end,
   createdAt: r.created_at,
   updatedAt: r.updated_at,
+  startedAt: r.started_at ?? null,
+  cancelledAt: r.cancelled_at ?? null,
 });
 
 const toAccount = (r: { id: string; email: string; created_at: Date }): Account => ({

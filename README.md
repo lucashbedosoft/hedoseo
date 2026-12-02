@@ -72,6 +72,25 @@ Prompts de correção: são montados por modelos determinísticos a partir do qu
 (`src/lib/fixes/prompts.ts`), sem chamar nenhuma IA paga. Custo zero por prompt e mesma saída para o
 mesmo erro, por isso não há cache de prompts.
 
+## Métricas (/admin/metrics)
+
+Só para os e-mails em `ADMIN_EMAILS` (logados); para os outros a página é 404. Lê o banco direto (`DATABASE_URL`):
+
+- **Funil** (hoje, 7 e 30 dias): testaram uma URL → viram o resultado completo → clicaram em Desbloquear prompts →
+  abriram o checkout → assinaram. Pessoas distintas por etapa, a partir da tabela `events`.
+- **Receita**: MRR (anual conta 1/12), New MRR, Churned MRR e Net New MRR do mês. As datas de início e de
+  cancelamento (`subscriptions.started_at` e `cancelled_at`) são mantidas por um gatilho no Postgres.
+- **Fluxo de caixa** do mês: pagamentos aprovados (o anual entra inteiro) menos os custos lançados na própria
+  página (tabela `costs`: API, infraestrutura, marketing, outros).
+- **Custo de API por assinante ativo** e por 1.000 páginas rastreadas.
+- **Retenção**: assinantes com 2+ auditorias próprias nos últimos 14 dias contra os em risco de churn (as
+  reauditorias semanais automáticas não contam como uso).
+- **Calculadora de CAC, LTV, LTV:CAC e payback**, já preenchida com os números do mês, com alerta vermelho
+  abaixo de 3x ou acima de 12 meses de payback.
+
+Cálculos em `src/lib/metrics/compute.ts` (testados em `tests/metrics.test.ts`). Migração: `20261202000100_metricas.sql`.
+Em desenvolvimento sem Supabase a página abre sem login, com os dados em memória.
+
 ## Estrutura
 
 ```

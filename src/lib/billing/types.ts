@@ -30,6 +30,10 @@ export interface Subscription {
   currentPeriodEnd: Date | null;
   createdAt: Date;
   updatedAt: Date;
+  /** primeira vez que ficou ativa (paga). Mantido pelo banco (gatilho) */
+  startedAt?: Date | null;
+  /** quando deixou de renovar (cancelada ou pausada depois de ter pago) */
+  cancelledAt?: Date | null;
 }
 
 export interface PaymentRecord {

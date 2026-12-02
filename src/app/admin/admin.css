@@ -1,0 +1,86 @@
+/* /admin/metrics: painel interno, mesmo tema claro do site */
+.hp .adm { padding-top: 112px; }
+.hp .adm .app-head h1 { font-size: clamp(32px, 3.6vw, 44px); }
+.hp .adm .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.hp .adm-sec { margin-top: 48px; padding-top: 32px; border-top: 1px solid var(--hair); }
+.hp .adm-sec h2 { margin: 0 0 18px; font: 700 22px/1.2 var(--body); letter-spacing: -0.01em; }
+.hp .adm-sec-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+.hp .adm-sec-head h2 { margin: 0; }
+.hp .adm-note { margin: 14px 0 0; font-size: 14px; color: var(--stone); max-width: 62em; }
+
+.hp .adm-tabs { display: flex; flex-wrap: wrap; gap: 4px; font-size: 14px; }
+.hp .adm-tabs > * { display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; border-radius: 8px; color: var(--stone); }
+.hp .adm-tabs a:hover { color: var(--ivory); background: var(--surface); }
+.hp .adm-tabs [aria-current] { color: var(--ivory); background: var(--raise); font-weight: 600; }
+
+/* números grandes */
+.hp .adm-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.hp .adm-tile { display: flex; flex-direction: column; gap: 6px; padding: 18px 20px; border: 1px solid var(--hair); border-radius: 12px; background: var(--bg); min-width: 0; }
+.hp .adm-tile.good, .hp .adm-tile.bad { border-left: 4px solid var(--tone); }
+.hp .adm-tile.bad { background: #fef2f2; }
+.hp .adm-t-label { font: 600 12px/1.2 var(--body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--stone); }
+.hp .adm-t-value { font: 700 26px/1.1 var(--body); letter-spacing: -0.02em; color: var(--ivory); overflow-wrap: anywhere; }
+.hp .adm-tile.bad .adm-t-value { color: var(--bad); }
+.hp .adm-t-note { font-size: 13px; line-height: 1.4; color: var(--stone); }
+
+/* funil: uma série, barras horizontais na mesma escala */
+.hp .adm-funnel { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.hp .adm-funnel li { display: grid; grid-template-columns: minmax(180px, 260px) 1fr 70px; grid-template-areas: "label track n" ". conv conv"; align-items: center; column-gap: 14px; row-gap: 2px; }
+.hp .adm-f-label { grid-area: label; font-size: 15px; color: var(--ivory); }
+.hp .adm-f-track { grid-area: track; height: 22px; border-radius: 4px; background: var(--surface); }
+.hp .adm-f-bar { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--brass); }
+.hp .adm-f-n { grid-area: n; text-align: right; font: 700 17px/1 var(--body); font-variant-numeric: tabular-nums; }
+.hp .adm-f-conv { grid-area: conv; font-size: 13px; color: var(--stone); min-height: 1em; }
+
+/* tabelas */
+.hp .adm-table { width: 100%; margin-top: 20px; border-collapse: collapse; font-size: 14px; }
+.hp .adm-table caption { text-align: left; padding-bottom: 8px; font-weight: 600; color: var(--ivory); }
+.hp .adm-table th { text-align: left; padding: 8px 10px; font-weight: 600; font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--stone); border-bottom: 1px solid var(--hair-2); }
+.hp .adm-table td { padding: 10px; border-bottom: 1px solid var(--hair); font-variant-numeric: tabular-nums; vertical-align: middle; }
+.hp .adm-table form { margin: 0; }
+.hp .adm-scroll { overflow-x: auto; }
+.hp .adm-scroll .adm-table { min-width: 640px; }
+.hp .adm-email { overflow-wrap: anywhere; }
+.hp .adm-badge { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--stone); background: var(--raise); }
+.hp .adm-badge.bad { color: var(--bad); background: #fef2f2; }
+.hp .adm-badge.mid { color: var(--mid); background: #fffbeb; }
+
+/* custos */
+.hp .adm-costs { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+.hp .adm-costs .adm-table td { overflow-wrap: break-word; }
+.hp .adm-costs .adm-table td:nth-child(3) { white-space: nowrap; }
+.hp .adm-cost-form { display: grid; gap: 12px; margin-top: 20px; padding: 18px 20px; border: 1px solid var(--hair); border-radius: 12px; background: var(--surface); }
+.hp .adm-cost-form label, .hp .adm-calc-in label { display: grid; gap: 6px; font-size: 14px; font-weight: 600; color: var(--ivory); }
+.hp .adm-cost-form input, .hp .adm-cost-form select, .hp .adm-in {
+  height: 44px; padding: 0 12px; border: 1px solid var(--hair-2); border-radius: 8px; background: var(--bg); color: var(--ivory); font: 400 15px var(--body); min-width: 0; width: 100%;
+}
+.hp .adm-cost-form .btn { width: 100%; min-height: 44px; }
+
+/* calculadora */
+.hp .adm-calc { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: 28px; align-items: start; margin-top: 18px; }
+.hp .adm-calc-in { display: grid; gap: 16px; padding: 20px; border: 1px solid var(--hair); border-radius: 12px; background: var(--surface); }
+.hp .adm-calc-in small { font-weight: 400; font-size: 12px; color: var(--stone); }
+.hp .adm-in { display: flex; align-items: center; gap: 6px; }
+.hp .adm-in:focus-within { border-color: var(--brass); outline: 2px solid rgba(var(--brass-rgb), 0.3); outline-offset: 1px; }
+.hp .adm-in input { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; color: inherit; font: inherit; font-variant-numeric: tabular-nums; }
+.hp .adm-in input:focus { outline: none; }
+.hp .adm-in i { font-style: normal; color: var(--stone); font-size: 14px; }
+.hp .adm-calc-in .linkish { justify-self: start; }
+.hp .adm-calc-out .adm-tiles { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+.hp .adm-calc-out .adm-t-value { font-size: 22px; white-space: nowrap; overflow-wrap: normal; }
+.hp .adm-alerts { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 8px; }
+.hp .adm-alert { padding: 12px 14px; border-radius: 10px; font-size: 14px; line-height: 1.45; border: 1px solid var(--hair); }
+.hp .adm-alert b { margin-right: 4px; }
+.hp .adm-alert.bad { color: #7f1d1d; background: #fef2f2; border-color: #fecaca; }
+.hp .adm-alert.bad b { color: var(--bad); }
+.hp .adm-alert.warn { color: #78350f; background: #fffbeb; border-color: #fde68a; }
+.hp .adm-alert.ok { color: #14532d; background: #f0fdf4; border-color: #bbf7d0; }
+
+@media (max-width: 860px) {
+  .hp .adm-costs, .hp .adm-calc { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  .hp .adm-funnel li { grid-template-columns: 1fr 56px; grid-template-areas: "label n" "track track" "conv conv"; }
+  .hp .adm-t-value { font-size: 22px; }
+}

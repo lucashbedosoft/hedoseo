@@ -8,7 +8,7 @@ import type { Account, BillingStore, ConsumeResult, PaymentRecord, Subscription,
 export class MemoryBillingStore implements BillingStore {
   private accounts = new Map<string, Account & { apiKeyHash: string | null }>();
   private subs = new Map<string, Subscription>();
-  private payments = new Map<string, PaymentRecord>();
+  private payments = new Map<string, PaymentRecord & { approvedAt: Date | null }>();
   private usage = new Map<string, UsageSnapshot>();
 
   async createAccount(email: string, apiKeyHash: string): Promise<Account> {
@@ -53,6 +53,8 @@ export class MemoryBillingStore implements BillingStore {
       currentPeriodEnd: null,
       createdAt: now,
       updatedAt: now,
+      startedAt: null,
+      cancelledAt: null,
     };
     this.subs.set(s.id, s);
     return { ...s };
@@ -71,13 +73,22 @@ export class MemoryBillingStore implements BillingStore {
   async updateSubscription(id: string, patch: Partial<Subscription>) {
     const s = this.subs.get(id);
     if (!s) throw new Error(`Assinatura ${id} não encontrada`);
+    const prevStatus = s.status;
     Object.assign(s, patch, { updatedAt: new Date() });
+    // mesmo comportamento do gatilho subscriptions_track_dates do Postgres
+    if (s.status === "active") {
+      s.startedAt ??= new Date();
+      s.cancelledAt = null;
+    } else if ((s.status === "cancelled" || s.status === "paused") && s.startedAt && prevStatus !== s.status) {
+      s.cancelledAt ??= new Date();
+    }
     return { ...s };
   }
 
   async recordPayment(p: PaymentRecord) {
     const prev = this.payments.get(p.mpPaymentId);
-    this.payments.set(p.mpPaymentId, { ...p });
+    const approvedAt = prev?.approvedAt ?? (p.status === "approved" ? new Date() : null);
+    this.payments.set(p.mpPaymentId, { ...p, approvedAt });
     return { firstApproval: p.status === "approved" && prev?.status !== "approved" };
   }
 
@@ -110,6 +121,9 @@ export class MemoryBillingStore implements BillingStore {
   /** Só leitura, para o painel de métricas em desenvolvimento. */
   allSubscriptions() {
     return [...this.subs.values()].map((s) => ({ ...s }));
+  }
+  allAccounts() {
+    return [...this.accounts.values()].map(strip);
   }
   allPayments() {
     return [...this.payments.values()].map((p) => ({ ...p }));
