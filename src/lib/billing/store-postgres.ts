@@ -1,6 +1,6 @@
 import postgres from "postgres";
 import { parseDatabaseUrl } from "@/lib/db/parse-url";
-import type { BillingCycle, PaidPlanId } from "./plans";
+import type { BillingInterval, PaidPlanId } from "./plans";
 import type {
   Account,
   BillingStore,
@@ -19,14 +19,12 @@ interface SubRow {
   account_id: string;
   plan: PaidPlanId;
   method: PaymentMethod;
-  cycle: BillingCycle | null;
+  billing_interval: BillingInterval;
   status: SubscriptionStatus;
   mp_preapproval_id: string | null;
   current_period_end: Date | null;
   created_at: Date;
   updated_at: Date;
-  started_at?: Date | null;
-  cancelled_at?: Date | null;
 }
 
 const toSub = (r: SubRow): Subscription => ({
@@ -34,14 +32,12 @@ const toSub = (r: SubRow): Subscription => ({
   accountId: r.account_id,
   plan: r.plan,
   method: r.method,
-  cycle: r.cycle ?? "monthly",
+  interval: r.billing_interval ?? "month",
   status: r.status,
   mpPreapprovalId: r.mp_preapproval_id,
   currentPeriodEnd: r.current_period_end,
   createdAt: r.created_at,
   updatedAt: r.updated_at,
-  startedAt: r.started_at ?? null,
-  cancelledAt: r.cancelled_at ?? null,
 });
 
 const toAccount = (r: { id: string; email: string; created_at: Date }): Account => ({
@@ -91,8 +87,8 @@ export class PostgresBillingStore implements BillingStore {
 
   async createSubscription(input: Parameters<BillingStore["createSubscription"]>[0]) {
     const [r] = await this.sql<SubRow[]>`
-      insert into subscriptions (account_id, plan, method, cycle, mp_preapproval_id)
-      values (${input.accountId}, ${input.plan}, ${input.method}, ${input.cycle ?? "monthly"}, ${input.mpPreapprovalId ?? null})
+      insert into subscriptions (account_id, plan, method, billing_interval, mp_preapproval_id)
+      values (${input.accountId}, ${input.plan}, ${input.method}, ${input.interval ?? "month"}, ${input.mpPreapprovalId ?? null})
       returning *`;
     return toSub(r);
   }
@@ -185,12 +181,5 @@ export class PostgresBillingStore implements BillingStore {
     const [r] = await this.sql<{ audits: number; domains: string[] }[]>`
       select audits, domains from usage where subject = ${subject} and period = ${period}`;
     return r ? { period, audits: r.audits, domains: r.domains } : { period, audits: 0, domains: [] };
-  }
-
-  async listPayingAccountIds(now: Date) {
-    const rows = await this.sql<{ account_id: string }[]>`
-      select distinct account_id from subscriptions
-      where status <> 'pending' and current_period_end > ${now}`;
-    return rows.map((r) => r.account_id);
   }
 }

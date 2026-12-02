@@ -8,13 +8,6 @@ import { PostgresBillingStore } from "./store-postgres";
  * Sem DATABASE_URL usa memória (só para desenvolvimento local).
  */
 let instance: Billing | null = null;
-let memoryStore: MemoryBillingStore | null = null;
-
-/** O store em memória quando não há DATABASE_URL (para o /admin/metrics em desenvolvimento). */
-export function getMemoryBillingStore(): MemoryBillingStore | null {
-  getBilling();
-  return memoryStore;
-}
 
 export function getBilling(): Billing {
   if (instance) return instance;
@@ -22,7 +15,7 @@ export function getBilling(): Billing {
   if (!dbUrl && process.env.NODE_ENV === "production") {
     throw new Error("DATABASE_URL é obrigatório em produção");
   }
-  const store = dbUrl ? PostgresBillingStore.fromUrl(dbUrl) : (memoryStore = new MemoryBillingStore());
+  const store = dbUrl ? PostgresBillingStore.fromUrl(dbUrl) : new MemoryBillingStore();
   const token = process.env.MERCADOPAGO_ACCESS_TOKEN;
   instance = createBilling({
     store,

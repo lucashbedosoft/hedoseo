@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { SiteRow } from "@/lib/history/save";
+import { PLANS } from "@/lib/billing/plans";
 import { href } from "@/lib/i18n";
 import type { Lang } from "@/lib/lang";
 import { getCurrentUser } from "@/lib/supabase/server";
@@ -14,31 +15,25 @@ const COPY = {
   pt: {
     eyebrow: "Painel",
     title: <>Meus <em>sites</em></>,
-    sub: "Cada site adicionado é auditado agora e guardado no histórico.",
-    subPaid:
-      "Toda semana reauditamos seus sites e avisamos por e‑mail se a nota cair, surgir um erro crítico ou uma mudança atrapalhar a leitura por IAs.",
-    subFree: "No Pro, reauditamos seus sites toda semana e avisamos por e‑mail quando uma atualização quebra o SEO ou a leitura por IAs.",
+    sub: "Cada site adicionado é auditado agora e guardado no histórico. Nos planos pagos, a reauditoria semanal avisa por e‑mail quando a nota cai ou aparece um erro crítico novo.",
     add: "Adicionar um site",
     empty: "Nenhum site ainda. Adicione o primeiro acima.",
     last: (d: string) => `Última auditoria ${d}`,
     none: "Sem auditorias",
     inHistory: (n: number) => `${n} no histórico`,
-    weekly: " · monitorado toda semana",
+    weekly: " · semanal",
     critical: (n: number) => ` · ${n} críticos`,
   },
   en: {
     eyebrow: "Dashboard",
     title: <>My <em>sites</em></>,
-    sub: "Every site you add is audited right away and saved to your history.",
-    subPaid:
-      "Every week we re-audit your sites and email you if the score drops, a critical error shows up or a change makes your site harder for AI tools to read.",
-    subFree: "On Pro, we re-audit your sites every week and email you when an update breaks your SEO or how AI tools read it.",
+    sub: "Every site you add is audited right away and saved to your history. On paid plans, the weekly re-audit emails you when the score drops or a new critical error shows up.",
     add: "Add a site",
     empty: "No sites yet. Add your first one above.",
     last: (d: string) => `Last audit ${d}`,
     none: "No audits",
     inHistory: (n: number) => `${n} in history`,
-    weekly: " · monitored weekly",
+    weekly: " · weekly",
     critical: (n: number) => ` · ${n} critical`,
   },
 };
@@ -55,7 +50,7 @@ export async function DashboardHome({ lang }: { lang: Lang }) {
     supabase.from("audits").select("site_id, score, created_at, critical_count").order("created_at", { ascending: false }).limit(1000),
     planOf(user),
   ]);
-  const paid = plan !== "free";
+  const weekly = PLANS[plan].limits.weeklyReaudit;
 
   const bySite = new Map<string, AuditSummary[]>();
   for (const a of (audits ?? []) as AuditSummary[]) {
@@ -73,7 +68,7 @@ export async function DashboardHome({ lang }: { lang: Lang }) {
         <p className="eyebrow">{t.eyebrow}</p>
         <h1>{t.title}</h1>
         <p className="sub">
-          {t.sub} {paid ? t.subPaid : t.subFree}
+          {t.sub}
         </p>
       </div>
 
@@ -96,7 +91,7 @@ export async function DashboardHome({ lang }: { lang: Lang }) {
                     <p className="site-host">{hostOf(s.url)}</p>
                     <p className="site-meta">
                       {last ? t.last(fmtDate(last.created_at, lang)) : t.none} · {t.inHistory(audits.length)}
-                      {paid && s.weekly_enabled ? t.weekly : ""}
+                      {weekly && s.weekly_enabled ? t.weekly : ""}
                       {last && last.critical_count > 0 ? t.critical(last.critical_count) : ""}
                     </p>
                   </div>

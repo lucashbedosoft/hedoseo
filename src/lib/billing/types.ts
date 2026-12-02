@@ -1,4 +1,4 @@
-import type { BillingCycle, PaidPlanId } from "./plans";
+import type { BillingInterval, PaidPlanId } from "./plans";
 
 export interface Account {
   id: string;
@@ -21,8 +21,8 @@ export interface Subscription {
   accountId: string;
   plan: PaidPlanId;
   method: PaymentMethod;
-  /** mensal ou anual (à vista) */
-  cycle: BillingCycle;
+  /** ciclo de cobrança: mensal ou anual à vista */
+  interval: BillingInterval;
   status: SubscriptionStatus;
   /** id da preapproval no Mercado Pago (só cartão) */
   mpPreapprovalId: string | null;
@@ -30,10 +30,6 @@ export interface Subscription {
   currentPeriodEnd: Date | null;
   createdAt: Date;
   updatedAt: Date;
-  /** primeira vez que ficou ativa (paga). Mantido pelo banco (gatilho) */
-  startedAt?: Date | null;
-  /** quando deixou de renovar (cancelada ou pausada depois de ter pago) */
-  cancelledAt?: Date | null;
 }
 
 export interface PaymentRecord {
@@ -80,7 +76,8 @@ export interface BillingStore {
     accountId: string;
     plan: PaidPlanId;
     method: PaymentMethod;
-    cycle?: BillingCycle;
+    /** padrão: "month" */
+    interval?: BillingInterval;
     mpPreapprovalId?: string | null;
   }): Promise<Subscription>;
   getSubscription(id: string): Promise<Subscription | null>;
@@ -113,6 +110,4 @@ export interface BillingStore {
    */
   refundAudit(subject: string, period: string, domain?: string): Promise<void>;
   getUsage(subject: string, period: string): Promise<UsageSnapshot>;
-  /** Contas com plano pago vigente (status ativo/pausado/cancelado com período ainda pago). */
-  listPayingAccountIds(now: Date): Promise<string[]>;
 }

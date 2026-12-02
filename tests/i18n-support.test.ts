@@ -14,9 +14,9 @@ import { buildAlertEmail } from "@/lib/email";
 import type { AuditComparison } from "@/lib/history/compare";
 import { estimateLoss } from "@/lib/loss";
 import { planAdvice } from "@/lib/plan-advice";
-import { QUICK_CRAWL, buildChecklist } from "@/lib/quick-scan";
+import { buildGeo } from "@/lib/geo";
 import { categoryLabel, scoreLabel, severityLabel } from "@/lib/report-meta";
-import type { Category, ChecklistItem, Issue, Severity } from "@/lib/report-types";
+import type { Category, Issue, Severity } from "@/lib/report-types";
 import { startFixtureServer } from "./fixture-server";
 
 const PT = /[ãõçáéíóúâêôà]|\b(página|não|seu|sua|para|com|sem|uma)\b/i;
@@ -41,22 +41,22 @@ const issue = (id: string, severity: Severity, n = 1, category: Category = "onpa
   ...(fix ? { fix: { howTo: "", items: [], moreItems: 0, prompts: [] } } : {}),
 });
 
-describe("English checklist (quick scan)", () => {
+describe("GEO block in English", () => {
   let server: Awaited<ReturnType<typeof startFixtureServer>>;
   let spa: http.Server;
   let spaBase = "";
-  const lists: { en: ChecklistItem[]; pt: ChecklistItem[] }[] = [];
+  const geos: { en: ReturnType<typeof buildGeo>; pt: ReturnType<typeof buildGeo> }[] = [];
 
   beforeAll(async () => {
     server = await startFixtureServer();
     spa = http.createServer((req, res) => {
       if (req.url === "/robots.txt") {
         res.writeHead(200, { "content-type": "text/plain" });
-        return res.end("User-agent: GPTBot\nDisallow: /\nUser-agent: PerplexityBot\nDisallow: /\n");
+        return res.end("User-agent: GPTBot\nDisallow: /\nUser-agent: ClaudeBot\nDisallow: /\n");
       }
       if (req.url === "/") {
         res.writeHead(200, { "content-type": "text/html" });
-        return res.end('<!doctype html><html><head><title>App</title><meta name="robots" content="noindex, nosnippet"></head><body><div id="root"></div><script src="/app.js"></script></body></html>');
+        return res.end('<!doctype html><html><head><title>App</title><script type="application/ld+json">{bad</script></head><body><div id="root"></div></body></html>');
       }
       res.writeHead(404);
       res.end();
@@ -65,8 +65,8 @@ describe("English checklist (quick scan)", () => {
     spaBase = `http://127.0.0.1:${(spa.address() as AddressInfo).port}`;
 
     for (const url of [server.base, `${spaBase}/`]) {
-      const crawl = await crawlSite(url, { ...QUICK_CRAWL, allowPrivateHosts: true, timeoutMs: 3000 });
-      lists.push({ en: buildChecklist(crawl, "en"), pt: buildChecklist(crawl) });
+      const crawl = await crawlSite(url, { allowPrivateHosts: true, timeoutMs: 3000, maxPages: 5, pageSpeed: false });
+      geos.push({ en: buildGeo(crawl, "en"), pt: buildGeo(crawl) });
     }
   });
   afterAll(() => {
@@ -74,24 +74,25 @@ describe("English checklist (quick scan)", () => {
     spa.close();
   });
 
-  it("label, found and impact have no Portuguese", () => {
-    for (const { en } of lists) {
-      expect(en.length).toBeGreaterThan(8);
-      for (const c of en) {
-        expectEnglish(c.label, `${c.id} label`);
-        expectEnglish(c.found, `${c.id} found: ${c.found}`);
-        expectEnglish(c.impact, `${c.id} impact`);
+  it("labels and details have no Portuguese", () => {
+    for (const { en } of geos) {
+      expect(en.items.length).toBe(5);
+      for (const i of en.items) {
+        expectEnglish(i.label, `${i.id} label`);
+        expectEnglish(i.detail, `${i.id} detail: ${i.detail}`);
       }
     }
   });
 
-  it("ids, groups and status match the Portuguese checklist", () => {
-    for (const { en, pt } of lists) {
-      expect(en.map((c) => [c.id, c.group, c.status])).toEqual(pt.map((c) => [c.id, c.group, c.status]));
+  it("ids, status and score match the Portuguese block", () => {
+    for (const { en, pt } of geos) {
+      expect(en.items.map((i) => [i.id, i.status])).toEqual(pt.items.map((i) => [i.id, i.status]));
+      expect(en.score).toBe(pt.score);
     }
     // o padrão continua em português
-    expect(lists[0].pt.find((c) => c.id === "title")?.label).toBe("Título da página (title)");
-    expect(lists[0].en.find((c) => c.id === "title")?.label).toBe("Page title (title)");
+    expect(geos[0].pt.items[0].label).toBe("Arquivo /llms.txt");
+    expect(geos[0].en.items[0].label).toBe("/llms.txt file");
+    expect(geos[1].en.items.find((i) => i.id === "robots-gptbot")?.status).toBe("fail");
   });
 });
 
@@ -218,7 +219,7 @@ describe("loss estimate and plan advice in English", () => {
     const loss = estimateLoss(issues, 10, { monthlyVisits: 12000 }, "en").total;
     const pro = planAdvice({ issues, loss }, "en");
     expect(pro.recommendPro).toBe(true);
-    expect(pro.headline).toMatch(/^For this site, Pro is worth it: /);
+    expect(pro.headline).toMatch(/^For this site, the Starter plan \(R\$49\/mo\) is worth it: /);
     for (const r of pro.reasons) expectEnglish(r, r);
     expectEnglish(pro.headline, "pro headline");
 

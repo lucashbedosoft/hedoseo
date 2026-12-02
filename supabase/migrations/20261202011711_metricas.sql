@@ -1,3 +1,7 @@
+-- Já aplicada no banco de produção (versão do nome do arquivo). Veio de um painel de métricas que acabou
+-- substituído pelo da main (hedoseo_funnel_events e billing_interval): o código atual não lê o que ela criou.
+-- Fica aqui para o repositório bater com o banco; apagar as tabelas/colunas é uma decisão à parte.
+
 -- Etapa 3: dados para o /admin/metrics (MRR novo e perdido, fluxo de caixa, custo por assinante).
 
 -- Quando a assinatura passou a pagar e quando deixou de renovar. Mantidos por gatilho, para valerem

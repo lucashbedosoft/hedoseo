@@ -1,3 +1,7 @@
+-- Já aplicada no banco de produção (versão do nome do arquivo). Veio de um painel de métricas que acabou
+-- substituído pelo da main (hedoseo_funnel_events e billing_interval): o código atual não lê o que ela criou.
+-- Fica aqui para o repositório bater com o banco; apagar as tabelas/colunas é uma decisão à parte.
+
 -- Etapa 2: plano anual, eventos do funil e monitoramento semanal só para planos pagos.
 
 -- Ciclo de cobrança da assinatura. O anual é pago à vista (cartão: 1 cobrança a cada 12 meses;

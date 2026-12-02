@@ -23,7 +23,7 @@ const COPY = {
     pitch: <>O SEO do seu site, <em>sempre de olho.</em></>,
     perks: [
       [<strong key="s">Auditorias salvas</strong>, " para comparar o antes e o depois."],
-      [<strong key="s">Correção pronta</strong>, " do problema mais importante de cada auditoria."],
+      [<strong key="s">Reauditoria toda semana</strong>, " nos planos pagos, com alerta por e-mail quando algo piora."],
       [<strong key="s">Grátis para começar.</strong>, " Sem cartão."],
     ],
     tabs: "Entrar ou criar conta",
@@ -56,7 +56,7 @@ const COPY = {
     pitch: <>Your site&apos;s SEO, <em>always watched.</em></>,
     perks: [
       [<strong key="s">Saved audits</strong>, " to compare before and after."],
-      [<strong key="s">A ready-made fix</strong>, " for the most important issue in every audit."],
+      [<strong key="s">Weekly re-audits</strong>, " on paid plans, with an email alert when something gets worse."],
       [<strong key="s">Free to start.</strong>, " No card."],
     ],
     tabs: "Log in or create an account",

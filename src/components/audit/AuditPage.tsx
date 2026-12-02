@@ -52,8 +52,8 @@ const COPY = {
     youGet: "E você recebe",
     gets: (pricing: string) => (
       <>
-        A nota de 0 a 100, a perda estimada em R$ e a correção pronta do problema mais importante. Com o{" "}
-        <Link href={pricing}>plano Pro</Link>, todos os problemas vêm com correção e prompts para IA.
+        A nota de 0 a 100, a perda estimada em R$ e a lista de problemas, com a correção pronta de uma melhoria simples
+        como amostra. Nos <Link href={pricing}>planos pagos</Link>, todos os problemas vêm com correção e prompts para IA.
       </>
     ),
   },
@@ -94,8 +94,8 @@ const COPY = {
     youGet: "What you get",
     gets: (pricing: string) => (
       <>
-        A score from 0 to 100, the estimated loss and a ready-made fix for the most important issue. With the{" "}
-        <Link href={pricing}>Pro plan</Link>, every issue comes with a fix and AI prompts.
+        A score from 0 to 100, the estimated loss and the list of issues, with the ready-made fix for one simple
+        improvement as a sample. On <Link href={pricing}>paid plans</Link>, every issue comes with a fix and AI prompts.
       </>
     ),
   },

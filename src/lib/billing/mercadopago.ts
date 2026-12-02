@@ -6,8 +6,7 @@ import { randomUUID } from "node:crypto";
  *
  * - Cartão recorrente: Assinaturas sem plano associado (POST /preapproval, status "pending"),
  *   que devolve um init_point para o cliente cadastrar o cartão no Mercado Pago.
- * - Pix: pagamento avulso (POST /v1/payments, payment_method_id "pix") que libera 30 dias (ou 365 no anual).
- * - Anual no cartão: a mesma preapproval com frequency 12 (uma cobrança à vista por ano).
+ * - Pix: pagamento avulso (POST /v1/payments, payment_method_id "pix") que libera 30 dias.
  */
 
 const API = "https://api.mercadopago.com";
@@ -63,7 +62,7 @@ export interface MercadoPagoClient {
     payerEmail: string;
     externalReference: string;
     backUrl: string;
-    /** meses entre cobranças: 1 = mensal, 12 = anual */
+    /** de quantos em quantos meses cobra: 1 = mensal (padrão), 12 = anual */
     frequencyMonths?: number;
   }): Promise<MpPreapproval>;
   getPreapproval(id: string): Promise<MpPreapproval>;

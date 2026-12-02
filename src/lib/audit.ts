@@ -3,11 +3,12 @@ import { ENGINE_VERSION, type Check } from "./checks/types";
 import { toIssue } from "./checks/types";
 import { crawlSite } from "./crawler/crawler";
 import type { CrawlOptions, CrawlResult } from "./crawler/types";
-import type { Lang } from "./lang";
 import type { AuditReport, Issue, Severity } from "./report-types";
 import { buildFix, createFixContext } from "./fixes";
+import { buildGeo } from "./geo";
 import { estimateLoss, type BusinessInput } from "./loss";
 import { planAdvice } from "./plan-advice";
+import type { Lang } from "./lang";
 import { scoreReport } from "./scoring";
 
 const SEVERITY_ORDER: Record<Severity, number> = { critical: 0, warning: 1, notice: 2 };
@@ -60,6 +61,7 @@ export function buildReport(crawl: CrawlResult, rawIssues: Issue[], business: Bu
     checksRun: countChecksRun(crawl),
     engineVersion: ENGINE_VERSION,
     pageSpeed: !!crawl.pageSpeed,
+    geo: buildGeo(crawl, lang),
     planAdvice: planAdvice({ issues, loss: total }, lang),
     lang,
   };

@@ -1,16 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { MercadoPagoClient, MpPreapproval } from "./mercadopago";
-import {
-  cyclePrice,
-  isPaidPlan,
-  PIX_ANNUAL_PERIOD_DAYS,
-  PIX_PERIOD_DAYS,
-  PLAN_RANK,
-  PLANS,
-  type BillingCycle,
-  type PaidPlanId,
-  type Plan,
-} from "./plans";
+import { isPaidPlan, pixDaysFor, PLAN_RANK, PLANS, priceFor, type BillingInterval, type PaidPlanId, type Plan } from "./plans";
 import type { BillingStore, ConsumeResult, Subject, Subscription, SubscriptionStatus } from "./types";
 import { subjectKey } from "./types";
 
@@ -87,6 +77,12 @@ export function createBilling(deps: BillingDeps) {
     return deps.mp;
   }
 
+  function requirePrice(plan: PaidPlanId, interval: BillingInterval): number {
+    const price = priceFor(plan, interval);
+    if (price === null) throw new BillingError(`O plano ${PLANS[plan].name} não tem pagamento anual`, 400);
+    return price;
+  }
+
   /** Plano vigente: o melhor entre as assinaturas com período pago ainda válido. */
   function planFromSubscriptions(subs: Subscription[]): { plan: Plan; subscription: Subscription | null } {
     const t = now().getTime();
@@ -121,8 +117,6 @@ export function createBilling(deps: BillingDeps) {
   return {
     planFor,
     planFromSubscriptions,
-    /** Contas com plano pago vigente (para a reauditoria semanal, que é do Pro). */
-    payingAccountIds: () => store.listPayingAccountIds(now()),
 
     async createAccount(emailRaw: string) {
       const email = emailRaw.trim().toLowerCase();
@@ -197,7 +191,7 @@ export function createBilling(deps: BillingDeps) {
         subscription: subscription && {
           id: subscription.id,
           method: subscription.method,
-          cycle: subscription.cycle,
+          interval: subscription.interval,
           status: subscription.status,
           currentPeriodEnd: subscription.currentPeriodEnd?.toISOString() ?? null,
         },
@@ -210,26 +204,25 @@ export function createBilling(deps: BillingDeps) {
       };
     },
 
-    /**
-     * Cartão recorrente: cria a preapproval e devolve o link do checkout do Mercado Pago.
-     * Anual: uma cobrança à vista a cada 12 meses.
-     */
+    /** Cartão recorrente: cria a preapproval e devolve o link do checkout do Mercado Pago. */
     async startCardCheckout(
       accountId: string,
       plan: PaidPlanId,
       payerEmail: string,
-      cycle: BillingCycle = "monthly",
+      interval: BillingInterval = "month",
+      /** idioma da página de volta do Mercado Pago */
       lang: "pt" | "en" = "pt",
     ) {
       const mp = requireMp();
-      const sub = await store.createSubscription({ accountId, plan, method: "card", cycle });
+      const amountBRL = requirePrice(plan, interval);
+      const sub = await store.createSubscription({ accountId, plan, method: "card", interval });
       const pre = await mp.createPreapproval({
-        reason: `Hedoseo ${PLANS[plan].name} (${cycle === "annual" ? "anual" : "mensal"})`,
-        amountBRL: cyclePrice(PLANS[plan], cycle),
+        reason: `Hedoseo ${PLANS[plan].name} (${interval === "year" ? "anual" : "mensal"})`,
+        amountBRL,
+        frequencyMonths: interval === "year" ? 12 : 1,
         payerEmail,
         externalReference: externalRefFor(sub.id),
         backUrl: `${config.appUrl}${lang === "en" ? "/en/subscription/return" : "/assinatura/retorno"}`,
-        frequencyMonths: cycle === "annual" ? 12 : 1,
       });
       await store.updateSubscription(sub.id, { mpPreapprovalId: pre.id });
       if (!pre.init_point) throw new BillingError("Mercado Pago não devolveu o link de checkout", 502);
@@ -237,16 +230,16 @@ export function createBilling(deps: BillingDeps) {
     },
 
     /** Pix: cobrança avulsa que libera 30 dias (mensal) ou 365 dias (anual) ao ser aprovada. */
-    async startPixPayment(accountId: string, plan: PaidPlanId, payerEmail: string, cycle: BillingCycle = "monthly") {
+    async startPixPayment(accountId: string, plan: PaidPlanId, payerEmail: string, interval: BillingInterval = "month") {
       const mp = requireMp();
+      const amountBRL = requirePrice(plan, interval);
       const subs = await store.listSubscriptions(accountId);
       const sub =
-        subs.find((s) => s.method === "pix" && s.plan === plan && s.cycle === cycle) ??
-        (await store.createSubscription({ accountId, plan, method: "pix", cycle }));
-      const days = cycle === "annual" ? PIX_ANNUAL_PERIOD_DAYS : PIX_PERIOD_DAYS;
+        subs.find((s) => s.method === "pix" && s.plan === plan && s.interval === interval) ??
+        (await store.createSubscription({ accountId, plan, method: "pix", interval }));
       const payment = await mp.createPixPayment({
-        description: `Hedoseo ${PLANS[plan].name} (${cycle === "annual" ? "1 ano" : `${days} dias`})`,
-        amountBRL: cyclePrice(PLANS[plan], cycle),
+        description: `Hedoseo ${PLANS[plan].name} (${pixDaysFor(interval)} dias)`,
+        amountBRL,
         payerEmail,
         externalReference: externalRefFor(sub.id),
         // sem notification_url: o aviso chega pelo webhook do painel, que vem assinado
@@ -337,15 +330,16 @@ export function createBilling(deps: BillingDeps) {
 
         // Pix
         if (!firstApproval) return { handled: true, detail: `pix ${pay.id} ${pay.status} (sem mudança)` };
-        const price = cyclePrice(PLANS[sub.plan], sub.cycle);
-        if (pay.currency_id !== "BRL" || pay.transaction_amount + 0.001 < price) {
+        // O preço é o do ciclo da assinatura: um Pix mensal nunca libera o ano.
+        const price = priceFor(sub.plan, sub.interval);
+        if (price === null || pay.currency_id !== "BRL" || pay.transaction_amount + 0.001 < price) {
           console.error(`[billing] pix ${pay.id} com valor ${pay.transaction_amount} ${pay.currency_id} < ${price}`);
           return { handled: false, detail: "valor do pix menor que o preço do plano" };
         }
         const base = Math.max(now().getTime(), sub.currentPeriodEnd?.getTime() ?? 0);
         const updated = await store.updateSubscription(sub.id, {
           status: "active",
-          currentPeriodEnd: new Date(base + (sub.cycle === "annual" ? PIX_ANNUAL_PERIOD_DAYS : PIX_PERIOD_DAYS) * DAY),
+          currentPeriodEnd: new Date(base + pixDaysFor(sub.interval) * DAY),
         });
         return { handled: true, detail: `pix aprovado; acesso até ${updated.currentPeriodEnd?.toISOString()}` };
       }

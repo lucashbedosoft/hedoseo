@@ -1,24 +1,24 @@
 /* =========================================================
-   Sistema visual do site inteiro (home, planos, guias, login, painel).
-   Tema claro e corporativo: 1 fonte, 1 acento, sem gradientes nem cortes.
-   Tudo dentro de .hp para não vazar. O fim do arquivo neutraliza o visual antigo.
+   Sistema visual da home (public/landing.html) para as páginas do app:
+   5 cores, 2 fontes, 1 ângulo de corte. Tudo dentro de .hp para não vazar.
    ========================================================= */
 .hp {
-  /* Tema claro e corporativo: fundo branco, texto azul-marinho, um único acento azul. */
-  --bg: #ffffff;
-  --surface: #f8fafc;
-  --raise: #f1f5f9;
-  --ivory: #0f172a; /* texto principal (o nome vem do tema escuro antigo) */
-  --stone: #475569; /* texto secundário */
-  --brass: #1d4ed8; /* acento */
-  --ivory-rgb: 15, 23, 42;
-  --brass-rgb: 29, 78, 216;
-  --soft: #1d4ed8; /* fundo do botão principal */
-  --hair: rgba(var(--ivory-rgb), 0.1);
-  --hair-2: rgba(var(--ivory-rgb), 0.16);
-  --text-2: #334155;
-  --display: var(--body);
-  --body: var(--hp-body), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --bg: #141311;
+  --surface: #1c1a17;
+  --ivory: #ebe5d8;
+  --stone: #9c9587;
+  --brass: #c2a878;
+  --ivory-rgb: 235, 229, 216;
+  --brass-rgb: 194, 168, 120;
+  --raise: #24221f;
+  --raise: color-mix(in srgb, var(--surface) 96%, var(--ivory));
+  --soft: #d1ccc0;
+  --soft: color-mix(in srgb, var(--ivory) 88%, var(--bg));
+  --hair: rgba(var(--ivory-rgb), 0.11);
+  --hair-2: rgba(var(--ivory-rgb), 0.2);
+  --text-2: rgba(var(--ivory-rgb), 0.84);
+  --display: var(--hp-display), Georgia, "Times New Roman", serif;
+  --body: var(--hp-body), system-ui, -apple-system, "Segoe UI", sans-serif;
   --ease: cubic-bezier(0.2, 0.7, 0.1, 1);
 
   position: relative;
@@ -70,7 +70,6 @@
 .hp .logo { display: flex; align-items: center; gap: 12px; padding: 0 68px 0 32px; background: var(--raise); clip-path: polygon(0 0, 100% 0, calc(100% - 36px) 100%, 0 100%); }
 .hp .logo svg { width: 26px; height: 26px; flex: none; }
 .hp .logo b { display: block; font: 800 18px/1 var(--body); letter-spacing: 0.08em; }
-.hp .logo small { display: block; margin-top: 5px; font: 500 9px/1 var(--body); letter-spacing: 0.4em; color: var(--stone); }
 .hp .nav { margin-left: auto; display: flex; align-items: center; gap: 38px; padding-right: 46px; }
 .hp .nav a { position: relative; display: block; padding: 15px 0; font: 600 12px/1.3 var(--body); letter-spacing: 0.14em; text-transform: uppercase; color: var(--stone); transition: color 0.45s ease; }
 .hp .nav a::after { content: ""; position: absolute; left: 0; right: 0; bottom: 8px; height: 1px; background: currentColor; transform: scaleX(0); transform-origin: right; transition: transform 0.55s var(--ease); }
@@ -169,8 +168,8 @@
 .hp .plan .badge { position: absolute; top: 0; right: 0; padding: 8px 14px; background: var(--brass); color: var(--bg); font: 700 10.5px/1 var(--body); letter-spacing: 0.16em; text-transform: uppercase; }
 .hp .plan h2 { font: 600 13px/1 var(--body); letter-spacing: 0.18em; text-transform: uppercase; color: var(--brass); }
 .hp .price { display: flex; align-items: baseline; gap: 6px; margin-top: 22px; }
-.hp .price b { font: 300 clamp(40px, 3.6vw, 56px)/1 var(--display); letter-spacing: -0.03em; white-space: nowrap; }
-.hp .price small { font-size: 15px; color: var(--stone); white-space: nowrap; }
+.hp .price b { font: 300 clamp(48px, 4.6vw, 64px)/1 var(--display); letter-spacing: -0.03em; }
+.hp .price small { font-size: 15px; color: var(--stone); }
 .hp .plan .for { margin-top: 10px; font-size: 15px; color: var(--stone); }
 .hp .plan ul { display: grid; gap: 12px; margin: 28px 0 34px; padding-top: 26px; border-top: 1px solid var(--hair); list-style: none; }
 .hp .plan li { display: flex; gap: 12px; font-size: 15px; line-height: 1.5; color: var(--text-2); }
@@ -282,7 +281,6 @@
   .hp .nav a.hide-m { display: none; }
   .hp .nav { gap: 16px; padding-right: 16px; }
   .hp .nav a { white-space: nowrap; letter-spacing: 0.1em; font-size: 11.5px; }
-  .hp .logo small { letter-spacing: 0.28em; white-space: nowrap; }
   .hp .corner { display: none; }
   .hp .hero { padding-top: 64px; --cut: polygon(0 0, 100% 0, 100% calc(100% - 48px), 58% calc(100% - 48px), calc(58% - 24px) 100%, 0 100%); }
   .hp .hero-in { padding-top: 40px; padding-bottom: 110px; gap: 56px; }
@@ -350,97 +348,31 @@
   .hp .cmp-row.group span[role="rowheader"] { grid-column: 1 / -1; padding-left: 0; }
 }
 
-
-/* =========================================================
-   Tema corporativo (camada final): neutraliza textura, cortes diagonais,
-   gradientes, brilhos e animações de entrada do visual antigo.
-   ========================================================= */
-.hp::after { display: none; }
-.hp *, .hp *::before, .hp *::after { clip-path: none !important; }
-.hp [class]::before { border-radius: inherit; }
-.hp .constellation, .hp .plan.best::after, .hp .float { display: none; }
-
-/* superfícies lisas no lugar dos gradientes */
-.hp .hero { background: var(--surface); border-bottom: 1px solid var(--hair); }
-.hp .hero::before { background: var(--surface); }
-.hp .ticket { background: var(--hair-2); border-radius: 12px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 8px 24px -12px rgba(15, 23, 42, 0.12); }
-.hp .ticket::before { background: var(--bg); }
-.hp .plan { border-radius: 12px; }
-.hp .plan.best { background: var(--brass); box-shadow: 0 12px 32px -16px rgba(var(--brass-rgb), 0.45); }
-.hp .plan.best::before { background: var(--bg); }
-.hp .plan .badge { border-radius: 0 12px 0 8px; color: #fff; }
-.hp .side.pro, .hp .fit-col.pro { background: rgba(var(--brass-rgb), 0.04); }
-.hp .pay-card, .hp .gain { background: var(--bg); }
-.hp .pay-card, .hp .fit-col, .hp .unlock, .hp .pbox { border-radius: 12px; }
-.hp .gains { border-radius: 12px; overflow: hidden; }
-.hp .locked { border-radius: 8px; }
-
-/* tipografia: sem serifa, títulos firmes, sem itálico decorativo */
-.hp h1, .hp h2, .hp h3 { font-family: var(--body); font-weight: 700 !important; letter-spacing: -0.02em; }
-.hp h1 em, .hp h2 em, .hp h3 em, .hp .plain h1 em, .hp .g-head h1 em, .hp .g-cta p.t em { font-style: normal; color: var(--brass); white-space: normal; }
-.hp .hero h1 { font-size: clamp(32px, 4vw, 48px); line-height: 1.12; }
-.hp .price b, .hp .t-meta b, .hp .gain-stat b, .hp .t-head b, .hp .cmp-label b, .hp .g-cta p.t, .hp .float i { font-weight: 700; font-style: normal; letter-spacing: -0.02em; }
-.hp .plan h2 { letter-spacing: 0.04em; }
-.hp .eyebrow { letter-spacing: 0.08em; color: var(--brass); font-size: 12.5px; }
-.hp .eyebrow::before { display: none; }
-.hp .gain-n { font-style: normal; font-weight: 700; }
-
-/* botões e navegação: sem caixa-alta espaçada */
-.hp .btn { min-height: 48px; border-radius: 8px; font: 600 15px/1 var(--body); letter-spacing: 0; text-transform: none; }
-.hp .btn-solid { color: #fff; }
-.hp .btn-solid:hover:not(:disabled) { background: #1e40af; }
-.hp .btn-solid:focus-visible { outline-color: #fff; }
-.hp .btn-ghost { background: var(--bg); }
-.hp .btn-line { background: var(--bg); color: var(--ivory); border: 1px solid var(--hair-2); border-radius: 8px; margin-left: 12px; padding: 0 24px; }
-.hp .btn-line:hover { border-color: var(--stone); }
-.hp .btn-line::before { display: none; }
-.hp .btn.cut, .hp .end .btn { padding: 0 28px; }
-.hp .pcopy { border-radius: 6px; color: #fff; letter-spacing: 0.02em; text-transform: none; font-size: 13px; }
-.hp .ptabs button { border-radius: 6px; }
-
-/* cabeçalho */
-.hp .top { background: rgba(255, 255, 255, 0.96); border-bottom: 1px solid var(--hair); height: 64px; padding: 0 max(16px, calc((100% - 1200px) / 2 + 24px)); align-items: center; gap: 24px; }
-.hp .logo { padding: 0; background: none; color: var(--ivory); }
-.hp .logo b { font-size: 17px; letter-spacing: 0.04em; }
-.hp .logo small { display: none; }
-.hp .nav { gap: 28px; padding-right: 0; }
-.hp .nav a { font: 500 14.5px/1.3 var(--body); letter-spacing: 0; text-transform: none; color: var(--stone); }
-.hp .nav a::after { bottom: 6px; }
-.hp .corner { padding: 0 18px; min-height: 40px; border-radius: 8px; background: var(--brass); color: #fff; font: 600 14px/1 var(--body); letter-spacing: 0; text-transform: none; }
-.hp .corner::before { display: none; }
-.hp .corner:hover { color: #fff; background: #1e40af; }
-.hp .hero { padding-top: 64px; }
-
-/* tabelas e rótulos */
-.hp .cmp-row.head span, .hp .side-tag, .hp .vlabel, .hp .t-col, .hp .t-meta small, .hp .gain-stat span, .hp .cmp-row.group span[role="rowheader"] { letter-spacing: 0.06em; }
-.hp .t-head span, .hp .soon { border-radius: 999px; letter-spacing: 0.04em; }
-
-/* sem animação de entrada: o conteúdo aparece pronto */
-.hp.js [data-fx], .hp.js [data-fx].in { opacity: 1; transform: none; transition: none; }
-@media (hover: hover) { .hp .plan:hover, .hp.js .plan[data-fx].in:hover { transform: none; } }
-
-@media (max-width: 760px) {
-  .hp .top { height: 60px; gap: 12px; }
-  .hp .hero { padding-top: 60px; }
-  .hp .nav { gap: 16px; }
-  .hp .nav a { font-size: 14px; }
-  .hp .btn-line { margin: 10px 0 0; }
+/* ---------- Preços: seletor mensal/anual e grade de 4 planos ---------- */
+.hp .cycle { display: flex; width: fit-content; margin: 0 auto 36px; border: 1px solid var(--hair-2); }
+.hp .cycle a { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 22px; font: 600 12px/1 var(--body); letter-spacing: 0.14em; text-transform: uppercase; color: var(--stone); transition: color 0.3s ease, background-color 0.3s ease; }
+.hp .cycle a:hover { color: var(--ivory); }
+.hp .cycle a[aria-current="true"] { background: var(--ivory); color: var(--bg); }
+.hp .cycle a span { padding: 4px 7px; background: var(--brass); color: var(--bg); font-size: 10px; letter-spacing: 0.08em; white-space: nowrap; }
+.hp .price b { white-space: nowrap; }
+.hp .price-note { min-height: 3em; margin-top: 8px; font-size: 13.5px; line-height: 1.5; color: var(--stone); }
+.hp .plan-grid.four { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.hp .plan-grid.four .plan { padding-left: 24px; padding-right: 24px; }
+.hp .plan-grid.four .price b { font-size: clamp(40px, 3.4vw, 52px); }
+.hp .fit.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.hp .cmp.four .cmp-row { grid-template-columns: minmax(0, 1.4fr) repeat(4, minmax(0, 1fr)); }
+@media (max-width: 1180px) {
+  .hp .plan-grid.four, .hp .fit.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hp .plan-grid.four { align-items: stretch; }
 }
-
-/* /precos: seletor anual/mensal e preço do anual */
-.hp .cycle-wrap { display: flex; justify-content: center; margin-bottom: 28px; }
-.hp .cycle { display: inline-flex; gap: 4px; padding: 4px; border: 1px solid var(--hair-2); border-radius: 10px; background: var(--bg); }
-.hp .cycle button { min-height: 40px; padding: 0 16px; border: 0; border-radius: 7px; background: none; color: var(--stone); font: 600 14.5px var(--body); cursor: pointer; }
-.hp .cycle button[aria-checked="true"] { background: var(--ivory); color: #fff; }
-.hp .cycle-save { margin-left: 6px; padding: 2px 8px; border-radius: 999px; background: #dcfce7; color: #166534; font-size: 12.5px; font-weight: 600; }
-.hp .price-note { margin-top: 8px; font-size: 14px; color: var(--stone); }
-.hp .price-note strong { color: var(--ivory); font-weight: 600; }
-@media (max-width: 420px) {
-  .hp .cycle button { padding: 0 10px; font-size: 13.5px; }
-  .hp .cycle-save { display: block; margin: 2px 0 0; }
+@media (max-width: 700px) {
+  .hp .plan-grid.four, .hp .fit.four { grid-template-columns: 1fr; }
+  .hp .cmp.four .cmp-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .hp .cmp.four .cmp-val, .hp .cmp.four .cmp-row.head span { font-size: 12.5px; overflow-wrap: anywhere; }
+  .hp .cycle a { padding: 0 14px; }
 }
 
 /* acessível só para leitor de tela; seletor de idioma no topo */
 .hp .sr-only, .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-.hp .nav a.lang-switch { padding-left: 10px; padding-right: 10px; border: 1px solid var(--hair-2); border-radius: 6px; padding-top: 6px; padding-bottom: 6px; }
+.hp .nav a.lang-switch { padding: 6px 10px; border: 1px solid var(--hair-2); }
 .hp .nav a.lang-switch::after { display: none; }

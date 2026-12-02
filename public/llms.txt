@@ -1,0 +1,24 @@
+# Hedoseo
+
+> Ferramenta de SEO em português. Faz a auditoria técnica de um site, mostra quanto cada erro custa em R$ por mês e entrega a correção pronta, com código para colar e prompts para IA.
+
+A Hedoseo analisa indexação, títulos, links, velocidade, segurança, celular, dados estruturados e o preparo do site para buscas com IA (GEO): /llms.txt, Schema JSON-LD e liberação de GPTBot, ClaudeBot e Google-Extended no robots.txt.
+
+## Páginas principais
+
+- [Início](https://hedoseo.com.br/): o que é a Hedoseo e análise grátis do site
+- [Auditoria de SEO grátis](https://hedoseo.com.br/auditoria): analisa um site e mostra a nota, os problemas e a perda estimada
+- [Planos e preços](https://hedoseo.com.br/precos): Grátis, Starter (R$ 49/mês), Pro (R$ 127/mês) e Agência (R$ 297/mês)
+
+## Guias
+
+- [Guias de SEO](https://hedoseo.com.br/guia): lista de guias
+- [Auditoria de SEO](https://hedoseo.com.br/guia/auditoria-de-seo)
+- [Como analisar o SEO de um site](https://hedoseo.com.br/guia/como-analisar-o-seo-de-um-site)
+- [Ferramentas de SEO](https://hedoseo.com.br/guia/ferramentas-de-seo)
+- [Checklist de SEO técnico](https://hedoseo.com.br/guia/checklist-seo-tecnico)
+
+## Legal
+
+- [Termos de uso](https://hedoseo.com.br/termos)
+- [Política de privacidade](https://hedoseo.com.br/privacidade)

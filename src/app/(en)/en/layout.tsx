@@ -1,8 +1,13 @@
 import type { Metadata } from "next";
-import { hedoFonts } from "@/components/hedo/fonts";
+import { Inter, Space_Grotesk } from "next/font/google";
 import { LOCALES } from "@/lib/i18n";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 import "../../globals.css";
+
+// Fontes antigas, ainda usadas por partes do app. preload: false para não baixar em páginas que não as usam
+// (guias, login, 404 e planos usam Fraunces e Hanken Grotesk).
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter", preload: false });
+const grotesk = Space_Grotesk({ subsets: ["latin"], variable: "--font-grotesk", preload: false });
 
 /** Layout raiz das páginas em inglês (<html lang="en">). As em português usam src/app/(pt)/layout.tsx. */
 export const metadata: Metadata = {
@@ -32,7 +37,7 @@ export const metadata: Metadata = {
 
 export default function EnglishRootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={hedoFonts}>
+    <html lang="en" className={`${inter.variable} ${grotesk.variable}`}>
       <body className="font-sans">{children}</body>
     </html>
   );

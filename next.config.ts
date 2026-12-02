@@ -1,15 +1,28 @@
 import type { NextConfig } from "next";
 
 /**
- * Duas árvores com layout raiz próprio: src/app/(pt) (português, URLs sem prefixo) e src/app/(en)/en (inglês).
- * globalNotFound dá um 404 com layout para endereços que não caem em nenhuma das duas.
+ * A home é HTML estático com design próprio: public/landing.html em "/" e public/landing-en.html em "/en".
+ * Ela é servida pelo mesmo app Next, assim o formulário chama /api/audit/free na mesma origem (sem CORS).
+ *
+ * As demais páginas ficam em duas árvores com layout raiz próprio: src/app/(pt) (português, URLs sem prefixo)
+ * e src/app/(en)/en (inglês). globalNotFound dá um 404 com layout para endereços fora das duas.
  */
 const nextConfig: NextConfig = {
   experimental: { globalNotFound: true },
+  async rewrites() {
+    return {
+      beforeFiles: [
+        { source: "/", destination: "/landing.html" },
+        { source: "/en", destination: "/landing-en.html" },
+      ],
+      afterFiles: [],
+      fallback: [],
+    };
+  },
   async redirects() {
     return [
-      // endereço da landing estática antiga
       { source: "/landing.html", destination: "/", permanent: true },
+      { source: "/landing-en.html", destination: "/en", permanent: true },
       // a imagem de compartilhamento virou JPG (60 KB em vez de 370 KB); links antigos continuam funcionando
       { source: "/og.png", destination: "/og.jpg", permanent: true },
     ];

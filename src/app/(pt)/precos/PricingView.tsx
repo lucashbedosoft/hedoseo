@@ -1,97 +1,130 @@
 import Link from "next/link";
 import { Fragment } from "react";
-import { annualDiscount, PLANS, type BillingCycle, type PlanId } from "@/lib/billing/plans";
+import { annualSaving, PIX_PERIOD_DAYS, PIX_YEAR_DAYS, PLANS, type BillingInterval, type PaidPlanId, type PlanId } from "@/lib/billing/plans";
 import { href } from "@/lib/i18n";
 import type { Lang } from "@/lib/lang";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 import { Reveal } from "@/components/hedo/client";
 import { Arrow, Check, Constellation, Dash, JsonLd, SiteFoot, SiteTop } from "@/components/hedo/chrome";
 import { CheckoutButtons } from "./CheckoutButtons";
-import { CycleProvider, CycleToggle, PlanPrice } from "./Cycle";
-import { PRICING_COPY, type Cell, type PayCard, type PlanItem } from "./copy";
 import { PromptTabs } from "./PromptTabs";
+import { CURRENCY_NOTE_EN, formatters, getCopy, USD_TITLE, type Cell } from "./copy";
 
-const ORDER: PlanId[] = ["free", "pro", "agency"];
-const { pro, agency } = PLANS;
+const ORDER: PlanId[] = ["free", "starter", "pro", "agency"];
+/** Plano em destaque nos cartões e na tabela: a entrada paga. */
+const FEATURED: PlanId = "starter";
 
-function CellView({ v, included, notIncluded }: { v: Cell; included: string; notIncluded: string }) {
+type Copy = ReturnType<typeof getCopy>;
+
+function CellView({ v, t }: { v: Cell; t: Copy }) {
   if (v === true)
     return (
       <>
         <Check />
-        <span className="sr-only">{included}</span>
+        <span className="sr-only">{t.included}</span>
       </>
     );
-  if (v === false) return <span aria-label={notIncluded}>—</span>;
+  if (v === false) return <span aria-label={t.notIncluded}>—</span>;
   return <>{v}</>;
 }
 
-function Items({ items }: { items: PlanItem[] }) {
-  return (
-    <ul>
-      {items.map((it, i) => (
-        <li key={i} className={it.cls}>
-          {it.icon === "check" ? <Check /> : <Dash />}
-          {it.body}
-        </li>
-      ))}
-    </ul>
-  );
+/** Preço de um plano pago no ciclo escolhido. Plano sem ciclo anual continua mensal. */
+function priceView(id: PaidPlanId, wanted: BillingInterval, t: Copy) {
+  const plan = PLANS[id];
+  const saving = annualSaving(id);
+  if (wanted === "year" && plan.annualPriceBRL && saving) {
+    return {
+      interval: "year" as const,
+      amount: plan.annualPriceBRL,
+      unit: t.unit.year,
+      note: t.priceNote.year(Math.round((plan.annualPriceBRL / 12) * 100) / 100, saving),
+    };
+  }
+  return {
+    interval: "month" as const,
+    amount: plan.priceBRL,
+    unit: t.unit.month,
+    note: plan.annualPriceBRL
+      ? t.priceNote.orAnnual(plan.annualPriceBRL, saving!.percent)
+      : wanted === "year"
+        ? t.priceNote.monthlyOnly
+        : t.priceNote.monthly,
+  };
 }
 
-function PayIcon({ icon }: { icon: PayCard["icon"] }) {
-  if (icon === "card")
-    return (
-      <svg className="pay-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" /><path d="M3 10h18M7 15h4" /></svg>
-    );
-  if (icon === "pix")
-    return (
-      <svg className="pay-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 9-9 9-9-9z" /><path d="m8 12 4-4 4 4-4 4z" /></svg>
-    );
-  if (icon === "currency")
-    return (
-      <svg className="pay-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18" /></svg>
-    );
+function Price({ v, lang }: { v: ReturnType<typeof priceView>; lang: Lang }) {
+  const { money, usd } = formatters(lang);
   return (
-    <svg className="pay-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="m8 12 3 3 5-6" /></svg>
+    <>
+      <p className="price">
+        <b>{money(v.amount)}</b>
+        <small>{v.unit}</small>
+      </p>
+      {lang === "en" ? (
+        <p className="price-note">
+          <span title={USD_TITLE}>
+            {usd(v.amount)}
+            {v.unit}.
+          </span>{" "}
+          {v.note}
+        </p>
+      ) : (
+        <p className="price-note">{v.note}</p>
+      )}
+    </>
   );
 }
 
 /**
- * Corpo da página de planos, usado por /precos e /en/pricing. Os textos ficam em copy.tsx.
- * Os preços são sempre em reais: a cobrança é em BRL pelo Mercado Pago nos dois idiomas.
+ * Corpo da página de planos, nos dois idiomas: /precos (português, igual ao de main) e /en/pricing.
+ * No inglês os preços continuam em reais, com uma dica "≈ US$", e não há Pix.
  */
-export function PricingView({ lang, loggedIn, cycle }: { lang: Lang; loggedIn: boolean; cycle: BillingCycle }) {
-  const t = PRICING_COPY[lang];
-  const pricingUrl = `${SITE_URL}${href(lang, "pricing")}`;
+export function PricingView({ lang, loggedIn, cycle }: { lang: Lang; loggedIn: boolean; cycle: BillingInterval }) {
+  const en = lang === "en";
+  const t = getCopy(lang);
+  const { money } = formatters(lang);
+  const name = t.planName;
+  const pricing = href(lang, "pricing");
+  const pv = { starter: priceView("starter", cycle, t), pro: priceView("pro", cycle, t), agency: priceView("agency", cycle, t) };
+  /** Menor desconto anual entre os planos, para o seletor não prometer mais do que entrega. */
+  const minSaving = Math.min(...(["starter", "pro"] as const).map((id) => annualSaving(id)!.percent));
+  const annualHref = en ? `${pricing}?cycle=annual` : `${pricing}?ciclo=anual`;
 
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
     name: SITE_NAME,
-    url: pricingUrl,
+    url: `${SITE_URL}${pricing}`,
     applicationCategory: "BusinessApplication",
     operatingSystem: "Web",
-    ...(lang === "en" && { inLanguage: "en" }),
     description: t.jsonLd.description,
-    offers: ORDER.map((id) => ({
-      "@type": "Offer",
-      name: t.jsonLd.offer(t.planName[id]),
-      price: PLANS[id].priceBRL.toFixed(2),
-      priceCurrency: "BRL",
-      url: pricingUrl,
-      ...(PLANS[id].priceBRL > 0 && {
-        priceSpecification: { "@type": "UnitPriceSpecification", price: PLANS[id].priceBRL.toFixed(2), priceCurrency: "BRL", unitText: "MONTH" },
-      }),
-    })),
+    offers: ORDER.flatMap((id) => {
+      const { priceBRL, annualPriceBRL } = PLANS[id];
+      const offer = (label: string, price: number, unit: "MONTH" | "ANN") => ({
+        "@type": "Offer",
+        name: label,
+        price: price.toFixed(2),
+        priceCurrency: "BRL",
+        url: `${SITE_URL}${pricing}`,
+        ...(price > 0 && {
+          priceSpecification: { "@type": "UnitPriceSpecification", price: price.toFixed(2), priceCurrency: "BRL", unitText: unit },
+        }),
+      });
+      return [
+        offer(t.jsonLd.offer(name[id]), priceBRL, "MONTH"),
+        ...(annualPriceBRL ? [offer(t.jsonLd.offerAnnual(name[id]), annualPriceBRL, "ANN")] : []),
+      ];
+    }),
   };
+
+  const altHref = href(en ? "pt" : "en", "pricing");
 
   return (
     <Reveal>
       <JsonLd data={jsonLd} />
       <div className="hero">
         <Constellation />
-        <SiteTop active="planos" loggedIn={loggedIn} lang={lang} altHref={href(lang === "en" ? "pt" : "en", "pricing")} />
+        <SiteTop active="planos" loggedIn={loggedIn} lang={lang} altHref={altHref} />
 
         <section className="wrap hero-in" aria-labelledby="precos-title">
           <div>
@@ -105,11 +138,10 @@ export function PricingView({ lang, loggedIn, cycle }: { lang: Lang; loggedIn: b
               {t.hero.sub}
             </p>
             <div className="ctas" data-fx style={{ ["--d" as string]: 350 }}>
-              <a className="btn btn-solid cut" href={`#${t.ids.plans}`}>
-                {`${t.hero.seePlans} `}
-                <Arrow />
+              <a className="btn btn-solid cut" href={`#${t.anchors.plans}`}>
+                {`${t.hero.seePlans} `}<Arrow />
               </a>
-              <a className="btn btn-line" href={`#${t.ids.compare}`}>
+              <a className="btn btn-line" href={`#${t.anchors.compare}`}>
                 <span>{t.hero.compareAll}</span>
               </a>
             </div>
@@ -117,8 +149,8 @@ export function PricingView({ lang, loggedIn, cycle }: { lang: Lang; loggedIn: b
 
           <div className="ticket-wrap" data-fx style={{ ["--d" as string]: 300 }} aria-hidden="true">
             <span className="float f1">
-              <small>{t.hero.floatSmall}</small>
-              <i>{t.hero.floatText}</i>
+              <small>{t.hero.floatFrom}</small>
+              <i>{t.hero.floatWhat}</i>
             </span>
             <div className="ticket">
               <p className="vlabel">{t.hero.vlabel}</p>
@@ -128,21 +160,18 @@ export function PricingView({ lang, loggedIn, cycle }: { lang: Lang; loggedIn: b
               </div>
               <div className="t-meta">
                 <p>
-                  <small>{t.hero.pagesAffected}</small>
+                  <small>{t.hero.affected}</small>
                   <b>3</b>
                 </p>
                 <p>
-                  <small>{t.hero.estLoss}</small>
-                  <b>
-                    {t.hero.lossValue}
-                    <i>{t.hero.lossPer}</i>
-                  </b>
+                  <small>{t.hero.loss}</small>
+                  <b>{t.hero.lossValue}</b>
                 </p>
               </div>
               <div className="t-grid">
                 <span />
-                <span className="t-col">{t.planName.free}</span>
-                <span className="t-col pro">{t.planName.pro}</span>
+                <span className="t-col">{t.hero.colFree}</span>
+                <span className="t-col pro">{t.hero.colPaid}</span>
                 {t.ticket.map(([label, inFree]) => (
                   <Fragment key={label}>
                     <span className="t-label">{label}</span>
@@ -160,45 +189,113 @@ export function PricingView({ lang, loggedIn, cycle }: { lang: Lang; loggedIn: b
       </div>
 
       <main id="conteudo">
-        <section className="plans" id={t.ids.plans} aria-label={t.plansLabel}>
-          <CycleProvider initial={cycle}>
-            <div className="wrap cycle-wrap">
-              <CycleToggle discountPct={Math.round(annualDiscount(pro) * 100)} lang={lang} />
-            </div>
-            <div className="wrap plan-grid">
-              <article className="plan" data-fx aria-labelledby="p-free">
-                <h2 id="p-free">{t.planName.free}</h2>
-                <p className="price">
-                  <b>{t.freePrice}</b>
-                  <small>{t.perMonth}</small>
-                </p>
-                <p className="for">{t.free.for}</p>
-                <Items items={t.free.items} />
-                <div className="actions">
-                  <Link className="btn btn-ghost" href={href(lang, loggedIn ? "audit" : "login")}>
-                    {t.free.cta(loggedIn)}
-                  </Link>
-                </div>
-              </article>
+        <section className="plans" id={t.anchors.plans} aria-label={t.plansLabel}>
+          <div className="wrap">
+            <nav className="cycle" aria-label={t.cycle.label} data-fx>
+              <Link href={`${pricing}#${t.anchors.plans}`} scroll={false} aria-current={cycle === "month" ? "true" : undefined}>
+                {t.cycle.monthly}
+              </Link>
+              <Link href={`${annualHref}#${t.anchors.plans}`} scroll={false} aria-current={cycle === "year" ? "true" : undefined}>
+                {t.cycle.annual(minSaving)}
+              </Link>
+            </nav>
+          </div>
+          <div className="wrap plan-grid four">
+            <article className="plan" data-fx aria-labelledby="p-free">
+              <h2 id="p-free">{name.free}</h2>
+              <p className="price">
+                <b>{money(0)}</b>
+                <small>{t.freeCard.unit}</small>
+              </p>
+              <p className="price-note">{t.freeCard.note}</p>
+              <p className="for">{t.freeCard.for}</p>
+              <ul>
+                {t.freeCard.items.map((item, i) => (
+                  <li key={i}>
+                    <Check />
+                    {item}
+                  </li>
+                ))}
+                {t.freeCard.no.map((item) => (
+                  <li key={item} className="no">
+                    <Dash />
+                    {item}
+                  </li>
+                ))}
+              </ul>
+              <div className="actions">
+                <Link className="btn btn-ghost" href={href(lang, loggedIn ? "audit" : "login")}>
+                  {loggedIn ? t.freeCard.ctaUser : t.freeCard.ctaGuest}
+                </Link>
+              </div>
+            </article>
 
-              <article className="plan best" data-fx style={{ ["--d" as string]: 150 }} aria-labelledby="p-pro">
-                <span className="badge">{t.pro.badge}</span>
-                <h2 id="p-pro">{t.planName.pro}</h2>
-                <PlanPrice monthly={pro.priceBRL} annual={pro.annualPriceBRL} lang={lang} />
-                <p className="for">{t.pro.for}</p>
-                <Items items={t.pro.items} />
-                <CheckoutButtons plan="pro" planName={t.planName.pro} loggedIn={loggedIn} primary lang={lang} />
-              </article>
+            <article className="plan best" data-fx style={{ ["--d" as string]: 120 }} aria-labelledby="p-starter">
+              <span className="badge">{t.starterCard.badge}</span>
+              <h2 id="p-starter">{name.starter}</h2>
+              <Price v={pv.starter} lang={lang} />
+              <p className="for">{t.starterCard.for}</p>
+              <ul>
+                {t.starterCard.key.map((item, i) => (
+                  <li key={`k${i}`} className="key">
+                    <Check />
+                    {item}
+                  </li>
+                ))}
+                {t.starterCard.items.map((item, i) => (
+                  <li key={i}>
+                    <Check />
+                    {item}
+                  </li>
+                ))}
+              </ul>
+              <CheckoutButtons
+                plan="starter"
+                planName={name.starter}
+                loggedIn={loggedIn}
+                primary
+                interval={pv.starter.interval}
+                lang={lang}
+              />
+            </article>
 
-              <article className="plan" data-fx style={{ ["--d" as string]: 300 }} aria-labelledby="p-agency">
-                <h2 id="p-agency">{t.planName.agency}</h2>
-                <PlanPrice monthly={agency.priceBRL} annual={agency.annualPriceBRL} lang={lang} />
-                <p className="for">{t.agency.for}</p>
-                <Items items={t.agency.items} />
-                <CheckoutButtons plan="agency" planName={t.planName.agency} loggedIn={loggedIn} primary={false} lang={lang} />
-              </article>
-            </div>
-          </CycleProvider>
+            <article className="plan" data-fx style={{ ["--d" as string]: 240 }} aria-labelledby="p-pro">
+              <h2 id="p-pro">{name.pro}</h2>
+              <Price v={pv.pro} lang={lang} />
+              <p className="for">{t.proCard.for}</p>
+              <ul>
+                {t.proCard.items.map((item, i) => (
+                  <li key={i}>
+                    <Check />
+                    {item}
+                  </li>
+                ))}
+              </ul>
+              <CheckoutButtons plan="pro" planName={name.pro} loggedIn={loggedIn} primary={false} interval={pv.pro.interval} lang={lang} />
+            </article>
+
+            <article className="plan" data-fx style={{ ["--d" as string]: 360 }} aria-labelledby="p-agency">
+              <h2 id="p-agency">{name.agency}</h2>
+              <Price v={pv.agency} lang={lang} />
+              <p className="for">{t.agencyCard.for}</p>
+              <ul>
+                {t.agencyCard.items.map((item, i) => (
+                  <li key={i}>
+                    <Check />
+                    {item}
+                  </li>
+                ))}
+              </ul>
+              <CheckoutButtons
+                plan="agency"
+                planName={name.agency}
+                loggedIn={loggedIn}
+                primary={false}
+                interval={pv.agency.interval}
+                lang={lang}
+              />
+            </article>
+          </div>
         </section>
 
         <section className="section" aria-labelledby="pro-title">
@@ -206,14 +303,14 @@ export function PricingView({ lang, loggedIn, cycle }: { lang: Lang; loggedIn: b
             <div className="section-head">
               <div>
                 <p className="eyebrow" data-fx>
-                  {t.proSection.eyebrow}
+                  {t.gainsHead.eyebrow}
                 </p>
                 <h2 id="pro-title" data-fx style={{ ["--d" as string]: 100 }}>
-                  {t.proSection.title}
+                  {t.gainsHead.title}
                 </h2>
               </div>
               <p className="lead" data-fx style={{ ["--d" as string]: 250 }}>
-                {t.proSection.lead}
+                {t.gainsHead.lead}
               </p>
             </div>
             <ol className="gains">
@@ -251,17 +348,12 @@ export function PricingView({ lang, loggedIn, cycle }: { lang: Lang; loggedIn: b
             <div className="unlock" data-fx>
               <div className="unlock-head">
                 <p className="vlabel">{t.example.vlabel}</p>
-                <h3>
-                  {`${t.example.issue} `}
-                  <span>{t.example.where}</span>
-                </h3>
+                <h3>{t.example.issue}</h3>
               </div>
               <div className="unlock-grid">
                 <div className="side free">
-                  <p className="side-tag">{t.planName.free}</p>
-                  <p className="side-txt">
-                    {t.example.freeText} <q>{t.example.freeQuote}</q>
-                  </p>
+                  <p className="side-tag">{t.example.freeTag}</p>
+                  <p className="side-txt">{t.example.freeText}</p>
                   <div className="locked">
                     <div className="locked-lines" aria-hidden="true">
                       <i />
@@ -282,9 +374,9 @@ export function PricingView({ lang, loggedIn, cycle }: { lang: Lang; loggedIn: b
                   <p className="side-note">{t.example.freeNote}</p>
                 </div>
                 <div className="side pro">
-                  <p className="side-tag">{t.planName.pro}</p>
+                  <p className="side-tag">{t.example.paidTag}</p>
                   <PromptTabs lang={lang} />
-                  <p className="side-note">{t.example.proNote}</p>
+                  <p className="side-note">{t.example.paidNote}</p>
                 </div>
               </div>
             </div>
@@ -296,26 +388,26 @@ export function PricingView({ lang, loggedIn, cycle }: { lang: Lang; loggedIn: b
             <div className="section-head">
               <div>
                 <p className="eyebrow" data-fx>
-                  {t.fitSection.eyebrow}
+                  {t.fitHead.eyebrow}
                 </p>
                 <h2 id="fit-title" data-fx style={{ ["--d" as string]: 100 }}>
-                  {t.fitSection.title}
+                  {t.fitHead.title}
                 </h2>
               </div>
               <p className="lead" data-fx style={{ ["--d" as string]: 250 }}>
-                {t.fitSection.lead}
+                {t.fitHead.lead}
               </p>
             </div>
-            <div className="fit">
+            <div className="fit four">
               {t.fit.map((f, i) => (
-                <div key={f.plan} className={`fit-col${f.plan === "pro" ? " pro" : ""}`} data-fx style={{ ["--d" as string]: i * 120 }}>
-                  <p className="side-tag">{t.planName[f.plan]}</p>
+                <div key={f.plan} className={`fit-col${f.plan === FEATURED ? " pro" : ""}`} data-fx style={{ ["--d" as string]: i * 120 }}>
+                  <p className="side-tag">{name[f.plan]}</p>
                   <h3>{f.title}</h3>
                   <ul>
-                    {f.items.map((s) => (
-                      <li key={s}>
+                    {f.items.map((item) => (
+                      <li key={item}>
                         <Check />
-                        {s}
+                        {item}
                       </li>
                     ))}
                   </ul>
@@ -325,7 +417,7 @@ export function PricingView({ lang, loggedIn, cycle }: { lang: Lang; loggedIn: b
           </div>
         </section>
 
-        <section className="section" id={t.ids.compare} aria-labelledby="inclui-title">
+        <section className="section" id={t.anchors.compare} aria-labelledby="inclui-title">
           <div className="wrap">
             <div className="section-head">
               <div>
@@ -341,14 +433,14 @@ export function PricingView({ lang, loggedIn, cycle }: { lang: Lang; loggedIn: b
               </p>
             </div>
 
-            <div className="cmp" role="table" aria-label={t.compare.tableLabel} data-fx>
+            <div className="cmp four" role="table" aria-label={t.compare.tableLabel} data-fx>
               <div className="cmp-row head" role="row">
                 <span className="blank" role="columnheader">
                   <span className="sr-only">{t.compare.feature}</span>
                 </span>
                 {ORDER.map((id) => (
-                  <span key={id} role="columnheader" className={id === "pro" ? "pro" : undefined}>
-                    {t.planName[id]}
+                  <span key={id} role="columnheader" className={id === FEATURED ? "pro" : undefined}>
+                    {name[id]}
                   </span>
                 ))}
               </div>
@@ -356,9 +448,9 @@ export function PricingView({ lang, loggedIn, cycle }: { lang: Lang; loggedIn: b
                 <Fragment key={g.title}>
                   <div className="cmp-row group" role="row">
                     <span role="rowheader">{g.title}</span>
-                    <span className="g-fill" role="cell" />
-                    <span className="g-fill pro" role="cell" />
-                    <span className="g-fill" role="cell" />
+                    {ORDER.map((id) => (
+                      <span key={id} className={`g-fill${id === FEATURED ? " pro" : ""}`} role="cell" />
+                    ))}
                   </div>
                   {g.rows.map((r) => (
                     <div className="cmp-row" role="row" key={r.label}>
@@ -370,9 +462,9 @@ export function PricingView({ lang, loggedIn, cycle }: { lang: Lang; loggedIn: b
                         <div
                           key={ORDER[i]}
                           role="cell"
-                          className={`cmp-val${ORDER[i] === "pro" ? " pro" : ""}${v === false ? " dim" : ""}`}
+                          className={`cmp-val${ORDER[i] === FEATURED ? " pro" : ""}${v === false ? " dim" : ""}`}
                         >
-                          <CellView v={v} included={t.included} notIncluded={t.notIncluded} />
+                          <CellView v={v} t={t} />
                         </div>
                       ))}
                     </div>
@@ -399,13 +491,32 @@ export function PricingView({ lang, loggedIn, cycle }: { lang: Lang; loggedIn: b
               </p>
             </div>
             <div className="pay">
-              {t.pay.cards.map((c, i) => (
-                <div key={c.title} className="pay-card" data-fx style={i ? { ["--d" as string]: i * 120 } : undefined}>
-                  <PayIcon icon={c.icon} />
-                  <h3>{c.title}</h3>
-                  <p>{c.text}</p>
+              <div className="pay-card" data-fx>
+                <svg className="pay-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" /><path d="M3 10h18M7 15h4" /></svg>
+                <h3>{t.pay.card.title}</h3>
+                <p>{t.pay.card.text}</p>
+              </div>
+              {en ? (
+                <div className="pay-card" data-fx style={{ ["--d" as string]: 120 }}>
+                  <svg className="pay-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M15 9.5c-.6-1-1.7-1.5-3-1.5-1.7 0-3 .9-3 2.1 0 2.9 6 1.4 6 4.2 0 1.2-1.3 2.2-3 2.2-1.4 0-2.6-.6-3.1-1.6M12 6v2M12 16.5v1.5" /></svg>
+                  <h3>{CURRENCY_NOTE_EN.title}</h3>
+                  <p>{CURRENCY_NOTE_EN.text}</p>
                 </div>
-              ))}
+              ) : (
+                <div className="pay-card" data-fx style={{ ["--d" as string]: 120 }}>
+                  <svg className="pay-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 9-9 9-9-9z" /><path d="m8 12 4-4 4 4-4 4z" /></svg>
+                  <h3>Pix</h3>
+                  <p>
+                    Cada pagamento libera {PIX_PERIOD_DAYS} dias do plano, ou {PIX_YEAR_DAYS} dias no anual à vista. Não
+                    renova sozinho: quando acabar, você paga de novo se quiser continuar.
+                  </p>
+                </div>
+              )}
+              <div className="pay-card" data-fx style={{ ["--d" as string]: 240 }}>
+                <svg className="pay-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="m8 12 3 3 5-6" /></svg>
+                <h3>{t.pay.activation.title}</h3>
+                <p>{t.pay.activation.text}</p>
+              </div>
             </div>
           </div>
         </section>
@@ -420,15 +531,14 @@ export function PricingView({ lang, loggedIn, cycle }: { lang: Lang; loggedIn: b
             </p>
             <div data-fx style={{ ["--d" as string]: 220 }}>
               <Link className="btn btn-solid" href={href(lang, "audit")}>
-                {`${t.end.cta} `}
-                <Arrow />
+                {`${t.end.cta} `}<Arrow />
               </Link>
             </div>
           </div>
         </section>
       </main>
 
-      <SiteFoot lang={lang} altHref={href(lang === "en" ? "pt" : "en", "pricing")} />
+      <SiteFoot lang={lang} altHref={altHref} />
     </Reveal>
   );
 }

@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { Report } from "@/components/report/Report";
 import { compareAudits } from "@/lib/history/compare";
 import type { AuditRow, SiteRow } from "@/lib/history/save";
+import { PLANS } from "@/lib/billing/plans";
 import { href } from "@/lib/i18n";
 import type { Lang } from "@/lib/lang";
 import { applyFixAccess } from "@/lib/plan-features";
@@ -19,6 +20,8 @@ const COPY = {
     back: "← Meus sites",
     eyebrow: "Site",
     auditNow: "Auditar agora",
+    weeklyLocked: "A reauditoria semanal com alerta por e‑mail faz parte dos planos pagos.",
+    seePlans: (p: number) => `Ver planos a partir de R$ ${p}/mês`,
     empty: "Nenhuma auditoria salva ainda. Clique em Auditar agora.",
     overTime: "Nota ao longo do tempo",
     lastOn: (d: string) => `Última auditoria em ${d}`,
@@ -38,6 +41,8 @@ const COPY = {
     back: "← My sites",
     eyebrow: "Site",
     auditNow: "Audit now",
+    weeklyLocked: "Weekly re-audits with email alerts are part of the paid plans.",
+    seePlans: (p: number) => `See plans from R$${p}/mo`,
     empty: "No saved audits yet. Click Audit now.",
     overTime: "Score over time",
     lastOn: (d: string) => `Last audit on ${d}`,
@@ -119,7 +124,13 @@ export async function SiteView({ id, lang }: { id: string; lang: Lang }) {
         <AuditForm initialUrl={site.url} label={t.auditNow} lang={lang} />
       </div>
       <div className="panel site-settings">
-        <SiteToggles siteId={site.id} weekly={site.weekly_enabled} alerts={site.email_alerts} paid={plan !== "free"} lang={lang} />
+        {PLANS[plan].limits.weeklyReaudit ? (
+          <SiteToggles siteId={site.id} weekly={site.weekly_enabled} alerts={site.email_alerts} lang={lang} />
+        ) : (
+          <p className="side-note">
+            {t.weeklyLocked} <Link href={href(lang, "pricing")}>{t.seePlans(PLANS.starter.priceBRL)}</Link>
+          </p>
+        )}
         <DeleteSiteButton siteId={site.id} lang={lang} />
       </div>
 

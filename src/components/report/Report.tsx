@@ -2,13 +2,49 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import type { AuditReport, FixItem, FixPrompt, Issue, LossRange, Severity } from "@/lib/report-types";
+import type { AuditReport, FixItem, FixPrompt, GeoSummary, Issue, LossRange, Severity } from "@/lib/report-types";
 import { categoryLabel, SEVERITY_META, scoreLabel, severityLabel } from "@/lib/report-meta";
 import { PLANS } from "@/lib/billing/plans";
 import { href } from "@/lib/i18n";
 import type { Lang } from "@/lib/lang";
+import { trackClick } from "@/lib/track-client";
 
 const PRO = PLANS.pro.limits;
+const STARTER_PRICE = PLANS.starter.priceBRL;
+
+/** Bloco de GEO: o site está pronto para ser lido e citado por ChatGPT, Gemini, Claude e Perplexity? */
+function GeoBlock({ geo, lang }: { geo: GeoSummary; lang: Lang }) {
+  const g = COPY[lang].geo;
+  return (
+    <section className="r-geo" aria-labelledby="geo-title">
+      <div className="r-geo-head">
+        <div>
+          <p className="vlabel">{g.eyebrow}</p>
+          <h2 id="geo-title">{g.title}</h2>
+          <p>{g.text}</p>
+        </div>
+        <p className="r-geo-score">
+          <b>
+            {geo.passed}
+            <small>/{geo.total}</small>
+          </b>
+          <span>{g.ready}</span>
+        </p>
+      </div>
+      <ul>
+        {geo.items.map((i) => (
+          <li key={i.id} className={`geo-${i.status}`}>
+            <span className="geo-tag">{g.status[i.status]}</span>
+            <div>
+              <b>{i.label}</b>
+              <p>{i.detail}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 
 const mid = (l: LossRange) => (l.minBRL + l.maxBRL) / 2;
 const scoreTone = (s: number) => (s >= 85 ? "good" : s >= 60 ? "mid" : "bad");
@@ -26,7 +62,7 @@ const COPY = {
     aiPrompts: "Prompts para IA",
     whichTool: "Para qual ferramenta",
     whatToDo: "O que fazer",
-    seePro: "Ver o plano Pro",
+    unlockFrom: `Desbloquear a partir de R$\u00a0${STARTER_PRICE}/mês`,
     fixForMe: "Conserta pra mim",
     morePages: (n: number) => `E mais ${n} páginas com a mesma correção.`,
     affected: "Páginas afetadas",
@@ -44,14 +80,23 @@ const COPY = {
     foundSub: "Em ordem de impacto. Abra um problema para ver a correção.",
     filter: "Filtrar por gravidade",
     all: "Todos",
-    lockedHead: (n: number) => `${n} ${n === 1 ? "problema tem" : "problemas têm"} correção pronta no plano Pro.`,
-    lockedTail: "No Grátis, só o problema mais importante vem com ela.",
+    lockedHead: (n: number) =>
+      `${n} ${n === 1 ? "problema tem" : "problemas têm"} correção pronta nos planos pagos, a partir de R$\u00a0${STARTER_PRICE}/mês.`,
+    lockedTail: "No Grátis, só uma melhoria simples vem com a correção, como amostra.",
     lockedItems: [
       "O código certo para colar em cada página afetada",
       "Prompts para editor de código, ChatGPT ou Gemini, servidor e textos",
-      `Auditoria mais funda: até ${PRO.maxPagesPerAudit.toLocaleString("pt-BR")} páginas e ${PRO.crawl.maxDepth} níveis de links`,
+      "Reauditoria semanal com alerta por e‑mail quando a nota cai",
+      `No Pro, auditoria mais funda: até ${PRO.maxPagesPerAudit.toLocaleString("pt-BR")} páginas e ${PRO.crawl.maxDepth} níveis de links`,
     ],
-    seeProShort: "Ver o Pro",
+    seeProShort: "Desbloquear correções",
+    geo: {
+      eyebrow: "GEO · Otimização para IAs",
+      title: "O site está pronto para ChatGPT, Gemini e Claude?",
+      text: "Conferimos se as IAs conseguem ler o site e entender quem você é. As correções de cada item estão na lista de problemas, na área Busca com IA.",
+      ready: "itens prontos",
+      status: { pass: "Pronto", warn: "Parcial", fail: "Corrigir", unknown: "Sem dados" },
+    },
     empty: "Nenhum problema nesta gravidade.",
     pages: (n: number): string => (n === 1 ? "página" : "páginas"),
     fixReady: " · correção pronta",
@@ -66,7 +111,7 @@ const COPY = {
     aiPrompts: "AI prompts",
     whichTool: "Which tool",
     whatToDo: "What to do",
-    seePro: "See the Pro plan",
+    unlockFrom: `Unlock from R$${STARTER_PRICE}/mo`,
     fixForMe: "Fix it for me",
     morePages: (n: number) => `And ${n} more pages with the same fix.`,
     affected: "Affected pages",
@@ -84,14 +129,23 @@ const COPY = {
     foundSub: "Ordered by impact. Open an issue to see the fix.",
     filter: "Filter by severity",
     all: "All",
-    lockedHead: (n: number) => `${n} ${n === 1 ? "issue has" : "issues have"} a ready-made fix on the Pro plan.`,
-    lockedTail: "On Free, only the most important issue includes it.",
+    lockedHead: (n: number) =>
+      `${n} ${n === 1 ? "issue has" : "issues have"} a ready-made fix on the paid plans, from R$${STARTER_PRICE}/mo.`,
+    lockedTail: "On Free, only one simple improvement comes with its fix, as a sample.",
     lockedItems: [
       "The right code to paste on every affected page",
-      "Prompts for code editors, ChatGPT or Gemini, servers and copy",
-      `Deeper audits: up to ${PRO.maxPagesPerAudit.toLocaleString("en-US")} pages and ${PRO.crawl.maxDepth} link levels`,
+      "Prompts for your code editor, ChatGPT or Gemini, server and copy",
+      "Weekly re-audits with an email alert when the score drops",
+      `On Pro, deeper audits: up to ${PRO.maxPagesPerAudit.toLocaleString("en-US")} pages and ${PRO.crawl.maxDepth} link levels`,
     ],
-    seeProShort: "See Pro",
+    seeProShort: "Unlock fixes",
+    geo: {
+      eyebrow: "GEO · AI optimization",
+      title: "Is the site ready for ChatGPT, Gemini and Claude?",
+      text: "We check whether AI tools can read the site and understand who you are. The fix for each item is in the issue list, under AI search.",
+      ready: "items ready",
+      status: { pass: "Ready", warn: "Partial", fail: "Fix", unknown: "No data" },
+    },
     empty: "No issues at this severity.",
     pages: (n: number) => (n === 1 ? "page" : "pages"),
     fixReady: " · fix ready",
@@ -159,7 +213,10 @@ function IssueBody({ issue, t, lang }: { issue: Issue; t: Copy; lang: Lang }) {
               <path d="M8 11V7a4 4 0 0 1 8 0v4" />
             </svg>
             <span>
-              {fix.howTo} <Link href={href(lang, "pricing")}>{t.seePro}</Link>
+              {fix.howTo}{" "}
+              <Link href={href(lang, "pricing")} onClick={() => trackClick("unlock_click")}>
+                {t.unlockFrom}
+              </Link>
             </span>
           </p>
         </div>
@@ -311,6 +368,8 @@ export function Report({
         ))}
       </div>
 
+      {report.geo && <GeoBlock geo={report.geo} lang={lang} />}
+
       <div className="r-issues-head">
         <div>
           <h2>{t.found}</h2>
@@ -340,7 +399,7 @@ export function Report({
               ))}
             </ul>
           </div>
-          <Link className="btn btn-solid" href={href(lang, "pricing")}>
+          <Link className="btn btn-solid" href={href(lang, "pricing")} onClick={() => trackClick("unlock_click")}>
             {t.seeProShort}
           </Link>
         </div>

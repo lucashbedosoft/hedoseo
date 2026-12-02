@@ -36,6 +36,7 @@ export const config = {
   // não precisam esperar a consulta ao Supabase a cada visita.
   matcher: [
     "/painel/:path*",
+    "/admin/:path*",
     "/entrar/:path*",
     "/auth/:path*",
     "/precos/:path*",

@@ -1,7 +1,7 @@
 import { getBilling } from "@/lib/billing";
 import type { FixPlan } from "@/lib/plan-features";
 
-/** Plano da conta, para mostrar só o que ele libera. Na dúvida, Grátis. */
+/** Plano da conta, para mostrar só as correções que ele libera. Na dúvida, Grátis. */
 export async function planOf(user: { id: string; email?: string }): Promise<FixPlan> {
   if (!user.email) return "free";
   try {

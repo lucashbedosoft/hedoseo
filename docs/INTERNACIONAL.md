@@ -9,13 +9,14 @@ pagamento continua pelo Mercado Pago nos dois idiomas.
   - `src/app/(pt)/...`: `<html lang="pt-BR">`. As URLs de sempre (`/`, `/precos`, `/painel`...) não mudaram.
   - `src/app/(en)/en/...`: `<html lang="en">`.
   - `api/`, `auth/`, `sitemap.ts` e `robots.ts` ficam na raiz e servem os dois idiomas.
+  - A home é HTML estático: `public/landing.html` em `/` e `public/landing-en.html` em `/en` (rewrites em
+    `next.config.ts`). Texto novo na landing precisa ir para os dois arquivos.
   - `src/app/global-not-found.tsx` é o 404 de endereços que não caem em nenhuma das duas árvores (em português).
     Endereços `/en/...` inexistentes caem em `src/app/(en)/en/[...rest]` e mostram o 404 em inglês.
 - **Telas compartilhadas:** as telas maiores são um componente só, com a prop `lang`, usado pelas duas rotas:
   - login: `src/components/auth/`;
   - painel: `src/components/dashboard/`;
   - auditoria: `src/components/audit/AuditPage.tsx`;
-  - home: `src/components/home/HomeScanner.tsx`;
   - preços: `src/app/(pt)/precos/PricingView.tsx`.
 - **Rotas por idioma:** `ROUTES` e `href(lang, chave)` em `src/lib/i18n.ts`:
 
@@ -37,14 +38,13 @@ pagamento continua pelo Mercado Pago nos dois idiomas.
   - o motor recebe `runAudit(url, opts, business, lang)`;
   - checks: `src/lib/checks/en.ts`;
   - correções e prompts: `src/lib/fixes`;
-  - perda estimada e erros de acesso também saem traduzidos;
+  - perda estimada, bloco de GEO (`src/lib/geo.ts`), recomendação de plano e erros de acesso também saem traduzidos;
   - o PageSpeed é consultado com `locale=en`.
 
   O relatório guarda `lang`. A reauditoria semanal repete o idioma da última auditoria do site, e o e-mail de
   alerta sai nesse idioma.
 - **Pagamento em inglês:**
-  - preço em R$, com uma estimativa em US$ ao lado (`USD_PER_BRL` em `src/app/(pt)/precos/Cycle.tsx`, só para
-    exibição);
+  - preço em R$, com uma estimativa em US$ ao lado (`USD_PER_BRL` na página de preços, só para exibição);
   - só cartão, sem Pix;
   - o checkout recebe `lang` e devolve o cliente para `/en/subscription/return`.
 

@@ -131,10 +131,30 @@ export interface AuditReport {
   engineVersion?: number;
   /** a velocidade real do Google (PageSpeed) entrou nesta auditoria */
   pageSpeed?: boolean;
+  /** preparo do site para ChatGPT, Gemini, Claude e Perplexity (ausente em relatórios antigos) */
+  geo?: GeoSummary;
   /** se o Pro vale a pena para este site, com o motivo (honesto: pode dizer que o Grátis basta) */
   planAdvice?: PlanAdvice;
-  /** idioma dos textos do relatório ("pt" quando ausente) */
+  /** idioma dos textos (ausente em relatórios antigos = português) */
   lang?: "pt" | "en";
+}
+
+/** Um item do bloco de GEO: pronto, parcial, com problema ou não deu para conferir. */
+export interface GeoItem {
+  id: string;
+  label: string;
+  status: "pass" | "warn" | "fail" | "unknown";
+  /** frase pronta para a tela */
+  detail: string;
+}
+
+/** GEO (otimização para IAs): llms.txt, JSON-LD e liberação dos robôs de IA no robots.txt. */
+export interface GeoSummary {
+  /** 0-100: fração dos itens conferidos que estão prontos (parcial vale metade) */
+  score: number;
+  passed: number;
+  total: number;
+  items: GeoItem[];
 }
 
 export interface PlanAdvice {
@@ -170,25 +190,6 @@ export interface PreviewIssue {
   affectedCount: number;
   /** Uma URL de exemplo, para o usuário reconhecer o problema no próprio site. */
   exampleUrl: string | null;
-  /** onde o problema pesa: no Google/Bing, nas respostas de IA, ou nos dois */
-  affects: ("google" | "ai")[];
-  /** perda estimada por mês (estimativa) */
-  loss?: LossRange;
-  /** correção completa com os prompts: vem só no problema liberado no plano Grátis */
-  fix?: IssueFix;
-  /** a correção e os prompts existem, mas estão no Pro */
-  locked?: boolean;
-  /** quantos prompts prontos este problema tem (para mostrar o que está bloqueado) */
-  promptCount?: number;
-}
-
-/** Problema que ficou fora da prévia: só o nome e o tamanho, sem páginas nem correção. */
-export interface LockedPreviewIssue {
-  id: string;
-  title: string;
-  severity: Severity;
-  category: Category;
-  affectedCount: number;
 }
 
 /**
@@ -204,32 +205,17 @@ export interface FreeAuditPreview {
   totals: { issues: number; critical: number; warning: number; notice: number };
   /** Os problemas mais urgentes, já em ordem de prioridade. */
   topIssues: PreviewIssue[];
+  /** Os demais problemas encontrados: só nome e gravidade (detalhes ficam para a conta). */
+  otherIssues: { severity: Severity; category: Category; title: string }[];
+  /** Perda estimada por mês, somando todos os problemas. */
+  loss?: { minBRL: number; maxBRL: number; headline: string };
+  /** Preparo do site para as IAs (GEO). */
+  geo?: GeoSummary;
   /** Problemas que ficam bloqueados até o cadastro, por gravidade. */
   locked: { issues: number; critical: number; warning: number; notice: number };
-  /** nomes dos problemas bloqueados (até 12), para o visitante ver o que o Pro destrava */
-  lockedIssues?: LockedPreviewIssue[];
   /** quantas verificações rodaram */
   checksRun?: number;
   planAdvice?: PlanAdvice;
-  /** checklist da página inicial (title, description, headings, canonical, OG, robots, sitemap, tempo, JSON-LD, IA) */
-  checklist?: ChecklistItem[];
-  /** quanto a análise levou, em ms */
-  durationMs?: number;
-  /** idioma dos textos ("pt" quando ausente) */
+  /** idioma dos textos (ausente em relatórios antigos = português) */
   lang?: "pt" | "en";
-}
-
-export type ChecklistStatus = "pass" | "warn" | "fail";
-
-/** Um item verificado na página inicial, com o que achamos e por que importa. */
-export interface ChecklistItem {
-  id: string;
-  /** "search" = Google e Bing; "ai" = citação em ChatGPT, Perplexity, Gemini (GEO) */
-  group: "search" | "ai";
-  label: string;
-  status: ChecklistStatus;
-  /** o que encontramos, com o valor real (ex.: o título e o tamanho) */
-  found: string;
-  /** impacto na busca ou na IA, em uma frase */
-  impact: string;
 }

@@ -30,19 +30,27 @@ describe("prévia grátis", () => {
     expect(p.topIssues[0]).toMatchObject({ affectedCount: 2, exampleUrl: "https://ex.com/1" });
     expect(p.topIssues[2].exampleUrl).toBeNull();
     expect(JSON.stringify(p)).not.toContain("https://ex.com/2");
-    // os bloqueados aparecem só pelo nome e pela contagem, sem nenhuma URL
-    expect(p.topIssues.map((i) => i.id)).not.toContain("d");
-    expect(p.lockedIssues).toEqual([
-      { id: "d", title: "d", severity: "warning", category: "onpage", affectedCount: 1 },
-      { id: "e", title: "e", severity: "notice", category: "onpage", affectedCount: 1 },
-    ]);
-    expect(JSON.stringify(p.lockedIssues)).not.toContain("https://");
+    expect(JSON.stringify(p)).not.toContain('"id":"d"');
   });
 
   it("conta o total e o que ficou bloqueado por gravidade", () => {
     expect(p.totals).toEqual({ issues: 5, critical: 2, warning: 2, notice: 1 });
     expect(p.locked).toEqual({ issues: 2, critical: 0, warning: 1, notice: 1 });
     expect(p.score).toBe(71);
+  });
+
+  it("lista o nome e a gravidade dos demais problemas, sem descrição nem URLs", () => {
+    expect(p.otherIssues).toEqual([
+      { severity: "warning", category: "onpage", title: "d" },
+      { severity: "notice", category: "onpage", title: "e" },
+    ]);
+    expect(JSON.stringify(p)).not.toContain("https://ex.com/4");
+  });
+
+  it("leva a perda estimada em R$ quando o relatório tem", () => {
+    expect(p.loss).toBeUndefined();
+    const loss = { visits: 10, minBRL: 100, maxBRL: 300, headline: "h", assumptions: { monthlyVisits: 1, conversionRate: 0, averageTicketBRL: 0, provided: false } };
+    expect(toFreePreview({ ...report, loss }).loss).toEqual({ minBRL: 100, maxBRL: 300, headline: "h" });
   });
 });
 

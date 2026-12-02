@@ -39,14 +39,14 @@
 .hp .auth-back:hover { color: var(--ivory); }
 
 .hp .notice { margin-top: 22px; padding: 14px 16px; font-size: 14.5px; line-height: 1.5; border-left: 2px solid; }
-.hp .notice.err { border-color: #fecaca; background: #fef2f2; color: #991b1b; }
+.hp .notice.err { border-color: #d9826b; background: rgba(217, 130, 107, 0.1); color: #f0c4b6; }
 .hp .notice.ok { border-color: var(--brass); background: rgba(var(--brass-rgb), 0.1); color: var(--ivory); }
 
 .hp .auth-form { display: grid; gap: 20px; margin-top: 28px; }
 .hp .field { display: grid; gap: 10px; }
 .hp .field input {
-  width: 100%; min-height: 52px; padding: 0 16px; border: 1px solid var(--hair-2); border-radius: 8px;
-  background: var(--bg); color: var(--ivory); font: 400 16px/1 var(--body);
+  width: 100%; min-height: 52px; padding: 0 16px; border: 1px solid var(--hair-2); border-radius: 0;
+  background: rgba(20, 19, 17, 0.6); color: var(--ivory); font: 400 16px/1 var(--body);
   transition: border-color 0.35s ease, background-color 0.35s ease;
 }
 .hp .field input::placeholder { color: rgba(var(--ivory-rgb), 0.32); }
@@ -69,8 +69,3 @@
   .hp .auth-card { padding: 28px 20px 34px; }
   .hp .auth-card h1 { margin-top: 24px; }
 }
-
-/* Tema corporativo */
-.hp .auth-main::before { display: none; }
-.hp .auth-card { border-radius: 12px; }
-.hp .auth-card::before { background: var(--bg); }

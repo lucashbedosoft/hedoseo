@@ -5,8 +5,40 @@ import type { Lang } from "@/lib/lang";
 type Active = "planos" | "auditoria" | "painel" | null;
 
 const T = {
-  pt: { home: "Hedoseo, início", main: "Principal", start: "Início", audit: "Auditoria", plans: "Planos", sites: "Meus sites", login: "Entrar", analyze: "Analisar grátis", footer: "Links do rodapé", freeAudit: "Auditoria de SEO grátis", guides: "Guias de SEO", other: "English", otherLang: "en", otherPath: "/en" },
-  en: { home: "Hedoseo, home", main: "Main", start: "Home", audit: "Audit", plans: "Pricing", sites: "My sites", login: "Log in", analyze: "Free audit", footer: "Footer links", freeAudit: "Free SEO audit", guides: "SEO guides", other: "Português", otherLang: "pt-BR", otherPath: "/" },
+  pt: {
+    home: "Hedoseo, início",
+    main: "Principal",
+    start: "Início",
+    audit: "Auditoria",
+    guides: "Guias",
+    plans: "Planos",
+    sites: "Meus sites",
+    login: "Entrar",
+    analyze: "Analisar grátis",
+    footer: "Links do rodapé",
+    freeAudit: "Auditoria de SEO grátis",
+    seoGuides: "Guias de SEO",
+    other: "English",
+    otherLang: "en",
+    otherPath: "/en",
+  },
+  en: {
+    home: "Hedoseo, home",
+    main: "Main",
+    start: "Home",
+    audit: "Audit",
+    guides: "Guides",
+    plans: "Pricing",
+    sites: "My sites",
+    login: "Log in",
+    analyze: "Free audit",
+    footer: "Footer links",
+    freeAudit: "Free SEO audit",
+    seoGuides: "SEO guides",
+    other: "Português",
+    otherLang: "pt-BR",
+    otherPath: "/",
+  },
 };
 
 /** Cabeçalho das páginas do app, igual ao da home. Fica por cima do painel .hero. */
@@ -24,24 +56,26 @@ export function SiteTop({
 }) {
   const cur = (k: Active) => (active === k ? ({ "aria-current": "page" } as const) : {});
   const t = T[lang];
+  const home = href(lang, "home");
   return (
     <header className="top">
-      <Link className="logo" href={href(lang, "home")} aria-label={t.home}>
+      {/* a home é a landing estática (public/landing*.html): <a> comum evita o 404 do prefetch do Next */}
+      <a className="logo" href={home} aria-label={t.home}>
         <svg viewBox="0 0 26 26" fill="none" aria-hidden="true">
           <path d="M4 3v20M4 13h12M16 3v20" stroke="currentColor" strokeWidth="2" />
-          <circle cx="21.5" cy="5" r="2.2" fill="#1d4ed8" />
+          <circle cx="21.5" cy="5" r="2.2" fill="#c2a878" />
         </svg>
-        <span>
-          <b>HEDOSEO</b>
-          <small lang="en">SEO PLATFORM</small>
-        </span>
-      </Link>
+        <b>HEDOSEO</b>
+      </a>
       <nav className="nav" aria-label={t.main}>
-        <Link className="hide-m" href={href(lang, "home")}>
+        <a className="hide-m" href={home}>
           {t.start}
-        </Link>
+        </a>
         <Link className="hide-m" href={href(lang, "audit")} {...cur("auditoria")}>
           {t.audit}
+        </Link>
+        <Link className="hide-m" href={href(lang, "guides")}>
+          {t.guides}
         </Link>
         <Link href={href(lang, "pricing")} {...cur("planos")}>
           {t.plans}
@@ -49,12 +83,12 @@ export function SiteTop({
         <Link href={href(lang, loggedIn ? "dashboard" : "login")} {...cur("painel")}>
           {loggedIn ? t.sites : t.login}
         </Link>
-        <Link className="lang-switch" href={altHref ?? t.otherPath} hrefLang={t.otherLang} lang={t.otherLang}>
+        <a className="lang-switch" href={altHref ?? t.otherPath} hrefLang={t.otherLang} lang={t.otherLang}>
           {lang === "en" ? "PT" : "EN"}
           <span className="sr-only"> ({t.other})</span>
-        </Link>
+        </a>
       </nav>
-      <Link className="corner" href={href(lang, "analyze")}>
+      <Link className="corner" href={href(lang, "audit")}>
         <span>{t.analyze}</span>
       </Link>
     </header>
@@ -70,10 +104,11 @@ export function SiteFoot({ lang = "pt", altHref }: { lang?: Lang; altHref?: stri
         <nav aria-label={t.footer}>
           <Link href={href(lang, "audit")}>{t.freeAudit}</Link>
           <Link href={href(lang, "pricing")}>{t.plans}</Link>
-          <Link href={href(lang, "guides")}>{t.guides}</Link>
-          <Link href={altHref ?? t.otherPath} hrefLang={t.otherLang} lang={t.otherLang}>
+          <Link href={href(lang, "guides")}>{t.seoGuides}</Link>
+          <a href={href(lang, "home")}>{t.start}</a>
+          <a href={altHref ?? t.otherPath} hrefLang={t.otherLang} lang={t.otherLang}>
             {t.other}
-          </Link>
+          </a>
         </nav>
       </div>
     </footer>
