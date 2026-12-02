@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function Termos() {
   return (
-    <Legal title={<>Termos de <em>uso</em></>}>
+    <Legal title={<>Termos de <em>uso</em></>} name="Termos de uso" path="/termos">
       <p>
         Estes termos valem para quem usa o site hedoseo.com.br e os serviços da Hedoseo. A Hedoseo é mantida por uma
         pessoa física no Brasil. Ao criar uma conta ou fazer uma auditoria, você concorda com o que está abaixo. Dúvidas:{" "}

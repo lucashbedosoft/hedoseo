@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function Privacidade() {
   return (
-    <Legal title={<>Política de <em>privacidade</em></>}>
+    <Legal title={<>Política de <em>privacidade</em></>} name="Política de privacidade" path="/privacidade">
       <p>
         Esta política explica quais dados pessoais a Hedoseo trata e por quê, conforme a Lei Geral de Proteção de Dados
         (Lei 13.709/2018). A Hedoseo é mantida por uma pessoa física no Brasil, que é a controladora dos dados. Contato
