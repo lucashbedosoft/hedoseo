@@ -80,8 +80,10 @@ function Price({ v, lang }: { v: ReturnType<typeof priceView>; lang: Lang }) {
  * No inglês os preços aparecem em dólar (convertidos de reais, só exibição), com o valor cobrado em reais
  * ao lado, e não há Pix.
  */
-export function PricingView({ lang, loggedIn, cycle }: { lang: Lang; loggedIn: boolean; cycle: BillingInterval }) {
+export function PricingView({ lang, loggedIn, cycle, pix = true }: { lang: Lang; loggedIn: boolean; cycle: BillingInterval; pix?: boolean }) {
   const en = lang === "en";
+  /** Pix só em português e só quando ligado (PIX_ENABLED). */
+  const showPix = !en && pix;
   const t = getCopy(lang);
   const { money } = formatters(lang);
   const name = t.planName;
@@ -250,7 +252,7 @@ export function PricingView({ lang, loggedIn, cycle }: { lang: Lang; loggedIn: b
                   </li>
                 ))}
               </ul>
-              <CheckoutButtons
+              <CheckoutButtons pix={showPix}
                 plan="starter"
                 planName={name.starter}
                 loggedIn={loggedIn}
@@ -272,7 +274,7 @@ export function PricingView({ lang, loggedIn, cycle }: { lang: Lang; loggedIn: b
                   </li>
                 ))}
               </ul>
-              <CheckoutButtons plan="pro" planName={name.pro} loggedIn={loggedIn} primary={false} interval={pv.pro.interval} lang={lang} />
+              <CheckoutButtons pix={showPix} plan="pro" planName={name.pro} loggedIn={loggedIn} primary={false} interval={pv.pro.interval} lang={lang} />
             </article>
 
             <article className="plan" data-fx style={{ ["--d" as string]: 360 }} aria-labelledby="p-agency">
@@ -287,7 +289,7 @@ export function PricingView({ lang, loggedIn, cycle }: { lang: Lang; loggedIn: b
                   </li>
                 ))}
               </ul>
-              <CheckoutButtons
+              <CheckoutButtons pix={showPix}
                 plan="agency"
                 planName={name.agency}
                 loggedIn={loggedIn}
@@ -484,7 +486,7 @@ export function PricingView({ lang, loggedIn, cycle }: { lang: Lang; loggedIn: b
                   {t.pay.eyebrow}
                 </p>
                 <h2 id="pagar-title" data-fx style={{ ["--d" as string]: 100 }}>
-                  {t.pay.title}
+                  {en || showPix ? t.pay.title : <>Pagamento no <em>cartão</em>.</>}
                 </h2>
               </div>
               <p className="lead" data-fx style={{ ["--d" as string]: 250 }}>
@@ -507,10 +509,14 @@ export function PricingView({ lang, loggedIn, cycle }: { lang: Lang; loggedIn: b
                 <div className="pay-card" data-fx style={{ ["--d" as string]: 120 }}>
                   <svg className="pay-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 9-9 9-9-9z" /><path d="m8 12 4-4 4 4-4 4z" /></svg>
                   <h3>Pix</h3>
-                  <p>
-                    Cada pagamento libera {PIX_PERIOD_DAYS} dias do plano, ou {PIX_YEAR_DAYS} dias no anual à vista. Não
-                    renova sozinho: quando acabar, você paga de novo se quiser continuar.
-                  </p>
+                  {showPix ? (
+                    <p>
+                      Cada pagamento libera {PIX_PERIOD_DAYS} dias do plano, ou {PIX_YEAR_DAYS} dias no anual à vista. Não
+                      renova sozinho: quando acabar, você paga de novo se quiser continuar.
+                    </p>
+                  ) : (
+                    <p>Em breve. Por enquanto o pagamento é só no cartão de crédito, mensal ou anual à vista.</p>
+                  )}
                 </div>
               )}
               <div className="pay-card" data-fx style={{ ["--d" as string]: 240 }}>

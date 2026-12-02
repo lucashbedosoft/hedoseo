@@ -40,6 +40,7 @@ export function CheckoutButtons({
   primary,
   interval,
   lang = "pt",
+  pix: pixOn = true,
 }: {
   plan: "starter" | "pro" | "agency";
   planName: string;
@@ -50,6 +51,8 @@ export function CheckoutButtons({
   interval: "month" | "year";
   /** idioma da página; em inglês some o Pix */
   lang?: Lang;
+  /** false esconde o botão de Pix (PIX_ENABLED=false) */
+  pix?: boolean;
 }) {
   const yearly = interval === "year";
   const en = lang === "en";
@@ -128,7 +131,7 @@ export function CheckoutButtons({
         {loading === "card" ? t.opening : t.card(yearly, planName)}
         {primary && loading !== "card" && <Arrow />}
       </button>
-      {!en && (
+      {!en && pixOn && (
         <button type="button" onClick={() => start("pix")} disabled={loading !== null} className="btn btn-ghost">
           {loading === "pix" ? "Gerando Pix..." : yearly ? "Pagar 1 ano com Pix" : "Pagar 30 dias com Pix"}
         </button>

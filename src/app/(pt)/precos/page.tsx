@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import type { BillingInterval } from "@/lib/billing/plans";
+import { pixEnabled, type BillingInterval } from "@/lib/billing/plans";
 import { languageAlternates } from "@/lib/i18n";
 import { getCurrentUser } from "@/lib/supabase/server";
 import { PricingView } from "./PricingView";
@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Planos e preços da ferramenta de SEO",
   description:
-    "Planos da Hedoseo: grátis para começar e, a partir de R$ 49/mês, correção pronta para todos os erros de SEO. Mensal ou anual, cartão ou Pix.",
+    "Planos da Hedoseo: grátis para começar e, a partir de R$ 49/mês, correção pronta para todos os erros de SEO. Mensal ou anual, pelo Mercado Pago.",
   alternates: { canonical: "/precos", languages: languageAlternates("/precos") },
 };
 
@@ -18,5 +18,5 @@ export default async function Precos({ searchParams }: { searchParams: Promise<{
   const { user } = await getCurrentUser();
   // mensal por padrão; ?ciclo=anual abre no anual
   const cycle: BillingInterval = (await searchParams).ciclo === "anual" ? "year" : "month";
-  return <PricingView lang="pt" loggedIn={!!user} cycle={cycle} />;
+  return <PricingView lang="pt" loggedIn={!!user} cycle={cycle} pix={pixEnabled()} />;
 }
