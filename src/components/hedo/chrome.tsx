@@ -18,6 +18,7 @@ const T = {
     footer: "Links do rodapé",
     freeAudit: "Auditoria de SEO grátis",
     seoGuides: "Guias de SEO",
+    about: "Sobre",
     other: "English",
     otherLang: "en",
     otherPath: "/en",
@@ -35,6 +36,7 @@ const T = {
     footer: "Footer links",
     freeAudit: "Free SEO audit",
     seoGuides: "SEO guides",
+    about: "About",
     other: "Português",
     otherLang: "pt-BR",
     otherPath: "/",
@@ -105,7 +107,7 @@ export function SiteFoot({ lang = "pt", altHref }: { lang?: Lang; altHref?: stri
           <Link href={href(lang, "audit")}>{t.freeAudit}</Link>
           <Link href={href(lang, "pricing")}>{t.plans}</Link>
           <Link href={href(lang, "guides")}>{t.seoGuides}</Link>
-          {lang === "pt" && <Link href="/sobre">Sobre</Link>}
+          <Link href={href(lang, "about")}>{t.about}</Link>
           <a href={href(lang, "home")}>{t.start}</a>
           <a href={altHref ?? t.otherPath} hrefLang={t.otherLang} lang={t.otherLang}>
             {t.other}

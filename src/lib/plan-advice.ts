@@ -9,15 +9,16 @@
  * "recomenda um plano pago".
  */
 import { PLANS } from "./billing/plans";
-import { intlLocale, type Lang } from "./lang";
+import { formatMoney, localeOf } from "./i18n";
+import type { Lang } from "./lang";
 import type { AuditReport, PlanAdvice } from "./report-types";
 
 /** Preço mensal do plano mais barato que libera as correções (manter igual a /precos e à home). */
 export const UNLOCK_PLAN = PLANS.starter;
 export const UNLOCK_PRICE_BRL = UNLOCK_PLAN.priceBRL;
 
-const brl = (v: number, lang: Lang = "pt") =>
-  v.toLocaleString(intlLocale(lang), { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+/** Reais em português, dólar (convertido) em inglês. */
+const brl = (v: number, lang: Lang = "pt") => formatMoney(v, localeOf(lang));
 
 export function planAdvice(report: Pick<AuditReport, "issues" | "loss">, lang: Lang = "pt"): PlanAdvice {
   const en = lang === "en";

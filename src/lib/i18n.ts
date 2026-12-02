@@ -1,6 +1,6 @@
 /**
- * Idiomas do site: português do Brasil (raiz) e inglês (/en). Preços sempre em reais: a cobrança é pelo
- * Mercado Pago, que cobra em BRL nos dois idiomas.
+ * Idiomas do site: português do Brasil (raiz) e inglês (/en). A cobrança é sempre em reais, pelo Mercado
+ * Pago. Em inglês os valores aparecem em dólar, convertidos por USD_PER_BRL (só exibição).
  *
  * Páginas em português ficam em src/app/(pt), em inglês em src/app/(en)/en; cada grupo tem o próprio
  * layout raiz (<html lang>). Para uma página nova nos dois idiomas, acrescente a rota em ROUTES:
@@ -26,7 +26,7 @@ export interface LocaleInfo {
 
 export const LOCALES: Record<LocaleCode, LocaleInfo> = {
   "pt-BR": { code: "pt-BR", prefix: "", currency: "BRL", timeZone: "America/Sao_Paulo", ogLocale: "pt_BR" },
-  en: { code: "en", prefix: "/en", currency: "BRL", timeZone: "America/Sao_Paulo", ogLocale: "en_US" },
+  en: { code: "en", prefix: "/en", currency: "USD", timeZone: "America/Sao_Paulo", ogLocale: "en_US" },
 };
 
 export const localeOf = (lang: Lang): LocaleCode => (lang === "en" ? "en" : "pt-BR");
@@ -43,6 +43,7 @@ export const ROUTES = {
   dashboard: { pt: "/painel", en: "/en/dashboard" },
   terms: { pt: "/termos", en: "/en/terms" },
   privacy: { pt: "/privacidade", en: "/en/privacy" },
+  about: { pt: "/sobre", en: "/en/about" },
 } as const satisfies Record<string, Record<Lang, string>>;
 export type RouteKey = keyof typeof ROUTES;
 
@@ -64,8 +65,22 @@ export function registerTranslation(ptPath: string, enPath: string) {
   TRANSLATED_PATHS[ptPath] = { ...TRANSLATED_PATHS[ptPath], en: enPath };
 }
 
-/** Valor em dinheiro, ex.: formatMoney(147) → "R$ 147". */
-export function formatMoney(value: number, locale: LocaleCode = DEFAULT_LOCALE, fractionDigits = 0): string {
+/**
+ * Cotação de referência para mostrar em dólar, no site em inglês, valores que o código guarda em reais
+ * (preços dos planos e perda estimada). Só exibição: a cobrança continua em reais pelo Mercado Pago, e o
+ * banco do cliente faz a conversão. Revise de tempos em tempos.
+ */
+export const USD_PER_BRL = 0.18;
+
+/** Reais → dólares, arredondado para inteiro. */
+export const toUSD = (brl: number): number => Math.round(brl * USD_PER_BRL);
+
+/**
+ * Valor em reais formatado no idioma da página: formatMoney(147) → "R$ 147";
+ * formatMoney(147, "en") → "$26" (convertido por USD_PER_BRL).
+ */
+export function formatMoney(brl: number, locale: LocaleCode = DEFAULT_LOCALE, fractionDigits = 0): string {
+  const value = LOCALES[locale].currency === "USD" ? toUSD(brl) : brl;
   return value.toLocaleString(locale, {
     style: "currency",
     currency: LOCALES[locale].currency,

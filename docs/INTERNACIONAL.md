@@ -1,7 +1,7 @@
 # Idiomas: português e inglês
 
-O site inteiro existe em português (URLs sem prefixo) e em inglês (em `/en`). Os preços continuam em reais e o
-pagamento continua pelo Mercado Pago nos dois idiomas.
+O site inteiro existe em português (URLs sem prefixo) e em inglês (em `/en`). O pagamento é pelo Mercado Pago e
+cobra em reais nos dois idiomas. Em inglês, preços e perda estimada aparecem em dólar.
 
 ## Como está montado
 
@@ -30,6 +30,7 @@ pagamento continua pelo Mercado Pago nos dois idiomas.
   | dashboard | `/painel` | `/en/dashboard` |
   | terms | `/termos` | `/en/terms` |
   | privacy | `/privacidade` | `/en/privacy` |
+  | about | `/sobre` | `/en/about` |
 
   Os guias são pares de slug em `src/content/guides-en.ts`, registrados com `registerTranslation`. O hreflang
   (`languageAlternates` / `languageAlternatesEn`) e o sitemap usam esses pares sozinhos.
@@ -43,15 +44,22 @@ pagamento continua pelo Mercado Pago nos dois idiomas.
 
   O relatório guarda `lang`. A reauditoria semanal repete o idioma da última auditoria do site, e o e-mail de
   alerta sai nesse idioma.
+- **Dólar em inglês:**
+  - os valores continuam guardados em reais (`PLANS`, perda estimada);
+  - em inglês, `formatMoney(valor, "en")` e `toUSD` (em `src/lib/i18n.ts`) mostram o valor em dólar pela cotação fixa
+    `USD_PER_BRL` (0,18). Revise a cotação de tempos em tempos;
+  - a home estática (`public/landing-en.html`) tem os preços em dólar escritos à mão e usa a mesma cotação no JS do
+    relatório. Se mudar preço ou cotação, atualize lá também;
+  - ao lado do preço em dólar aparece o valor cobrado ("Billed as R$49/mo").
 - **Pagamento em inglês:**
-  - preço em R$, com uma estimativa em US$ ao lado (`USD_PER_BRL` na página de preços, só para exibição);
   - só cartão, sem Pix;
-  - o checkout recebe `lang` e devolve o cliente para `/en/subscription/return`.
+  - o checkout recebe `lang`, responde erros em inglês e devolve o cliente para `/en/subscription/return`.
 
 ## O que continua em português
 
-- **E-mails do Supabase Auth** (confirmação e senha nova). Os modelos ficam no painel do Supabase, em
-  Authentication > Email Templates, e são um só para todas as contas.
+- **E-mails do Supabase Auth** (confirmação e senha nova), até os modelos de `supabase/templates` serem colados no
+  painel do Supabase (ver o README de lá). Depois disso, quem se cadastrou em inglês recebe em inglês; contas antigas,
+  sem `lang`, continuam recebendo em português.
 - **Auditorias salvas antes desta mudança:** o painel em inglês mostra o texto delas como foi gravado.
 - **Painel de métricas** (`/admin/metrics`): é só para uso interno.
 

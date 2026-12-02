@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Shell } from "@/components/site/Shell";
 import { Mail } from "@/components/site/Legal";
+import { href, languageAlternates } from "@/lib/i18n";
 import { OG_IMAGE, SITE_NAME, SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Sobre a Hedoseo: como funciona a auditoria",
   description:
     "Quem faz a Hedoseo, o que a auditoria verifica, como calculamos a perda em R$ e o que a ferramenta não promete. Contato e suporte em português.",
-  alternates: { canonical: "/sobre" },
+  alternates: { canonical: "/sobre", languages: languageAlternates("/sobre") },
   openGraph: { type: "website", url: "/sobre", title: "Sobre a Hedoseo", images: [OG_IMAGE] },
 };
 
@@ -34,7 +35,7 @@ const jsonLd = {
 
 export default function Sobre() {
   return (
-    <Shell>
+    <Shell altHref={href("en", "about")}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <main id="conteudo" tabIndex={-1} className="g-main">
         <div className="wrap">

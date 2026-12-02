@@ -5,6 +5,9 @@ describe("i18n", () => {
   it("formata reais sem centavos por padrão", () => {
     expect(formatMoney(147).replace(/\s/g, " ")).toBe("R$ 147");
     expect(formatMoney(2700).replace(/\s/g, " ")).toBe("R$ 2.700");
+    // em inglês: o mesmo valor em reais, mostrado em dólar
+    expect(formatMoney(49, "en")).toBe("$9");
+    expect(formatMoney(2700, "en")).toBe("$486");
   });
   it("formata números e datas em pt-BR", () => {
     expect(formatNumber(12500)).toBe("12.500");

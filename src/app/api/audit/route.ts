@@ -74,7 +74,7 @@ export async function POST(req: Request) {
   try {
     reservation = await billing.reserveAudit(await billing.resolveSubject(req, session), target);
   } catch (err) {
-    return billingErrorResponse(err);
+    return billingErrorResponse(err, lang);
   }
   const { plan, result } = reservation;
   if (!result.ok) {

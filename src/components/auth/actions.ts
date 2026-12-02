@@ -105,7 +105,13 @@ export async function signUp(form: FormData) {
   if (!supabase) back(lang, m.signupDown, next, opts);
 
   if (hasAdmin()) {
-    const { error } = await createSupabaseAdmin().auth.admin.createUser({ email, password, email_confirm: true });
+    const { error } = await createSupabaseAdmin().auth.admin.createUser({
+      email,
+      password,
+      email_confirm: true,
+      // idioma dos e-mails do Supabase Auth (os modelos em supabase/templates leem .Data.lang)
+      user_metadata: { lang },
+    });
     if (error) {
       const exists = error.code === "email_exists" || /already/i.test(error.message);
       if (!exists) back(lang, authError(error, lang), next, opts);
@@ -122,7 +128,7 @@ export async function signUp(form: FormData) {
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
-    options: { emailRedirectTo: `${await origin()}/auth/callback?next=${encodeURIComponent(next)}` },
+    options: { emailRedirectTo: `${await origin()}/auth/callback?next=${encodeURIComponent(next)}`, data: { lang } },
   });
   if (error) back(lang, authError(error, lang), next, opts);
   if (!data.session) back(lang, m.confirm, next, { kind: "info", email });

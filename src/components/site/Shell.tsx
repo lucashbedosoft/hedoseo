@@ -34,6 +34,7 @@ const T = {
     seoGuides: "Guias de SEO",
     terms: "Termos",
     privacy: "Privacidade",
+    about: "Sobre",
     start: "Início",
     other: { label: "English", lang: "en", path: "/en" },
   },
@@ -51,6 +52,7 @@ const T = {
     seoGuides: "SEO guides",
     terms: "Terms",
     privacy: "Privacy",
+    about: "About",
     start: "Home",
     other: { label: "Português", lang: "pt-BR", path: "/" },
   },
@@ -117,7 +119,7 @@ export function Shell({
             <Link href={href(lang, "audit")}>{t.freeAudit}</Link>
             <Link href={href(lang, "pricing")}>{t.plans}</Link>
             <Link href={href(lang, "guides")}>{t.seoGuides}</Link>
-            {lang === "pt" && <Link href="/sobre">Sobre</Link>}
+            <Link href={href(lang, "about")}>{t.about}</Link>
             <Link href={href(lang, "terms")}>{t.terms}</Link>
             <Link href={href(lang, "privacy")}>{t.privacy}</Link>
             <a href={home}>{t.start}</a>

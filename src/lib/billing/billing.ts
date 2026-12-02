@@ -32,6 +32,8 @@ export class BillingError extends Error {
   constructor(
     message: string,
     public status: number,
+    /** a mesma mensagem em inglês, para as telas de /en */
+    public messageEn?: string,
   ) {
     super(message);
   }
@@ -73,13 +75,13 @@ export function createBilling(deps: BillingDeps) {
   const now = deps.now ?? (() => new Date());
 
   function requireMp(): MercadoPagoClient {
-    if (!deps.mp) throw new BillingError("Pagamentos não configurados (MERCADOPAGO_ACCESS_TOKEN ausente)", 503);
+    if (!deps.mp) throw new BillingError("Pagamentos não configurados (MERCADOPAGO_ACCESS_TOKEN ausente)", 503, "Payments aren't set up yet. Try again later.");
     return deps.mp;
   }
 
   function requirePrice(plan: PaidPlanId, interval: BillingInterval): number {
     const price = priceFor(plan, interval);
-    if (price === null) throw new BillingError(`O plano ${PLANS[plan].name} não tem pagamento anual`, 400);
+    if (price === null) throw new BillingError(`O plano ${PLANS[plan].name} não tem pagamento anual`, 400, `The ${plan === "agency" ? "Agency" : PLANS[plan].name} plan has no annual billing`);
     return price;
   }
 
@@ -120,7 +122,7 @@ export function createBilling(deps: BillingDeps) {
 
     async createAccount(emailRaw: string) {
       const email = emailRaw.trim().toLowerCase();
-      if (await store.findAccountByEmail(email)) throw new BillingError("E-mail já cadastrado", 409);
+      if (await store.findAccountByEmail(email)) throw new BillingError("E-mail já cadastrado", 409, "This email is already registered");
       const apiKey = `hk_${randomBytes(24).toString("base64url")}`;
       const account = await store.createAccount(email, hashApiKey(apiKey));
       return { account, apiKey };
@@ -135,10 +137,10 @@ export function createBilling(deps: BillingDeps) {
       const m = auth?.match(/^Bearer\s+(hk_[\w-]+)$/i);
       if (m) {
         const account = await store.findAccountByApiKeyHash(hashApiKey(m[1]));
-        if (!account) throw new BillingError("Chave de API inválida", 401);
+        if (!account) throw new BillingError("Chave de API inválida", 401, "Invalid API key");
         return { kind: "account", accountId: account.id };
       }
-      if (auth) throw new BillingError("Chave de API inválida", 401);
+      if (auth) throw new BillingError("Chave de API inválida", 401, "Invalid API key");
       if (session) {
         const account = await store.ensureAccount(session.id, session.email.toLowerCase());
         return { kind: "account", accountId: account.id };
@@ -153,11 +155,11 @@ export function createBilling(deps: BillingDeps) {
       const m = req.headers.get("authorization")?.match(/^Bearer\s+(hk_[\w-]+)$/i);
       if (m) {
         const account = await store.findAccountByApiKeyHash(hashApiKey(m[1]));
-        if (!account) throw new BillingError("Chave de API inválida", 401);
+        if (!account) throw new BillingError("Chave de API inválida", 401, "Invalid API key");
         return account;
       }
       if (session) return store.ensureAccount(session.id, session.email.toLowerCase());
-      throw new BillingError("Entre na sua conta para continuar", 401);
+      throw new BillingError("Entre na sua conta para continuar", 401, "Log in to continue");
     },
 
     /** Gera (ou troca) a chave de API da conta. A chave só aparece uma vez. */
@@ -225,7 +227,7 @@ export function createBilling(deps: BillingDeps) {
         backUrl: `${config.appUrl}${lang === "en" ? "/en/subscription/return" : "/assinatura/retorno"}`,
       });
       await store.updateSubscription(sub.id, { mpPreapprovalId: pre.id });
-      if (!pre.init_point) throw new BillingError("Mercado Pago não devolveu o link de checkout", 502);
+      if (!pre.init_point) throw new BillingError("Mercado Pago não devolveu o link de checkout", 502, "Mercado Pago didn't return a checkout link. Try again.");
       return { subscriptionId: sub.id, checkoutUrl: pre.init_point };
     },
 
@@ -255,7 +257,7 @@ export function createBilling(deps: BillingDeps) {
 
     async cancel(accountId: string, subscriptionId: string) {
       const sub = await store.getSubscription(subscriptionId);
-      if (!sub || sub.accountId !== accountId) throw new BillingError("Assinatura não encontrada", 404);
+      if (!sub || sub.accountId !== accountId) throw new BillingError("Assinatura não encontrada", 404, "Subscription not found");
       if (sub.method === "pix") {
         // Pix não renova sozinho: só marcamos; o acesso vai até o fim dos dias pagos.
         return store.updateSubscription(sub.id, { status: "cancelled" });

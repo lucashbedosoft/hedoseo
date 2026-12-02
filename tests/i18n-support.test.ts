@@ -203,9 +203,10 @@ describe("loss estimate and plan advice in English", () => {
     ...["a", "b", "c", "d"].map((id) => issue(id, "warning", 3, "onpage", true)),
   ];
 
-  it("loss headline uses English wording and US number formatting, still in BRL", () => {
+  it("loss headline uses English wording, US number formatting and dollars", () => {
     const { total } = estimateLoss(issues, 10, { monthlyVisits: 12000 }, "en");
-    expect(total.headline).toMatch(/^Estimate: these problems may be costing you between R\$[\d,]+ and R\$[\d,]+ a month/);
+    expect(total.headline).toMatch(/^Estimate: these problems may be costing you between \$[\d,]+ and \$[\d,]+ a month/);
+    expect(total.headline).not.toContain("R$");
     expect(total.headline).toContain("12,000 visits a month");
     expectEnglish(total.headline, "headline");
     const defaults = estimateLoss(issues, 10, {}, "en").total.headline;
@@ -219,7 +220,7 @@ describe("loss estimate and plan advice in English", () => {
     const loss = estimateLoss(issues, 10, { monthlyVisits: 12000 }, "en").total;
     const pro = planAdvice({ issues, loss }, "en");
     expect(pro.recommendPro).toBe(true);
-    expect(pro.headline).toMatch(/^For this site, the Starter plan \(R\$49\/mo\) is worth it: /);
+    expect(pro.headline).toMatch(/^For this site, the Starter plan \(\$9\/mo\) is worth it: /);
     for (const r of pro.reasons) expectEnglish(r, r);
     expectEnglish(pro.headline, "pro headline");
 
