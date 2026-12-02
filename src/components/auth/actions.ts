@@ -28,7 +28,7 @@ const MSG = {
     mismatch: "As duas senhas não são iguais.",
     confirm: "Conta criada. Confirme pelo link que enviamos ao seu e-mail.",
     typeEmail: "Digite o seu e-mail.",
-    resetSent: "Se existir uma conta com esse e-mail, enviamos um link para criar uma senha nova. Abra o link neste mesmo navegador.",
+    resetSent: "Se existir uma conta com esse e-mail, enviamos um link para criar uma senha nova. Use o link do e-mail mais recente.",
   },
   en: {
     loginDown: "Login is unavailable right now.",
@@ -38,7 +38,7 @@ const MSG = {
     mismatch: "The two passwords don't match.",
     confirm: "Account created. Confirm it with the link we sent to your email.",
     typeEmail: "Enter your email.",
-    resetSent: "If an account exists for that email, we sent a link to create a new password. Open it in this same browser.",
+    resetSent: "If an account exists for that email, we sent a link to create a new password. Use the link in the most recent email.",
   },
 } as const;
 
