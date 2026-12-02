@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { authErrorPt } from "@/lib/supabase/auth-errors";
+import { authErrorEn, authErrorPt } from "@/lib/supabase/auth-errors";
 
 describe("authErrorPt", () => {
   it("traduz pelos códigos do Supabase", () => {
@@ -16,5 +16,14 @@ describe("authErrorPt", () => {
   });
   it("nunca mostra o texto cru em inglês", () => {
     expect(authErrorPt({ message: "Something odd happened" })).not.toMatch(/odd/);
+  });
+});
+
+describe("senha repetida", () => {
+  it("não vira 'senha fraca' (a mensagem do Supabase também tem 'password should')", () => {
+    const e = { code: "same_password", status: 422, message: "New password should be different from the old password." };
+    expect(authErrorPt(e)).toMatch(/diferente da atual/);
+    expect(authErrorEn(e)).toMatch(/different from the current/);
+    expect(authErrorPt({ code: "weak_password", message: "Password should be at least 6 characters." })).toMatch(/Senha fraca/);
   });
 });
