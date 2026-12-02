@@ -3,7 +3,7 @@ import "@/components/hedo/hedo.css";
 import "@/components/hedo/app.css";
 import { JsonLd, SiteFoot, SiteTop } from "@/components/hedo/chrome";
 import { languageAlternates } from "@/lib/i18n";
-import { SITE_NAME, SITE_URL } from "@/lib/site";
+import { OG_IMAGE, SITE_NAME, SITE_URL } from "@/lib/site";
 import { hedoFonts } from "@/components/hedo/fonts";
 import { getCurrentUser } from "@/lib/supabase/server";
 
@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   description:
     "Cole o endereço do seu site e veja em segundos os erros de SEO técnico: indexação, títulos, links quebrados, velocidade, HTTPS e dados estruturados.",
   alternates: { canonical: "/auditoria", languages: languageAlternates("/auditoria") },
-  openGraph: { url: "/auditoria", title: "Auditoria de SEO grátis | Hedoseo" },
+  openGraph: { type: "website", url: "/auditoria", title: "Auditoria de SEO grátis | Hedoseo", images: [OG_IMAGE] },
 };
 
 export default async function AuditoriaLayout({ children }: { children: React.ReactNode }) {

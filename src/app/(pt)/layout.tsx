@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Inter, Space_Grotesk } from "next/font/google";
 import { DEFAULT_LOCALE, LOCALES } from "@/lib/i18n";
-import { SITE_NAME, SITE_URL } from "@/lib/site";
+import { OG_IMAGE, SITE_NAME, SITE_URL } from "@/lib/site";
 import "../globals.css";
 
 // Fontes antigas, ainda usadas por partes do app. preload: false para não baixar em páginas que não as usam
@@ -22,7 +22,7 @@ export const metadata: Metadata = {
     type: "website",
     siteName: SITE_NAME,
     locale: LOCALES[DEFAULT_LOCALE].ogLocale,
-    images: [{ url: "/og.jpg", width: 1200, height: 630, alt: "Hedoseo: o que trava seu site no Google, e a correção pronta" }],
+    images: [OG_IMAGE],
   },
   twitter: { card: "summary_large_image", images: ["/og.jpg"] },
   icons: {

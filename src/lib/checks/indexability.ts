@@ -1,4 +1,4 @@
-import { defineCheck, pagesWhere } from "./types";
+import { defineCheck, isNoindexPage, pagesWhere } from "./types";
 
 const isNoindex = (v: string | null) => !!v && /noindex|none/i.test(v);
 
@@ -34,7 +34,7 @@ export const indexabilityChecks = [
     title: "Sem tag canonical",
     description: "Sem <link rel=\"canonical\">, o Google escolhe sozinho qual versão da URL indexar (com/sem barra, parâmetros, etc).",
     recommendation: "Adicione uma canonical autorreferente em cada página indexável.",
-    run: (ctx) => pagesWhere(ctx, (p) => p.canonicalCount === 0),
+    run: (ctx) => pagesWhere(ctx, (p) => p.canonicalCount === 0 && !isNoindexPage(p)),
   }),
   defineCheck({
     id: "canonical-multiple",

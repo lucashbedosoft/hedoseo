@@ -1,17 +1,20 @@
 import type { PageData } from "../crawler/types";
 import { LIMITS } from "./limits";
-import { defineCheck, pagesWhere, type CheckContext } from "./types";
+import { defineCheck, isIndexable, pagesWhere, type CheckContext } from "./types";
 
 export { LIMITS };
 
 function duplicates(ctx: CheckContext, key: (p: PageData) => string | null) {
   const groups = new Map<string, string[]>();
+  // Só páginas indexáveis: login com noindex ou ?filtro com canonical para a original não competem no Google.
   for (const p of ctx.htmlPages) {
+    if (!isIndexable(p)) continue;
     const k = key(p)?.toLowerCase();
     if (!k) continue;
     groups.set(k, [...(groups.get(k) ?? []), p.url]);
   }
-  return { affectedUrls: [...groups.values()].filter((g) => g.length > 1).flat() };
+  // Set: duas URLs que redirecionam para a mesma página não são duplicadas entre si.
+  return { affectedUrls: [...groups.values()].map((g) => [...new Set(g)]).filter((g) => g.length > 1).flat() };
 }
 
 export const onpageChecks = [
@@ -126,7 +129,7 @@ export const onpageChecks = [
     title: `Conteúdo raso (< ${LIMITS.thinWords} palavras)`,
     description: "Páginas com pouco texto têm dificuldade de ranquear. Pode ser normal em páginas de contato ou login.",
     recommendation: "Aprofunde o conteúdo das páginas que deveriam ranquear.",
-    run: (ctx) => pagesWhere(ctx, (p) => p.wordCount < LIMITS.thinWords),
+    run: (ctx) => pagesWhere(ctx, (p) => isIndexable(p) && p.wordCount < LIMITS.thinWords),
   }),
   defineCheck({
     id: "img-missing-alt",

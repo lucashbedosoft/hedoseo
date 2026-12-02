@@ -117,6 +117,7 @@ export function Shell({
             <Link href={href(lang, "audit")}>{t.freeAudit}</Link>
             <Link href={href(lang, "pricing")}>{t.plans}</Link>
             <Link href={href(lang, "guides")}>{t.seoGuides}</Link>
+            {lang === "pt" && <Link href="/sobre">Sobre</Link>}
             <Link href={href(lang, "terms")}>{t.terms}</Link>
             <Link href={href(lang, "privacy")}>{t.privacy}</Link>
             <a href={home}>{t.start}</a>

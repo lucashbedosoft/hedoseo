@@ -70,7 +70,7 @@ describe("prompts para IA", () => {
   it("levam a URL, o código atual e a correção esperada", () => {
     const prompts = issue("title-duplicate").fix!.prompts;
     const code = prompts.find((p) => p.target === "code-editor")!.prompt;
-    expect(code).toContain(`${server.base}/produtos`);
+    expect(code).toContain(`${server.base}/ofertas`);
     expect(code).toContain("Hoje:");
     expect(code).toContain("<title>Loja Exemplo — Tênis e roupas esportivas</title>");
     expect(code).toContain("Deve ficar:");

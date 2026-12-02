@@ -5,7 +5,7 @@
  */
 import type { PageData, SchemaNode } from "../crawler/types";
 import { SCHEMA_EN } from "./en";
-import { pagesWhere, v2, type Check, type CheckContext } from "./types";
+import { isIndexable, pagesWhere, v2, type Check, type CheckContext } from "./types";
 
 type Rule = {
   id: string;
@@ -137,7 +137,7 @@ export const schemaChecks: Check[] = [
     title: "Páginas internas sem breadcrumbs",
     description: "Páginas a 2 ou mais cliques da home sem BreadcrumbList. Com breadcrumbs, o Google mostra o caminho (Início > Categoria > Página) no resultado.",
     recommendation: "Adicione um JSON-LD BreadcrumbList com o caminho da página.",
-    run: (ctx) => pagesWhere(ctx, (p) => p.depth >= 2 && !nodes(p).some((n) => n.type === "BreadcrumbList") && !/breadcrumb/i.test(p.fetch.body.slice(0, 200_000))),
+    run: (ctx) => pagesWhere(ctx, (p) => p.depth >= 2 && isIndexable(p) && !nodes(p).some((n) => n.type === "BreadcrumbList") && !/breadcrumb/i.test(p.fetch.body.slice(0, 200_000))),
   }),
   v2({
     id: "schema-article-missing",

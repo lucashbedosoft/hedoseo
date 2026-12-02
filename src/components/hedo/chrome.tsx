@@ -105,6 +105,7 @@ export function SiteFoot({ lang = "pt", altHref }: { lang?: Lang; altHref?: stri
           <Link href={href(lang, "audit")}>{t.freeAudit}</Link>
           <Link href={href(lang, "pricing")}>{t.plans}</Link>
           <Link href={href(lang, "guides")}>{t.seoGuides}</Link>
+          {lang === "pt" && <Link href="/sobre">Sobre</Link>}
           <a href={href(lang, "home")}>{t.start}</a>
           <a href={altHref ?? t.otherPath} hrefLang={t.otherLang} lang={t.otherLang}>
             {t.other}
