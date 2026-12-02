@@ -1,11 +1,11 @@
 {{ if and .Data.lang (eq .Data.lang "en") }}
 <h2>Create a new password</h2>
 <p>We got a request to reset the password for your Hedoseo account. Click the link below to create a new one.</p>
-<p><a href="{{ .ConfirmationURL }}">Create a new password</a></p>
+<p><a href="{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=recovery">Create a new password</a></p>
 <p>If you didn't ask for this, you can ignore this email. Your password stays the same.</p>
 {{ else }}
 <h2>Crie uma senha nova</h2>
 <p>Recebemos um pedido para trocar a senha da sua conta na Hedoseo. Clique no link abaixo para criar uma senha nova.</p>
-<p><a href="{{ .ConfirmationURL }}">Criar senha nova</a></p>
+<p><a href="{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=recovery">Criar senha nova</a></p>
 <p>Se você não pediu isso, pode ignorar este e-mail. Sua senha continua a mesma.</p>
 {{ end }}
