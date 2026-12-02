@@ -269,6 +269,388 @@ Fix what blocks indexing first, then what affects many pages. Submit your sitema
       },
     ],
   },
+  {
+    slug: "site-not-showing-on-google",
+    ptSlug: "site-nao-aparece-no-google",
+    title: "Website not showing up on Google: 9 reasons and how to fix them",
+    seoTitle: "Website not on Google? 9 reasons and fixes",
+    description:
+      "Website not showing up on Google? Here are the 9 most common reasons, from a forgotten noindex to a site that's too new, and how to fix each one today.",
+    keyword: "website not showing up on google",
+    published: "2026-12-02",
+    updated: "2026-12-02",
+    body: `First, figure out whether your site doesn't show up at all or shows up but far down the results. Those are different problems with different fixes.
+
+Search Google for site:yourdomain.com (no space after the colon). If nothing comes up, Google hasn't indexed the site yet, and reasons 1 to 6 below are the likely suspects. If pages do come up, the site is indexed and the problem is ranking. Skip to reasons 7 to 9.
+
+## 1. The site is new and Google hasn't found it yet
+
+A newly launched domain can take anywhere from a few days to a few weeks to be discovered. You don't have to just wait:
+
+- Add the site to Google Search Console (it's free) and verify that you own it.
+- Submit your sitemap under "Sitemaps". The address is usually yourdomain.com/sitemap.xml.
+- Use "URL Inspection" on the home page and click "Request indexing".
+
+Do the same in Bing Webmaster Tools. It feeds Bing, DuckDuckGo and some of the searches ChatGPT runs.
+
+## 2. A forgotten noindex tag
+
+This is the most common mistake after launching a site. While a site is being built, WordPress and other platforms mark it as hidden from search engines, and nobody turns that off afterward.
+
+In WordPress, go to Settings > Reading and make sure "Discourage search engines from indexing this site" is unchecked. On any platform, open the page source (Ctrl+U) and search for noindex. If you find it, remove it from the pages that should show up.
+
+## 3. robots.txt is blocking Google
+
+Open yourdomain.com/robots.txt. If there's a "Disallow: /" line right under "User-agent: *", the whole site is closed to crawlers. Delete that line and only block private areas, like the admin panel and the cart.
+
+## 4. The pages return errors
+
+Google doesn't index pages that return 404 (not found) or 500 (server error). It also distrusts sites that take too long to respond or go down often. In Search Console, the "Pages" report shows how many URLs are left out of the index and why.
+
+## 5. The canonical tag points somewhere else
+
+The canonical tag tells Google which version of a page is the official one. When it points to a different URL, for example the home page on every page, Google follows it and leaves the page out. Every page should have a canonical tag pointing to itself.
+
+## 6. The content only appears after JavaScript runs
+
+Sites built entirely in the browser (some site builders and React apps without server-side rendering) hand crawlers an almost empty page. Google does process JavaScript, but with a delay and not always completely. AI crawlers usually don't try at all. Your main text needs to be in the HTML the server sends.
+
+## 7. No page covers what people are searching for
+
+If your site is just a home page with "Welcome" and a list of services, it has no way to show up for "dentist open on Saturdays in Denver". Every important service or product needs its own page, with a title and text that use the words your customers type.
+
+## 8. Generic titles and descriptions
+
+The title tag is the main text of your result on Google. "Home" or "Homepage" says nothing. Write something like "Dental clinic in Denver | Clinic Name". The guide to [title tags and meta descriptions](/en/guides/title-tag-and-meta-description) shows how.
+
+## 9. Nobody mentions your site
+
+For competitive searches, Google prefers sites that other sites mention. For local businesses, the first step is a Google Business Profile, with your address, hours and photos. After that come directories in your industry, partners and local press.
+
+## How to find out which one is your problem in a minute
+
+Checking all of this by hand takes time. The [free Hedoseo audit](/en/audit) tests noindex, robots.txt, canonical tags, page errors, titles, content that depends on JavaScript and more than 200 other checks, and shows you what to fix first.`,
+    faq: [
+      {
+        q: "How long does Google take to show a new website?",
+        a: "Anywhere from a few days to a few weeks. Adding the site to Google Search Console and submitting the sitemap usually speeds up discovery.",
+      },
+      {
+        q: "Do I have to pay to show up on Google?",
+        a: "No. Organic results are free. Paying (Google Ads) puts you in the ads, which are shown separately from the regular results.",
+      },
+      {
+        q: "My site shows up in a site: search but not when I search for my service. Why?",
+        a: "The site is indexed, but Google doesn't see it as the best answer for that search. Usually it's missing a page dedicated to the service, with a title and text that use your customers' words.",
+      },
+    ],
+  },
+  {
+    slug: "how-to-show-up-on-google",
+    ptSlug: "como-aparecer-no-google",
+    title: "How to show up on Google: a guide for small businesses",
+    seoTitle: "How to show up on Google: small business guide",
+    description:
+      "A step-by-step guide to getting your business on Google: Search Console, Google Business Profile, a page per service, the right titles and what to avoid.",
+    keyword: "how to show up on google",
+    published: "2026-12-02",
+    updated: "2026-12-02",
+    body: `Showing up on Google has two parts. First, Google has to know your site exists and be able to read its pages. Then it has to decide that your page is a good answer to what someone typed. This guide follows that order.
+
+## Step 1: let Google in
+
+- Create a Google Search Console account and add your domain. The most complete option is DNS verification, done in the dashboard where you bought the domain.
+- Submit your sitemap (usually yourdomain.com/sitemap.xml) under "Sitemaps".
+- Make sure the site doesn't have a noindex tag or a robots.txt blocking everything. The guide [website not showing up on Google](/en/guides/site-not-showing-on-google) shows how to check each one.
+
+## Step 2: set up your Google Business Profile
+
+If you serve customers in a city or region, this is the step that brings results fastest. Your Google Business Profile is what shows up on the map and in the panel on the right when someone searches for your business name or "service near me".
+
+- Use your real business name, with no keywords stuffed into it.
+- Pick your primary category carefully. It carries a lot of weight.
+- Fill in your hours, phone number, website and real photos.
+- Ask customers for reviews and reply to all of them, including the negative ones.
+
+## Step 3: one page for each thing you sell
+
+Google shows pages, not websites. If you do AC installation, maintenance and cleaning, create a page for each service. Each one should have:
+
+- A title with the service and the city, for example "AC installation in Austin".
+- Text that answers what a potential customer wants to know: rough price, turnaround time, what's included, service area.
+- Photos of real jobs, with alt text describing each image.
+- A clear way to ask for a quote: a chat button, a phone number or a form.
+
+## Step 4: write what customers type
+
+Before you write, think about the words your customers use, not the ones you use. A customer searches for "fridge repair", not "domestic refrigeration technical services". The suggestions that appear as you type in Google and the "People also ask" box are good sources of ideas.
+
+## Step 5: a title and description for every page
+
+The title and meta description are your page's free ad in the search results. Keep the title to about 60 characters with the main keyword near the start. Write a description of 120 to 155 characters that says why someone should click. See examples in the guide to [title tags and meta descriptions](/en/guides/title-tag-and-meta-description).
+
+## Step 6: a fast site that works well on phones
+
+Most searches happen on phones, and Google evaluates the mobile version of your site. Heavy images and too many plugins are the usual culprits. The guide to [slow websites](/en/guides/slow-website-core-web-vitals) explains how to measure speed and what to tackle first.
+
+## Step 7: get mentioned
+
+Links from other sites to yours are still a strong signal. For a small business, the easiest ones to get come from suppliers and partners, industry associations, reputable local directories and articles on local news sites.
+
+## What to avoid
+
+- Buying cheap link packages. At best they do nothing. At worst, your site gets penalized.
+- Copying text from competitors or manufacturers. Google prefers the original source.
+- Repeating the same keyword dozens of times in your text.
+- Creating dozens of nearly identical pages where only the city name changes.
+
+## How long it takes
+
+Technical fixes and your Business Profile can pay off within weeks. Reaching the first page for a competitive search usually takes months of content and mentions. To find out where to start in your case, run the [free Hedoseo audit](/en/audit). It lists the errors by priority and estimates how much traffic each one costs you.`,
+    faq: [
+      {
+        q: "Can I show up on Google without a website?",
+        a: "Yes, with a Google Business Profile, which shows up on the map and when people search for your business name. But a website with a page for each service greatly expands the searches you can appear in.",
+      },
+      {
+        q: "Does Google Ads help with organic rankings?",
+        a: "No. Ads show up while you pay and don't change your position in the organic results.",
+      },
+      {
+        q: "Do I need a blog to show up on Google?",
+        a: "It's not required. For many local businesses, well-made pages for each service and a Business Profile bring more results than a blog.",
+      },
+    ],
+  },
+  {
+    slug: "title-tag-and-meta-description",
+    ptSlug: "title-e-meta-description",
+    title: "Title tags and meta descriptions: how to write them to get clicks",
+    seoTitle: "How to write title tags and meta descriptions",
+    description:
+      "The right length, where to put the keyword, and examples of title tags and meta descriptions that make people click your result on Google.",
+    keyword: "meta description",
+    published: "2026-12-02",
+    updated: "2026-12-02",
+    body: `The title tag and meta description make up your page's result on Google: the blue headline and the gray text below it. The title affects your ranking. The meta description doesn't affect ranking, but it decides whether people click on you or on a competitor.
+
+## What the title tag is
+
+It's the text inside the title tag in the page's code. It shows up in Google's results and in the browser tab. Don't confuse it with the visible heading at the top of the page (the H1). The two can be different.
+
+## How to write a good title tag
+
+- Keep it to about 60 characters. Past that, Google cuts it off with an ellipsis.
+- Put the main keyword near the start, worded the way customers type it.
+- Add something that sets you apart: a city, a price, a turnaround time, "free", the year.
+- Put your brand name at the end, after a vertical bar or a dash.
+- Use a different title on every page. Duplicate titles confuse Google about which page to show.
+
+Examples:
+
+- Weak: "Home". Better: "Dog grooming and pet supplies in Portland | Happy Paws".
+- Weak: "Products". Better: "Food for neutered cats with next-day delivery | Happy Paws".
+- Weak: "Services - Company". Better: "Bookkeeping for freelancers from $99/month | Clear Books".
+
+## What the meta description is
+
+It's a summary of about two lines, in the meta name="description" tag. Google uses this text in the result when it matches the search. When it doesn't, Google builds a snippet from sentences on the page itself. That's why it's worth writing a description that answers the main search.
+
+## How to write a good meta description
+
+- 120 to 155 characters.
+- Say what people will find when they click and why your page is better.
+- Include the keyword. Google bolds the terms people searched for.
+- End with a call to action: "Get a quote", "See pricing", "Try it free".
+- Write one description per page. Duplicate descriptions are almost always ignored.
+
+An example for the bookkeeping page above: "Keep your freelance books in order without the headache: quarterly tax estimates, year-end filing and support by chat. Plans from $99/month. Get in touch."
+
+## How to change them on your site
+
+- WordPress: plugins like Yoast SEO and Rank Math add "SEO title" and "Meta description" fields at the bottom of every page.
+- Wix, Shopify and Squarespace: look for "SEO" or "SEO settings" when editing each page or product.
+- Custom site: edit the title and meta name="description" tags inside the head of each page.
+
+## Common mistakes
+
+- The same title on every page, usually just the business name.
+- An auto-generated title with the file name or "Page 1".
+- Empty meta descriptions on product pages.
+- Repeating the keyword three times in the same title.
+
+## How to find every page with a problem
+
+On a site with dozens of pages, checking them one by one isn't practical. The [free Hedoseo audit](/en/audit) lists pages with missing, long, short or duplicate titles, and missing or duplicate meta descriptions. On [paid plans](/en/pricing), starting with Starter, it gives you the rewritten title and description ready to paste.`,
+    faq: [
+      {
+        q: "Does a meta description help you rank higher on Google?",
+        a: "Not directly. It isn't a ranking factor, but it increases clicks on your result, and more clicks mean more visits from the same position.",
+      },
+      {
+        q: "Why does Google show different text instead of my description?",
+        a: "Google replaces the description when it thinks another part of the page answers the search better. Specific descriptions that include the keyword get replaced less often.",
+      },
+      {
+        q: "What's the ideal title tag length?",
+        a: "About 60 characters. The real limit is width in pixels, so wide letters like M and W take up more space.",
+      },
+    ],
+  },
+  {
+    slug: "slow-website-core-web-vitals",
+    ptSlug: "site-lento-core-web-vitals",
+    title: "Slow website: how to measure and improve Core Web Vitals",
+    seoTitle: "Slow website? How to improve Core Web Vitals",
+    description:
+      "Understand LCP, INP and CLS, learn how to measure your site's speed, and see the fixes that speed up WordPress sites and online stores the most.",
+    keyword: "core web vitals",
+    published: "2026-12-02",
+    updated: "2026-12-02",
+    body: `A slow website loses customers before it loses rankings on Google. People who open a page on their phone and have to wait go back to the results and click on a competitor. Google measures this experience with three numbers, the Core Web Vitals.
+
+## The three numbers
+
+- **LCP (Largest Contentful Paint)**: how long the largest element on the screen, usually the hero image or the headline, takes to appear. Good: 2.5 seconds or less.
+- **INP (Interaction to Next Paint)**: how long the page takes to react when someone taps a button or a menu. Good: 200 milliseconds or less. It replaced the old FID metric in 2024.
+- **CLS (Cumulative Layout Shift)**: how much the page jumps around while it loads, like when you're about to tap a link and an ad pushes everything down. Good: 0.1 or less.
+
+Google uses data from real visitors, on mobile and desktop, and looks at the value that 75% of visits reach.
+
+## How to measure
+
+- PageSpeed Insights (pagespeed.web.dev): paste the URL to see real-user data (when the site has enough traffic) and a lab test with suggestions.
+- The "Core Web Vitals" report in Google Search Console: shows which groups of pages are doing poorly.
+- Always test the mobile version first. That's the one Google evaluates.
+
+## What slows a website down the most
+
+- Huge images, like a 4 MB phone photo shown in an 800-pixel space.
+- Too many plugins and third-party scripts: chat widgets, ad pixels, maps, social media widgets.
+- Weak hosting that takes a long time to respond before it even sends the page.
+- Fonts loaded from several places, in several weights.
+- "Multipurpose" themes that load code for features you don't even use.
+
+The fixes below are in order of impact. Start with the first one.
+
+## 1. Images
+
+- Convert them to WebP or AVIF and shrink them to the size they're shown at on screen.
+- Use lazy loading (loading="lazy") for images below the fold, but never on the main image at the top. That one should load first.
+- Set a width and height for every image. This prevents the jumps that hurt CLS.
+
+## 2. Caching and compression
+
+Turn on page caching and gzip or Brotli compression on the server. On WordPress, a caching plugin handles most of this. A CDN, such as Cloudflare's free plan, serves files from a server closer to the visitor.
+
+## 3. Third-party scripts
+
+List everything that loads on the page and ask whether it's still in use. A chat nobody answers, two ad pixels doing the same job and the Instagram widget in the footer can usually go without anyone missing them. Whatever stays can load after the page (with the defer or async attribute).
+
+## 4. Hosting
+
+If the server takes more than 600 milliseconds to start responding (the TTFB), no amount of browser-side optimization will make up for it. Very cheap shared hosting is the most common cause.
+
+## 5. Sluggish interaction (poor INP)
+
+This is usually too much JavaScript running at once: sliders, popups, tracking scripts. Remove what you don't need and defer the rest.
+
+## Speed is more than a score
+
+A score of 100 in PageSpeed doesn't guarantee the first page, and a score of 60 doesn't rule it out. Speed works as a tiebreaker between similar pages and, above all, keeps the visitors you already have. Fix whatever is in the "poor" range before chasing points.
+
+The [free Hedoseo audit](/en/audit) flags heavy pages, images without a width and height, missing compression and caching, and scripts that block loading.`,
+    faq: [
+      {
+        q: "Do Core Web Vitals affect Google rankings?",
+        a: "Yes, as part of the page experience signals, but they carry less weight than content. They work as a tiebreaker between equally relevant pages.",
+      },
+      {
+        q: "Why does PageSpeed give a different score every time?",
+        a: "The lab test varies with the network and the server at that moment. Real-user data, when available, is more stable, and that's what Google uses.",
+      },
+      {
+        q: "What's the ideal page load time?",
+        a: "The main content should appear within 2.5 seconds on mobile (LCP). Below that, most visitors don't notice any slowness.",
+      },
+    ],
+  },
+  {
+    slug: "how-to-show-up-on-chatgpt",
+    ptSlug: "como-aparecer-no-chatgpt",
+    title: "How to show up on ChatGPT, Gemini and Perplexity (GEO)",
+    seoTitle: "How to show up on ChatGPT and AI search (GEO)",
+    description:
+      "What GEO is, how AI assistants choose which sites to cite, and what to do on your site so ChatGPT, Gemini and Perplexity read and recommend it.",
+    keyword: "how to show up on chatgpt",
+    published: "2026-12-02",
+    updated: "2026-12-02",
+    body: `More and more people ask ChatGPT, Gemini or Perplexity instead of searching on Google. Google itself now shows AI-generated answers above the results. GEO (Generative Engine Optimization) is the name for the work of getting your site read and cited in those answers.
+
+It's worth being honest up front: nobody controls what an AI says, and anyone who promises to "get your business into ChatGPT" is selling something they can't deliver. What you can do is remove the blockers and make your content easy to read, understand and cite.
+
+## How AI assistants find websites
+
+When you ask a question that needs current information, the assistant searches the web, reads a few pages and summarizes them. ChatGPT searches with help from Bing's index and its own crawler, Gemini uses Google's index, and Perplexity combines its own index with others. In other words, solid SEO is still the foundation. If your site doesn't show up on Google or Bing, it's unlikely to show up in an AI answer.
+
+## 1. Don't block AI crawlers
+
+Open your robots.txt and make sure these crawlers aren't blocked:
+
+- GPTBot and OAI-SearchBot, from OpenAI (ChatGPT).
+- ClaudeBot, from Anthropic (Claude).
+- Google-Extended, which controls whether your content is used in Google's models.
+- PerplexityBot, from Perplexity.
+
+Many security plugins and services like Cloudflare now offer a one-click "block AI bots" option. If you want to be cited, turn it off.
+
+## 2. Add your site to Bing
+
+Since ChatGPT uses Bing for search, add your site to Bing Webmaster Tools and submit your sitemap. It's quick, and a lot of people forget to do it.
+
+## 3. Content in the HTML, not only in JavaScript
+
+AI crawlers generally don't run JavaScript. If the page's text only appears after the browser builds the screen, the page looks empty to them. Test it by opening the page source (Ctrl+U). Your main text needs to be there.
+
+## 4. Answer questions directly
+
+AI assistants cite passages that answer a question clearly and completely. In practice:
+
+- Start each section with the answer, then explain.
+- Write subheadings as questions, the way people actually ask them.
+- Give concrete numbers: price, turnaround time, size, service area.
+- Keep dates and prices up to date. Old content gets dropped.
+
+## 5. Structured data (JSON-LD schema)
+
+Schema.org JSON-LD describes in code who your business is, what it sells, where it's located and how much things cost. It helps Google and AI assistants understand the page without ambiguity. At a minimum, add Organization (or LocalBusiness) on the home page, and Product, Service or Article on inner pages.
+
+## 6. The llms.txt file
+
+llms.txt is a recent proposal: a plain-text file at the root of your site that sums up what your business does and lists your most important pages. It isn't an official standard adopted by the major AI companies yet, so don't expect miracles. But it takes minutes to create and organizes your information for any crawler that reads it.
+
+## 7. Get mentioned elsewhere
+
+AI assistants give weight to what several trusted sources say about you: Google reviews, news articles, "best in the industry" lists, forums and review sites like Trustpilot. A business that only talks about itself on its own site is less likely to be recommended.
+
+## How to tell whether your site is ready
+
+The [free Hedoseo audit](/en/audit) has a GEO section that checks your llms.txt, your JSON-LD schema and whether robots.txt allows GPTBot, ClaudeBot and Google-Extended. It also flags pages whose content depends on JavaScript.`,
+    faq: [
+      {
+        q: "Can I pay to show up on ChatGPT?",
+        a: "There's no official program for that today. The way in is to be found in search, have clear content and be mentioned by other sources.",
+      },
+      {
+        q: "Does GEO replace SEO?",
+        a: "No. AI assistants search the web using indexes like Google's and Bing's. A site without basic SEO is unlikely to show up in their answers.",
+      },
+      {
+        q: "Does blocking GPTBot protect my content?",
+        a: "It stops OpenAI from using your pages for training, but it also lowers the chances that the model knows your brand. It's a business decision: companies that want to be recommended usually allow it.",
+      },
+    ],
+  },
 ];
 
 export function getGuide(slug: string): Guide | undefined {

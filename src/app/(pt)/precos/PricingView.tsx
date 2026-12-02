@@ -8,7 +8,7 @@ import { Reveal } from "@/components/hedo/client";
 import { Arrow, Check, Constellation, Dash, JsonLd, SiteFoot, SiteTop } from "@/components/hedo/chrome";
 import { CheckoutButtons } from "./CheckoutButtons";
 import { PromptTabs } from "./PromptTabs";
-import { CURRENCY_NOTE_EN, formatters, getCopy, USD_TITLE, type Cell } from "./copy";
+import { BILLED_TITLE, CURRENCY_NOTE_EN, formatters, getCopy, type Cell } from "./copy";
 
 const ORDER: PlanId[] = ["free", "starter", "pro", "agency"];
 /** Plano em destaque nos cartões e na tabela: a entrada paga. */
@@ -53,7 +53,7 @@ function priceView(id: PaidPlanId, wanted: BillingInterval, t: Copy) {
 }
 
 function Price({ v, lang }: { v: ReturnType<typeof priceView>; lang: Lang }) {
-  const { money, usd } = formatters(lang);
+  const { money, billed } = formatters(lang);
   return (
     <>
       <p className="price">
@@ -62,8 +62,8 @@ function Price({ v, lang }: { v: ReturnType<typeof priceView>; lang: Lang }) {
       </p>
       {lang === "en" ? (
         <p className="price-note">
-          <span title={USD_TITLE}>
-            {usd(v.amount)}
+          <span title={BILLED_TITLE}>
+            Billed as {billed(v.amount)}
             {v.unit}.
           </span>{" "}
           {v.note}
@@ -77,7 +77,8 @@ function Price({ v, lang }: { v: ReturnType<typeof priceView>; lang: Lang }) {
 
 /**
  * Corpo da página de planos, nos dois idiomas: /precos (português, igual ao de main) e /en/pricing.
- * No inglês os preços continuam em reais, com uma dica "≈ US$", e não há Pix.
+ * No inglês os preços aparecem em dólar (convertidos de reais, só exibição), com o valor cobrado em reais
+ * ao lado, e não há Pix.
  */
 export function PricingView({ lang, loggedIn, cycle }: { lang: Lang; loggedIn: boolean; cycle: BillingInterval }) {
   const en = lang === "en";

@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import type { AuditReport, FixItem, FixPrompt, GeoSummary, Issue, LossRange, Severity } from "@/lib/report-types";
 import { categoryLabel, SEVERITY_META, scoreLabel, severityLabel } from "@/lib/report-meta";
 import { PLANS } from "@/lib/billing/plans";
-import { href } from "@/lib/i18n";
+import { formatMoney, href, toUSD } from "@/lib/i18n";
 import type { Lang } from "@/lib/lang";
 import { trackClick } from "@/lib/track-client";
 
@@ -102,7 +102,8 @@ const COPY = {
     fixReady: " · correção pronta",
   },
   en: {
-    money: (v: number) => Math.round(v).toLocaleString("en-US", { style: "currency", currency: "BRL", maximumFractionDigits: 0 }),
+    /** valores guardados em reais, mostrados em dólar (ver USD_PER_BRL) */
+    money: (v: number) => formatMoney(v, "en"),
     num: (v: number) => v.toLocaleString("en-US"),
     kind: { html: "Paste into the page HTML", file: "New file", server: "Server configuration", text: "Text" } as Record<FixItem["kind"], string>,
     copy: "Copy",
@@ -111,7 +112,7 @@ const COPY = {
     aiPrompts: "AI prompts",
     whichTool: "Which tool",
     whatToDo: "What to do",
-    unlockFrom: `Unlock from R$${STARTER_PRICE}/mo`,
+    unlockFrom: `Unlock from $${toUSD(STARTER_PRICE)}/mo`,
     fixForMe: "Fix it for me",
     morePages: (n: number) => `And ${n} more pages with the same fix.`,
     affected: "Affected pages",
@@ -130,7 +131,7 @@ const COPY = {
     filter: "Filter by severity",
     all: "All",
     lockedHead: (n: number) =>
-      `${n} ${n === 1 ? "issue has" : "issues have"} a ready-made fix on the paid plans, from R$${STARTER_PRICE}/mo.`,
+      `${n} ${n === 1 ? "issue has" : "issues have"} a ready-made fix on the paid plans, from $${toUSD(STARTER_PRICE)}/mo.`,
     lockedTail: "On Free, only one simple improvement comes with its fix, as a sample.",
     lockedItems: [
       "The right code to paste on every affected page",

@@ -6,13 +6,8 @@
 import { PLANS, UNLIMITED_AUDITS, type PlanId } from "@/lib/billing/plans";
 import { LOCKED_FIX_MESSAGE } from "@/lib/plan-features";
 import { ALL_CHECKS } from "@/lib/checks";
+import { toUSD } from "@/lib/i18n";
 import type { Lang } from "@/lib/lang";
-
-/**
- * Cotação usada SÓ para a dica "≈ US$" da página em inglês. A cobrança é sempre em reais (BRL) pelo
- * Mercado Pago; este número não entra em nenhum preço nem cobrança, é só uma referência aproximada.
- */
-export const USD_PER_BRL = 0.18;
 
 /** Cada valor da tabela: true = incluso, false = não, texto = detalhe. */
 export type Cell = boolean | string;
@@ -22,29 +17,32 @@ export const CHECKS = ALL_CHECKS.length;
 const { free, starter, pro, agency } = PLANS;
 const L = (id: PlanId) => PLANS[id].limits;
 
-/** Formatação de números e de reais no idioma da página. Os preços são sempre em reais. */
+/**
+ * Formatação de números e de preços no idioma da página. Os preços ficam em reais em PLANS; em inglês
+ * aparecem em dólar (toUSD, só exibição), com o valor cobrado em reais ao lado.
+ */
 export function formatters(lang: Lang) {
   const en = lang === "en";
   const n = new Intl.NumberFormat(en ? "en-US" : "pt-BR");
   const digits = (v: number) => ({ minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 });
-  /** "R$ 49" em português, "R$49" / "R$1,470" em inglês. */
+  /** "R$ 49" em português, "$9" em inglês (convertido de reais). */
   const money = en
-    ? (v: number) => `R$${v.toLocaleString("en-US", digits(v))}`
+    ? (v: number) => `$${toUSD(v).toLocaleString("en-US")}`
     : (v: number) => `R$ ${v.toLocaleString("pt-BR", digits(v))}`;
-  /** Dica aproximada em dólar ("≈ US$9"), só no inglês. Só exibição; ver USD_PER_BRL. */
-  const usd = (brl: number) => `≈ US$${Math.round(brl * USD_PER_BRL).toLocaleString("en-US")}`;
+  /** Valor que o Mercado Pago cobra de fato, em reais ("R$49"). Só no inglês, ao lado do dólar. */
+  const billed = (v: number) => `R$${v.toLocaleString("en-US", digits(v))}`;
   const sites = (k: number) => (k === 1 ? "1 site" : `${n.format(k)} sites`);
   const audits = (id: PlanId) =>
     PLANS[id].limits.auditsPerMonth >= UNLIMITED_AUDITS ? (en ? "Unlimited" : "Ilimitadas") : n.format(PLANS[id].limits.auditsPerMonth);
   const secs = (ms: number) =>
     ms < 60_000 ? `${Math.round(ms / 1000)} ${en ? "sec" : "s"}` : `${n.format(Math.round(ms / 6_000) / 10)} min`;
-  return { n, money, usd, sites, audits, secs };
+  return { n, money, billed, sites, audits, secs };
 }
 
 const per = (pick: (id: PlanId) => string): Row => [pick("free"), pick("starter"), pick("pro"), pick("agency")];
 
 export function getCopy(lang: Lang) {
-  const { n, money, usd, sites, audits, secs } = formatters(lang);
+  const { n, money, sites, audits, secs } = formatters(lang);
   return lang === "en" ? copyEn() : copyPt();
 
   function copyPt() {
@@ -414,13 +412,13 @@ export function getCopy(lang: Lang) {
         monthly: "Billed monthly.",
       },
       jsonLd: {
-        description: "Technical SEO audit with the estimated loss in Brazilian reais, ready-made fixes, and AI prompts.",
+        description: "Technical SEO audit with the estimated loss in dollars, ready-made fixes, and AI prompts.",
         offer: (name: string) => `${name} plan`,
         offerAnnual: (name: string) => `${name} annual plan`,
       },
       ticket: [
         ["The issue and the pages", true],
-        ["What it costs in R$", true],
+        ["What it costs you in $", true],
         ["The right code to paste", false],
         ["AI prompts", false],
       ],
@@ -439,7 +437,7 @@ export function getCopy(lang: Lang) {
           title: "Results",
           rows: [
             { label: "Score from 0 to 100, plus scores by area", values: [true, true, true, true] },
-            { label: "Estimated loss in R$", hint: "Total and per issue", values: [true, true, true, true] },
+            { label: "Estimated loss in $", hint: "Total and per issue", values: [true, true, true, true] },
             { label: "GEO: ready for AI search", hint: "/llms.txt, JSON-LD schema, and a robots.txt that allows GPTBot, ClaudeBot, and Google-Extended", values: [true, true, true, true] },
             { label: "Ready-to-paste fix", hint: "The right code for each affected page", values: ["One minor improvement only, as a sample", "Every issue", "Every issue", "Every issue"] },
             { label: "AI prompts", hint: "Code editor, ChatGPT or Gemini, server, and copy", values: ["One minor improvement only, as a sample", "Every issue", "Every issue", "Every issue"] },
@@ -536,8 +534,8 @@ export function getCopy(lang: Lang) {
         ),
         sub: (
           <>
-            Every plan finds the errors on your site and shows what they cost you in R$. Starting at{" "}
-            {money(starter.priceBRL)} ({usd(starter.priceBRL)}) a month, each issue also comes with the right code to
+            Every plan finds the errors on your site and shows what they cost you in dollars. Starting at{" "}
+            {money(starter.priceBRL)} a month, each issue also comes with the right code to
             paste and ready-made prompts for the AI you already use.
           </>
         ),
@@ -552,7 +550,7 @@ export function getCopy(lang: Lang) {
         loss: "Estimated loss",
         lossValue: (
           <>
-            R$570<i>/mo</i>
+            {money(570)}<i>/mo</i>
           </>
         ),
         colFree: "Free",
@@ -579,7 +577,7 @@ export function getCopy(lang: Lang) {
             <strong>{audits("free")} audits</strong> a month on {sites(free.limits.maxSitesPerMonth)}
           </span>,
           <>Up to {n.format(free.limits.maxPagesPerAudit)} pages per audit</>,
-          <>Score, list of issues, and estimated loss in R$</>,
+          <>Score, list of issues, and estimated loss in $</>,
           <>A ready-made fix for one minor improvement, as a sample</>,
         ],
         no: ["Fixes and prompts for critical and important issues", "Weekly re-audit with email alerts"],
@@ -603,7 +601,7 @@ export function getCopy(lang: Lang) {
           </span>,
           <>Up to {n.format(starter.limits.maxPagesPerAudit)} pages per audit</>,
           <>Weekly re-audit with email alerts</>,
-          <>Estimated loss in R$</>,
+          <>Estimated loss in $</>,
         ],
       },
       proCard: {
@@ -722,12 +720,13 @@ export function getCopy(lang: Lang) {
         eyebrow: "Payment",
         title: (
           <>
-            By card, <em>in reais</em>.
+            By card, <em>in any currency</em>.
           </>
         ),
         lead: (
           <>
-            Payments go through Mercado Pago. You need an account; if you&apos;re not logged in, Hedoseo asks you to log in
+            Payments go through Mercado Pago, which charges the price in Brazilian reais; your bank converts it to
+            your currency. You need an account; if you&apos;re not logged in, Hedoseo asks you to log in
             and brings you back to this page.
           </>
         ),
@@ -740,7 +739,7 @@ export function getCopy(lang: Lang) {
             First, see what&apos;s <em>wrong</em> with your site.
           </>
         ),
-        text: <>The free audit shows the errors and the loss in R$. Then you decide whether a paid plan is worth it.</>,
+        text: <>The free audit shows the errors and what they cost you. Then you decide whether a paid plan is worth it.</>,
         cta: "Analyze my site for free",
       },
     };
@@ -750,8 +749,8 @@ export function getCopy(lang: Lang) {
 /** Nota de moeda da página em inglês (no lugar do cartão do Pix): cobrança em reais, conversão pelo banco. */
 export const CURRENCY_NOTE_EN = {
   title: "Currency",
-  text: "You're billed in Brazilian reais (BRL) through Mercado Pago. Your card's bank converts the amount and may charge a fee.",
+  text: "Prices in dollars are approximate. You're billed the amount in Brazilian reais (BRL) through Mercado Pago, and your card's bank converts it and may charge a fee.",
 };
 
-/** Título do "≈ US$" ao passar o mouse. */
-export const USD_TITLE = "Approximate, at a fixed reference rate. You're charged in Brazilian reais (BRL).";
+/** Título do valor em reais ao passar o mouse. */
+export const BILLED_TITLE = "The amount Mercado Pago charges. Your bank converts it to your currency.";

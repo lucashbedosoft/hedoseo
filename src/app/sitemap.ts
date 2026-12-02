@@ -27,6 +27,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${SITE_URL}/en/audit`, changeFrequency: "monthly", priority: 0.8 },
     { url: `${SITE_URL}/en/pricing`, changeFrequency: "monthly", priority: 0.7 },
     { url: `${SITE_URL}/en/guides`, changeFrequency: "weekly", priority: 0.6 },
+    { url: `${SITE_URL}/en/about`, changeFrequency: "yearly", priority: 0.3 },
     { url: `${SITE_URL}/en/terms`, changeFrequency: "yearly", priority: 0.2 },
     { url: `${SITE_URL}/en/privacy`, changeFrequency: "yearly", priority: 0.2 },
     ...GUIDES_EN.map((g) => ({

@@ -22,9 +22,12 @@ const Body = z.object({
  * interval "year" cobra o ano à vista (Starter e Pro).
  */
 export async function POST(req: Request) {
-  const parsed = Body.safeParse(await req.json().catch(() => null));
+  const raw = await req.json().catch(() => null);
+  const parsed = Body.safeParse(raw);
+  const errLang = raw && typeof raw === "object" && "lang" in raw && raw.lang === "en" ? "en" : "pt";
   if (!parsed.success) {
-    return NextResponse.json({ error: 'Envie { plan: "starter"|"pro"|"agency", method: "card"|"pix", interval?: "month"|"year" }' }, { status: 400 });
+    const shape = '{ plan: "starter"|"pro"|"agency", method: "card"|"pix", interval?: "month"|"year", lang?: "pt"|"en" }';
+    return NextResponse.json({ error: errLang === "en" ? `Send ${shape}` : `Envie ${shape}` }, { status: 400 });
   }
   try {
     const billing = getBilling();
@@ -36,6 +39,6 @@ export async function POST(req: Request) {
         : await billing.startPixPayment(account.id, plan, account.email, interval);
     return NextResponse.json({ method, plan, interval, ...result }, { status: 201 });
   } catch (err) {
-    return billingErrorResponse(err);
+    return billingErrorResponse(err, parsed.data.lang);
   }
 }

@@ -1,0 +1,11 @@
+{{ if and .Data.lang (eq .Data.lang "en") }}
+<h2>Confirm your email</h2>
+<p>Thanks for signing up for Hedoseo. Click the link below to confirm your email and open your dashboard.</p>
+<p><a href="{{ .ConfirmationURL }}">Confirm my email</a></p>
+<p>If you didn't create a Hedoseo account, you can ignore this email.</p>
+{{ else }}
+<h2>Confirme seu e-mail</h2>
+<p>Obrigado por criar sua conta na Hedoseo. Clique no link abaixo para confirmar o e-mail e abrir o seu painel.</p>
+<p><a href="{{ .ConfirmationURL }}">Confirmar meu e-mail</a></p>
+<p>Se você não criou uma conta na Hedoseo, pode ignorar este e-mail.</p>
+{{ end }}
