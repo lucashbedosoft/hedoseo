@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { deleteSite, setEmailAlerts, setWeekly } from "./actions";
@@ -58,15 +59,33 @@ export function AuditForm({ initialUrl, label = "Auditar" }: { initialUrl?: stri
   );
 }
 
-export function SiteToggles({ siteId, weekly, alerts }: { siteId: string; weekly: boolean; alerts: boolean }) {
+export function SiteToggles({
+  siteId,
+  weekly,
+  alerts,
+  paid,
+}: {
+  siteId: string;
+  weekly: boolean;
+  alerts: boolean;
+  /** monitoramento semanal é do Pro: no Grátis a opção aparece travada, com o convite */
+  paid: boolean;
+}) {
   const [pending, start] = useTransition();
   return (
     <div className="toggles">
-      <label>
-        <input type="checkbox" disabled={pending} defaultChecked={weekly}
-          onChange={(e) => start(() => setWeekly(siteId, e.target.checked))} />
-        Reauditar toda semana
-      </label>
+      {paid ? (
+        <label>
+          <input type="checkbox" disabled={pending} defaultChecked={weekly}
+            onChange={(e) => start(() => setWeekly(siteId, e.target.checked))} />
+          Monitorar toda semana (SEO e IAs)
+        </label>
+      ) : (
+        <p className="side-note">
+          Monitoramento semanal: o Pro reaudita o site toda semana e avisa por e‑mail se uma atualização quebrar o
+          SEO ou a leitura por IAs. <Link href="/precos">Ver o Pro</Link>
+        </p>
+      )}
       <label>
         <input type="checkbox" disabled={pending} defaultChecked={alerts}
           onChange={(e) => start(() => setEmailAlerts(siteId, e.target.checked))} />

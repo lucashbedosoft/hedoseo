@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useCycle } from "./Cycle";
 
 type Pix = { qrCode: string | null; qrCodeBase64: string | null; ticketUrl: string | null };
 
@@ -27,10 +28,12 @@ export function CheckoutButtons({
   const [error, setError] = useState<string | null>(null);
   const [pix, setPix] = useState<Pix | null>(null);
   const [copied, setCopied] = useState(false);
+  const { cycle } = useCycle();
+  const annual = cycle === "annual";
 
   async function start(method: "card" | "pix") {
     if (!loggedIn) {
-      window.location.href = `/entrar?next=${encodeURIComponent("/precos")}`;
+      window.location.href = `/entrar?next=${encodeURIComponent(`/precos?ciclo=${cycle}`)}`;
       return;
     }
     setLoading(method);
@@ -39,7 +42,7 @@ export function CheckoutButtons({
       const res = await fetch("/api/billing/checkout", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ plan, method }),
+        body: JSON.stringify({ plan, method, cycle }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Não foi possível iniciar o pagamento");
@@ -55,7 +58,10 @@ export function CheckoutButtons({
   if (pix) {
     return (
       <div className="pix" aria-live="polite">
-        <p>Pague o Pix abaixo. O plano {planName} é liberado sozinho assim que o pagamento cair.</p>
+        <p>
+          Pague o Pix abaixo. O plano {planName} ({annual ? "1 ano" : "30 dias"}) é liberado sozinho assim que o
+          pagamento cair.
+        </p>
         {pix.qrCodeBase64 && (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={`data:image/png;base64,${pix.qrCodeBase64}`} alt="QR Code do Pix" />
@@ -86,11 +92,11 @@ export function CheckoutButtons({
         disabled={loading !== null}
         className={`btn ${primary ? "btn-solid" : "btn-ghost"}`}
       >
-        {loading === "card" ? "Abrindo..." : `Assinar o ${planName} com cartão`}
+        {loading === "card" ? "Abrindo..." : `Assinar o ${planName} ${annual ? "anual" : "mensal"} com cartão`}
         {primary && loading !== "card" && <Arrow />}
       </button>
       <button type="button" onClick={() => start("pix")} disabled={loading !== null} className="btn btn-ghost">
-        {loading === "pix" ? "Gerando Pix..." : "Pagar 30 dias com Pix"}
+        {loading === "pix" ? "Gerando Pix..." : annual ? "Pagar 1 ano com Pix" : "Pagar 30 dias com Pix"}
       </button>
       {error && (
         <p className="pay-err" role="alert">

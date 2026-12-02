@@ -168,6 +168,25 @@ export interface PreviewIssue {
   affectedCount: number;
   /** Uma URL de exemplo, para o usuário reconhecer o problema no próprio site. */
   exampleUrl: string | null;
+  /** onde o problema pesa: no Google/Bing, nas respostas de IA, ou nos dois */
+  affects: ("google" | "ai")[];
+  /** perda estimada por mês (estimativa) */
+  loss?: LossRange;
+  /** correção completa com os prompts: vem só no problema liberado no plano Grátis */
+  fix?: IssueFix;
+  /** a correção e os prompts existem, mas estão no Pro */
+  locked?: boolean;
+  /** quantos prompts prontos este problema tem (para mostrar o que está bloqueado) */
+  promptCount?: number;
+}
+
+/** Problema que ficou fora da prévia: só o nome e o tamanho, sem páginas nem correção. */
+export interface LockedPreviewIssue {
+  id: string;
+  title: string;
+  severity: Severity;
+  category: Category;
+  affectedCount: number;
 }
 
 /**
@@ -185,6 +204,8 @@ export interface FreeAuditPreview {
   topIssues: PreviewIssue[];
   /** Problemas que ficam bloqueados até o cadastro, por gravidade. */
   locked: { issues: number; critical: number; warning: number; notice: number };
+  /** nomes dos problemas bloqueados (até 12), para o visitante ver o que o Pro destrava */
+  lockedIssues?: LockedPreviewIssue[];
   /** quantas verificações rodaram */
   checksRun?: number;
   planAdvice?: PlanAdvice;

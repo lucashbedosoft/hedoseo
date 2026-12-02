@@ -16,6 +16,9 @@ npm run audit -- exemplo.com.br 30  # auditoria pelo terminal (30 = máx. de pá
 ## Contas e histórico
 
 Login, histórico de auditorias, reauditoria semanal e alerta por e-mail usam Supabase e Resend.
+A reauditoria semanal (`/api/cron/reaudit`) roda só para contas com assinatura paga e válida (Pro ou Agência)
+e manda alerta quando a nota cai, quando surge um problema crítico ou quando algo piora a visibilidade em IAs
+(robôs de IA bloqueados, JSON-LD quebrado, conteúdo só em JavaScript).
 Configuração e suposições em `docs/CONTAS.md`. Sem as variáveis do Supabase o app roda como antes, sem login.
 
 ## API
@@ -24,6 +27,11 @@ Configuração e suposições em `docs/CONTAS.md`. Sem as variáveis do Supabase
   segundos, até 6 páginas, sem PageSpeed e sem IA paga) com nota, checklist da página inicial (title,
   description, H1–H3, canonical, OpenGraph, robots.txt, sitemap, tempo de resposta, JSON-LD e acesso de IAs),
   os 3 problemas mais urgentes e a contagem do que ficou bloqueado. É o que a home usa.
+  O problema mais importante que tem correção vem com o código e os prompts prontos (Cursor/Claude Code,
+  ChatGPT etc.); os demais vêm com `locked: true` e `lockedIssues` lista os nomes do que o Pro libera, sem URLs.
+- `POST /api/events` com `{ "name": "result_view"|"prompt_copy"|"unlock_click", "vid", "host"? }` → `204`.
+  Eventos do funil gravados na tabela `events` (o servidor grava sozinho `scan`, `scan_error`,
+  `checkout_start` e `audit_run`). Base das métricas do admin.
   Limite de 5 análises por IP a cada 10 minutos (`429`). Teto de 25 s (`504`).
 - `POST /api/audit` com o mesmo corpo → `AuditReport` completo (ver `src/lib/report-types.ts`), dentro da
   cota do plano. Logado (cookie) ou com `Authorization: Bearer hk_...` usa a cota da conta; sem, a cota grátis do IP.
@@ -49,13 +57,20 @@ e recebe o diagnóstico sem cadastro. O visual do site inteiro está em `src/com
 | `GET /api/plans` | planos, preços e limites |
 | `POST /api/account` (logado) | gera ou troca a chave de API `hk_...` da conta (aparece uma vez só) |
 | `GET /api/billing/status` | plano atual, assinatura e uso do mês |
-| `POST /api/billing/checkout` `{ plan: "pro"\|"agency", method: "card"\|"pix" }` | cartão → `checkoutUrl`; Pix → QR Code (30 dias) |
+| `POST /api/billing/checkout` `{ plan: "pro"\|"agency", method: "card"\|"pix", cycle: "monthly"\|"annual" }` | cartão → `checkoutUrl` (anual = 1 cobrança a cada 12 meses); Pix → QR Code (30 dias ou 1 ano) |
 | `POST /api/billing/cancel` `{ subscriptionId }` | cancela a renovação; acesso segue até o fim do período |
 | `POST /api/webhooks/mercadopago` | notificações do Mercado Pago (assinadas) |
 
 Configuração: copie `.env.example`, aplique `supabase/migrations/` no Supabase e cadastre
 o webhook no painel do Mercado Pago (eventos "Pagamentos" e "Planos e assinaturas").
 Detalhes e suposições em `docs/DECISIONS.md`.
+
+Plano anual: 10× o mensal (2 meses grátis): Pro R$ 1.470/ano, Agência R$ 3.970/ano. `/precos` abre no anual
+(`?ciclo=mensal` abre no mensal). A migração `20261202000000_anual_eventos.sql` cria a coluna `cycle` e a tabela `events`.
+
+Prompts de correção: são montados por modelos determinísticos a partir do que o crawler encontrou
+(`src/lib/fixes/prompts.ts`), sem chamar nenhuma IA paga. Custo zero por prompt e mesma saída para o
+mesmo erro, por isso não há cache de prompts.
 
 ## Estrutura
 

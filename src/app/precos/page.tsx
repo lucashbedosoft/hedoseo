@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Fragment } from "react";
-import { PIX_PERIOD_DAYS, PLANS, type PlanId } from "@/lib/billing/plans";
+import { annualDiscount, PIX_ANNUAL_PERIOD_DAYS, PIX_PERIOD_DAYS, PLANS, type PlanId } from "@/lib/billing/plans";
 import { ALL_CHECKS } from "@/lib/checks";
 import { getCurrentUser } from "@/lib/supabase/server";
 import { CheckoutButtons } from "./CheckoutButtons";
+import { CycleProvider, CycleToggle, PlanPrice } from "./Cycle";
 import { PromptTabs, Reveal } from "@/components/hedo/client";
 import { Arrow, Check, Constellation, Dash, JsonLd, SiteFoot, SiteTop } from "@/components/hedo/chrome";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
@@ -66,7 +67,7 @@ const GROUPS: { title: string; rows: { label: string; hint?: string; values: [Ce
     title: "Acompanhamento",
     rows: [
       { label: "Histórico e gráfico da nota", values: [true, true, true] },
-      { label: "Reauditoria semanal", hint: "Com alerta por e‑mail quando a nota cai ou surge erro crítico", values: [true, true, true] },
+      { label: "Monitoramento semanal", hint: "Reauditoria toda semana, com alerta por e‑mail se uma atualização quebrar o SEO ou a leitura por IAs", values: [false, true, true] },
       { label: "O que é novo, piorou ou foi resolvido", hint: "Comparação entre as duas últimas auditorias", values: [true, true, true] },
     ],
   },
@@ -151,8 +152,11 @@ function CellView({ v }: { v: Cell }) {
   return <>{v}</>;
 }
 
-export default async function Precos() {
+export default async function Precos({ searchParams }: { searchParams: Promise<{ ciclo?: string }> }) {
   const { user } = await getCurrentUser();
+  // anual por padrão; ?ciclo=mensal (ou monthly) abre no mensal
+  const ciclo = (await searchParams).ciclo;
+  const cycleParam = ciclo === "mensal" || ciclo === "monthly" ? "monthly" : "annual";
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -248,6 +252,10 @@ export default async function Precos() {
 
       <main id="conteudo">
         <section className="plans" id="planos" aria-label="Planos">
+          <CycleProvider initial={cycleParam}>
+          <div className="wrap cycle-wrap">
+            <CycleToggle discountPct={Math.round(annualDiscount(pro) * 100)} />
+          </div>
           <div className="wrap plan-grid">
             <article className="plan" data-fx aria-labelledby="p-free">
               <h2 id="p-free">{free.name}</h2>
@@ -285,11 +293,11 @@ export default async function Precos() {
                 </li>
                 <li>
                   <Check />
-                  Reauditoria semanal com alerta por e‑mail
-                </li>
-                <li>
-                  <Check />
                   Correção pronta e prompts do problema mais importante
+                </li>
+                <li className="no">
+                  <Dash />
+                  Monitoramento semanal com alerta
                 </li>
                 <li className="no">
                   <Dash />
@@ -306,10 +314,7 @@ export default async function Precos() {
             <article className="plan best" data-fx style={{ ["--d" as string]: 150 }} aria-labelledby="p-pro">
               <span className="badge">Com prompts</span>
               <h2 id="p-pro">{pro.name}</h2>
-              <p className="price">
-                <b>R$ {n.format(pro.priceBRL)}</b>
-                <small>/mês</small>
-              </p>
+              <PlanPrice monthly={pro.priceBRL} annual={pro.annualPriceBRL} />
               <p className="for">Para quem cuida do próprio site.</p>
               <ul>
                 <li className="key">
@@ -348,9 +353,12 @@ export default async function Precos() {
                   <Check />
                   Perda estimada em R$
                 </li>
-                <li>
+                <li className="key">
                   <Check />
-                  Reauditoria semanal com alerta por e‑mail
+                  <span>
+                    <strong>Monitoramento semanal de SEO e IAs</strong>: avisamos por e‑mail se uma atualização do site
+                    quebrar o Google ou a citação no ChatGPT e no Perplexity
+                  </span>
                 </li>
               </ul>
               <CheckoutButtons plan="pro" planName={pro.name} loggedIn={!!user} primary />
@@ -358,10 +366,7 @@ export default async function Precos() {
 
             <article className="plan" data-fx style={{ ["--d" as string]: 300 }} aria-labelledby="p-agency">
               <h2 id="p-agency">{agency.name}</h2>
-              <p className="price">
-                <b>R$ {n.format(agency.priceBRL)}</b>
-                <small>/mês</small>
-              </p>
+              <PlanPrice monthly={agency.priceBRL} annual={agency.annualPriceBRL} />
               <p className="for">Para quem cuida de vários clientes.</p>
               <ul>
                 <li>
@@ -402,6 +407,7 @@ export default async function Precos() {
               <CheckoutButtons plan="agency" planName={agency.name} loggedIn={!!user} primary={false} />
             </article>
           </div>
+          </CycleProvider>
         </section>
 
         <section className="section" aria-labelledby="pro-title">
@@ -614,14 +620,14 @@ export default async function Precos() {
               <div className="pay-card" data-fx>
                 <svg className="pay-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" /><path d="M3 10h18M7 15h4" /></svg>
                 <h3>Cartão</h3>
-                <p>Renova sozinho todo mês até você cancelar.</p>
+                <p>No anual, uma cobrança à vista por ano; no mensal, todo mês. Renova sozinho até você cancelar.</p>
               </div>
               <div className="pay-card" data-fx style={{ ["--d" as string]: 120 }}>
                 <svg className="pay-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 9-9 9-9-9z" /><path d="m8 12 4-4 4 4-4 4z" /></svg>
                 <h3>Pix</h3>
                 <p>
-                  Cada pagamento libera {PIX_PERIOD_DAYS} dias do plano. Não renova sozinho: quando acabar, você paga de
-                  novo se quiser continuar.
+                  Cada pagamento libera {PIX_ANNUAL_PERIOD_DAYS} dias (anual) ou {PIX_PERIOD_DAYS} dias (mensal). Não
+                  renova sozinho: quando acabar, você paga de novo se quiser continuar.
                 </p>
               </div>
               <div className="pay-card" data-fx style={{ ["--d" as string]: 240 }}>

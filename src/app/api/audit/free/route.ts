@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { auditErrorResponse, withTimeout } from "@/lib/audit-errors";
+import { SiteAccessError } from "@/lib/crawler/access-error";
 import { normalizeInputUrl } from "@/lib/crawler/url";
+import { track } from "@/lib/events";
 import { quickAudit } from "@/lib/quick-scan";
 import { clientIp, createRateLimiter } from "@/lib/rate-limit";
 
@@ -13,7 +15,11 @@ export const maxDuration = 60;
 const FREE_AUDIT_TIMEOUT_MS = 25_000;
 
 /** Análise grátis da home: rápida, sem cadastro; devolve a prévia (FreeAuditPreview) com o checklist. */
-const Body = z.object({ url: z.string().min(1).max(2048) });
+const Body = z.object({
+  url: z.string().min(1).max(2048),
+  /** id aleatório do navegador, só para contar o funil (sem dados pessoais) */
+  vid: z.string().max(64).optional(),
+});
 
 /** [SUPOSIÇÃO] 5 auditorias grátis por IP a cada 10 minutos. */
 const limiter = createRateLimiter({ limit: 5, windowMs: 10 * 60_000 });
@@ -46,9 +52,29 @@ export async function POST(req: Request) {
       { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } },
     );
   }
+  const visitorId = parsed.data.vid ?? null;
   try {
-    return NextResponse.json(await withTimeout(quickAudit(parsed.data.url), FREE_AUDIT_TIMEOUT_MS));
+    const preview = await withTimeout(quickAudit(parsed.data.url), FREE_AUDIT_TIMEOUT_MS);
+    await track("scan", {
+      visitorId,
+      host: new URL(preview.url).hostname,
+      props: { score: preview.score, issues: preview.totals.issues, ms: preview.durationMs },
+    });
+    return NextResponse.json(preview);
   } catch (err) {
+    await track("scan_error", {
+      visitorId,
+      host: hostOf(parsed.data.url),
+      props: { code: err instanceof SiteAccessError ? err.code : "internal" },
+    });
     return auditErrorResponse(err, "audit/free");
+  }
+}
+
+function hostOf(input: string): string | null {
+  try {
+    return normalizeInputUrl(input).hostname;
+  } catch {
+    return null;
   }
 }

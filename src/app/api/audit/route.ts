@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { runAudit } from "@/lib/audit";
 import { auditErrorResponse } from "@/lib/audit-errors";
+import { track } from "@/lib/events";
 import { getBilling } from "@/lib/billing";
 import { billingErrorResponse } from "@/lib/billing/http";
 import { normalizeInputUrl } from "@/lib/crawler/url";
@@ -77,12 +78,18 @@ export async function POST(req: Request) {
   }
 
   try {
+    const started = Date.now();
     const report = await runAudit(
       parsed.data.url,
       { maxPages: plan.limits.maxPagesPerAudit, ...plan.limits.crawl },
       parsed.data.business,
     );
     const visible = applyFixAccess(report, plan.id);
+    await track("audit_run", {
+      accountId: session?.id ?? null,
+      host: target.hostname,
+      props: { trigger: "manual", plan: plan.id, pages: report.pagesCrawled, ms: Date.now() - started, score: report.score },
+    });
     const headers = {
       "x-plan": plan.id,
       "x-quota-remaining": String(Math.max(0, plan.limits.auditsPerMonth - result.usage.audits)),

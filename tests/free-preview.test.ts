@@ -30,7 +30,13 @@ describe("prévia grátis", () => {
     expect(p.topIssues[0]).toMatchObject({ affectedCount: 2, exampleUrl: "https://ex.com/1" });
     expect(p.topIssues[2].exampleUrl).toBeNull();
     expect(JSON.stringify(p)).not.toContain("https://ex.com/2");
-    expect(JSON.stringify(p)).not.toContain('"id":"d"');
+    // os bloqueados aparecem só pelo nome e pela contagem, sem nenhuma URL
+    expect(p.topIssues.map((i) => i.id)).not.toContain("d");
+    expect(p.lockedIssues).toEqual([
+      { id: "d", title: "d", severity: "warning", category: "onpage", affectedCount: 1 },
+      { id: "e", title: "e", severity: "notice", category: "onpage", affectedCount: 1 },
+    ]);
+    expect(JSON.stringify(p.lockedIssues)).not.toContain("https://");
   });
 
   it("conta o total e o que ficou bloqueado por gravidade", () => {

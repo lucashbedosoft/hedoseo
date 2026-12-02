@@ -47,6 +47,7 @@ export class MemoryBillingStore implements BillingStore {
       accountId: input.accountId,
       plan: input.plan,
       method: input.method,
+      cycle: input.cycle ?? "monthly",
       status: "pending",
       mpPreapprovalId: input.mpPreapprovalId ?? null,
       currentPeriodEnd: null,
@@ -98,6 +99,20 @@ export class MemoryBillingStore implements BillingStore {
   async getUsage(subject: string, period: string) {
     const u = this.usage.get(`${subject}|${period}`);
     return u ? { ...u, domains: [...u.domains] } : { period, audits: 0, domains: [] };
+  }
+  async listPayingAccountIds(now: Date) {
+    const ids = new Set<string>();
+    for (const s of this.subs.values()) {
+      if (s.status !== "pending" && s.currentPeriodEnd && s.currentPeriodEnd > now) ids.add(s.accountId);
+    }
+    return [...ids];
+  }
+  /** Só leitura, para o painel de métricas em desenvolvimento. */
+  allSubscriptions() {
+    return [...this.subs.values()].map((s) => ({ ...s }));
+  }
+  allPayments() {
+    return [...this.payments.values()].map((p) => ({ ...p }));
   }
 }
 

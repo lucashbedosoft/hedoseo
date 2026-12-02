@@ -32,15 +32,21 @@ export function buildAlertEmail(params: { siteUrl: string; comparison: AuditComp
   const host = new URL(siteUrl).host;
   const delta = c.scoreDelta > 0 ? `+${c.scoreDelta}` : String(c.scoreDelta);
   const newCritical = c.newIssues.filter((i) => i.severity === "critical");
+  const ai = c.aiRegressions ?? [];
   const subject =
     newCritical.length > 0
       ? `${host}: ${newCritical.length} problema(s) crítico(s) novo(s)`
-      : `${host}: nota de SEO caiu para ${c.currentScore} (${delta})`;
+      : ai.length > 0
+        ? `${host}: uma mudança no site atrapalha ChatGPT e Perplexity de citar você`
+        : `${host}: nota de SEO caiu para ${c.currentScore} (${delta})`;
 
   const lines = [
     `Reauditoria semanal de ${host}`,
     `Nota: ${c.previousScore} → ${c.currentScore} (${delta})`,
     "",
+    ...(ai.length
+      ? ["Visibilidade em IAs (ChatGPT, Perplexity, Gemini) piorou:", ...ai.map((i) => `- ${i.title}`), ""]
+      : []),
     ...(c.newIssues.length
       ? ["Problemas novos:", ...c.newIssues.map((i) => `- [${i.severity}] ${i.title} (${i.affectedUrls.length} página(s))`)]
       : []),
@@ -56,6 +62,7 @@ export function buildAlertEmail(params: { siteUrl: string; comparison: AuditComp
   const html = `<div style="font-family:system-ui,sans-serif;max-width:560px">
 <h2 style="margin:0 0 8px">Reauditoria semanal de ${esc(host)}</h2>
 <p style="font-size:18px">Nota: <b>${c.previousScore} → ${c.currentScore}</b> (${esc(delta)})</p>
+${ai.length ? `<h3>Visibilidade em IAs piorou</h3><p>Uma mudança recente no site atrapalha ChatGPT, Perplexity e Gemini de ler ou citar suas páginas:</p><ul>${ai.map((i) => li(i.title)).join("")}</ul>` : ""}
 ${c.newIssues.length ? `<h3>Problemas novos</h3><ul>${c.newIssues.map((i) => li(`[${i.severity}] ${i.title} (${i.affectedUrls.length} página(s))`)).join("")}</ul>` : ""}
 ${c.worsenedIssues.length ? `<h3>Pioraram</h3><ul>${c.worsenedIssues.map((w) => li(`${w.issue.title}: ${w.previousCount} → ${w.issue.affectedUrls.length} página(s)`)).join("")}</ul>` : ""}
 ${c.resolvedIssues.length ? `<p>Resolvidos desde a última auditoria: ${c.resolvedIssues.length}</p>` : ""}

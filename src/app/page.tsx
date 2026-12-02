@@ -54,6 +54,7 @@ const FAQ = [
 ];
 
 const brl = (n: number) => `R$ ${n.toLocaleString("pt-BR")}`;
+const brl2 = (n: number) => `R$ ${n.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 export default function Home() {
   const pro = PLANS.pro;
@@ -92,7 +93,8 @@ export default function Home() {
               publisher: { "@id": `${SITE_URL}/#org` },
               offers: [
                 { "@type": "Offer", name: "Grátis", price: "0", priceCurrency: "BRL" },
-                { "@type": "Offer", name: PLANS.pro.name, price: PLANS.pro.priceBRL.toFixed(2), priceCurrency: "BRL" },
+                { "@type": "Offer", name: `${PLANS.pro.name} mensal`, price: PLANS.pro.priceBRL.toFixed(2), priceCurrency: "BRL" },
+                { "@type": "Offer", name: `${PLANS.pro.name} anual`, price: PLANS.pro.annualPriceBRL.toFixed(2), priceCurrency: "BRL" },
                 { "@type": "Offer", name: PLANS.agency.name, price: PLANS.agency.priceBRL.toFixed(2), priceCurrency: "BRL" },
               ],
             },
@@ -165,8 +167,11 @@ export default function Home() {
               </li>
               <li>
                 <span>3</span>
-                <h3>Auditoria completa</h3>
-                <p>No Pro, o site inteiro (até {pro.limits.maxPagesPerAudit.toLocaleString("pt-BR")} páginas), todos os prompts e o histórico de cada site.</p>
+                <h3>Monitoramento semanal</h3>
+                <p>
+                  No Pro, reauditamos o site toda semana e avisamos por e‑mail se uma atualização quebrar o SEO ou a
+                  citação em IAs.
+                </p>
               </li>
             </ol>
           </div>
@@ -184,7 +189,7 @@ export default function Home() {
                 <ul className="h-list">
                   <li>Análise rápida da página inicial</li>
                   <li>Checklist de SEO e GEO com o impacto de cada item</li>
-                  <li>Correção completa do problema mais importante</li>
+                  <li>Prompt de correção do problema mais importante</li>
                 </ul>
                 <a className="btn btn-ghost" href="#analisar">
                   Analisar agora
@@ -193,17 +198,21 @@ export default function Home() {
               <div className="h-card best">
                 <h3>{pro.name}</h3>
                 <p className="h-price">
-                  <b>{brl(pro.priceBRL)}</b> <span>/mês</span>
+                  <b>{brl2(pro.annualPriceBRL / 12)}</b> <span>/mês no anual</span>
+                </p>
+                <p className="h-price-note">
+                  {brl(pro.annualPriceBRL)} à vista por ano (2 meses grátis) ou {brl(pro.priceBRL)} no mensal
                 </p>
                 <ul className="h-list">
                   <li>Correção e prompt para Cursor e Claude em todos os problemas</li>
+                  <li>Monitoramento semanal com alerta de quebra de SEO e de GEO</li>
                   <li>Auditoria de até {pro.limits.maxPagesPerAudit.toLocaleString("pt-BR")} páginas por site</li>
                   <li>
                     {pro.limits.maxSitesPerMonth} sites e {pro.limits.auditsPerMonth} auditorias por mês
                   </li>
                 </ul>
-                <Link className="btn btn-solid" href="/precos">
-                  Ver planos
+                <Link className="btn btn-solid" href="/precos?ciclo=anual#planos">
+                  Assinar o Pro
                 </Link>
               </div>
             </div>

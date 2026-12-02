@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { ChecklistItem, ChecklistStatus, FreeAuditPreview, Severity } from "@/lib/report-types";
+import { PLANS } from "@/lib/billing/plans";
+import type { ChecklistItem, ChecklistStatus, FixPrompt, FreeAuditPreview, PreviewIssue, Severity } from "@/lib/report-types";
 
 /** Erro como a API devolve (ver src/lib/audit-errors.ts e crawler/access-error.ts). */
 interface ScanError {
@@ -21,6 +22,45 @@ const STEPS = ["Abrindo a página inicial", "Lendo robots.txt e sitemap.xml", "C
 const SEV: Record<Severity, string> = { critical: "Crítico", warning: "Atenção", notice: "Melhoria" };
 const ORDER: Record<ChecklistStatus, number> = { fail: 0, warn: 1, pass: 2 };
 const STATUS_LABEL: Record<ChecklistStatus, string> = { fail: "Erro", warn: "Atenção", pass: "OK" };
+
+const UNLOCK_URL = "/precos?ciclo=anual#planos";
+const PRO_ANNUAL_MONTH = (PLANS.pro.annualPriceBRL / 12).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const PROMPT_LABEL: Record<FixPrompt["target"], string> = {
+  "code-editor": "Cursor / Claude Code",
+  chat: "ChatGPT / Claude (painel do site)",
+  server: "Servidor e hospedagem",
+  content: "Textos",
+};
+
+/** Id aleatório do navegador, só para contar o funil. Sem cookie e sem dado pessoal. */
+function visitorId(): string | undefined {
+  try {
+    let id = localStorage.getItem("hd_vid");
+    if (!id) {
+      id = crypto.randomUUID();
+      localStorage.setItem("hd_vid", id);
+    }
+    return id;
+  } catch {
+    return undefined;
+  }
+}
+
+function sendEvent(name: "result_view" | "prompt_copy" | "unlock_click", host: string, props?: Record<string, string | number>) {
+  try {
+    void fetch("/api/events", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name, vid: visitorId(), host, props }),
+      keepalive: true,
+    }).catch(() => {});
+  } catch {
+    /* métrica nunca atrapalha o visitante */
+  }
+}
+
+const brlRange = (min: number, max: number) =>
+  `R$ ${Math.round(min).toLocaleString("pt-BR")} a R$ ${Math.round(max).toLocaleString("pt-BR")}`;
 
 const verdict = (n: number) => (n >= 90 ? "Excelente" : n >= 75 ? "Bom, com ajustes" : n >= 50 ? "Precisa de atenção" : "Crítico");
 const tone = (n: number) => (n >= 75 ? "good" : n >= 50 ? "mid" : "bad");
@@ -89,6 +129,85 @@ function Checklist({ title, note, items }: { title: string; note: string; items:
   );
 }
 
+function PromptBox({ prompts, host, issueId }: { prompts: FixPrompt[]; host: string; issueId: string }) {
+  const [tab, setTab] = useState(0);
+  const [copied, setCopied] = useState(false);
+  const current = prompts[tab];
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(current.prompt);
+    } catch {
+      // navegador sem permissão de área de transferência: seleciona o texto para o usuário copiar
+      const pre = document.getElementById(`prompt-${issueId}`);
+      if (pre) window.getSelection()?.selectAllChildren(pre);
+    }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2500);
+    sendEvent("prompt_copy", host, { issue: issueId, target: current.target });
+  }
+  return (
+    <div className="hs-prompt">
+      {prompts.length > 1 && (
+        <div className="hs-tabs" role="tablist" aria-label="Para qual ferramenta">
+          {prompts.map((p, i) => (
+            <button key={p.target} type="button" role="tab" aria-selected={i === tab} onClick={() => setTab(i)}>
+              {PROMPT_LABEL[p.target]}
+            </button>
+          ))}
+        </div>
+      )}
+      <pre id={`prompt-${issueId}`} tabIndex={0}>{current.prompt}</pre>
+      <button type="button" className="btn btn-solid" onClick={copy}>
+        {copied ? "Prompt copiado" : `Copiar prompt para ${PROMPT_LABEL[current.target]}`}
+      </button>
+    </div>
+  );
+}
+
+function IssueCard({ i, host }: { i: PreviewIssue; host: string }) {
+  return (
+    <li className={i.fix ? "open" : ""}>
+      <div className="hs-tags">
+        <span className={`hs-sev ${i.severity}`}>{SEV[i.severity]}</span>
+        {i.affects.map((a) => (
+          <span key={a} className="hs-chip">
+            {a === "google" ? "Afeta o Google" : "Afeta a citação em IAs"}
+          </span>
+        ))}
+      </div>
+      <h4>{i.title}</h4>
+      <p>{i.description}</p>
+      <p className="hs-where">
+        {plural(i.affectedCount, "página afetada", "páginas afetadas")}
+        {i.exampleUrl ? `, por exemplo ${i.exampleUrl}` : ""}
+        {i.loss && i.loss.maxBRL > 0 ? ` · pode custar ${brlRange(i.loss.minBRL, i.loss.maxBRL)} por mês (estimativa)` : ""}
+      </p>
+      {i.fix ? (
+        <div className="hs-fix">
+          <p className="hs-free">Correção liberada grátis</p>
+          <p>{i.fix.howTo}</p>
+          {i.fix.prompts.length > 0 && <PromptBox prompts={i.fix.prompts} host={host} issueId={i.id} />}
+        </div>
+      ) : i.locked ? (
+        <div className="hs-lockbox">
+          <p>
+            <b>Prompt de correção pronto para Cursor e Claude</b>
+            {i.promptCount && i.promptCount > 1 ? ` (+${i.promptCount - 1} para outras ferramentas)` : ""}, com o
+            código atual e o que mudar em cada página. Está no Pro.
+          </p>
+          <a className="btn btn-ghost" href={UNLOCK_URL} onClick={() => sendEvent("unlock_click", host, { from: "issue", issue: i.id })}>
+            Desbloquear prompts
+          </a>
+        </div>
+      ) : (
+        <p className="hs-how">
+          <b>Como corrigir:</b> {i.recommendation}
+        </p>
+      )}
+    </li>
+  );
+}
+
 function LeadForm({ url }: { url: string }) {
   const [email, setEmail] = useState("");
   const [msg, setMsg] = useState<{ text: string; err?: boolean } | null>(null);
@@ -142,6 +261,23 @@ function LeadForm({ url }: { url: string }) {
 
 function Result({ data }: { data: FreeAuditPreview }) {
   const host = hostOf(data.url);
+  const endRef = useRef<HTMLElement>(null);
+  // "viu o resultado completo" = rolou até o paywall
+  useEffect(() => {
+    const el = endRef.current;
+    if (!el || !("IntersectionObserver" in window)) return;
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (e.isIntersecting) {
+          sendEvent("result_view", host, { score: data.score });
+          io.disconnect();
+        }
+      },
+      { threshold: 0.3 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [host, data.score]);
   const list = data.checklist ?? [];
   const L = data.locked;
   const secs = data.durationMs ? (data.durationMs / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) : null;
@@ -175,35 +311,58 @@ function Result({ data }: { data: FreeAuditPreview }) {
           <h3>O que corrigir primeiro</h3>
           <ol>
             {data.topIssues.map((i) => (
-              <li key={i.id}>
-                <span className={`hs-sev ${i.severity}`}>{SEV[i.severity]}</span>
-                <h4>{i.title}</h4>
-                <p>{i.description}</p>
-                <p className="hs-how">
-                  <b>Como corrigir:</b> {i.recommendation}
-                </p>
-                <p className="hs-where">
-                  {plural(i.affectedCount, "página afetada", "páginas afetadas")}
-                  {i.exampleUrl ? `, por exemplo ${i.exampleUrl}` : ""}
-                </p>
-              </li>
+              <IssueCard key={i.id} i={i} host={host} />
             ))}
           </ol>
         </section>
       )}
 
-      <aside className="hs-next">
+      <aside className="hs-paywall" ref={endRef}>
         <div>
           <h3>
             {L.issues
-              ? `Mais ${plural(L.issues, "problema encontrado", "problemas encontrados")}`
-              : "Acompanhe o seu site depois de corrigir"}
+              ? `Mais ${plural(L.issues, "problema", "problemas")} com prompt de correção pronto`
+              : "Mantenha o site certo depois de corrigir"}
           </h3>
-          <p>
-            {L.issues
-              ? `${[L.critical && plural(L.critical, "crítico", "críticos"), L.warning && `${L.warning} de atenção`, L.notice && plural(L.notice, "melhoria", "melhorias")].filter(Boolean).join(", ")}. Crie sua conta grátis para ver todos, com as páginas afetadas e a correção pronta do mais importante.`
-              : "Crie sua conta grátis para guardar este diagnóstico e comparar com as próximas análises."}
-          </p>
+          {L.issues > 0 && (
+            <p>
+              {[L.critical && plural(L.critical, "crítico", "críticos"), L.warning && `${L.warning} de atenção`, L.notice && plural(L.notice, "melhoria", "melhorias")]
+                .filter(Boolean)
+                .join(", ")}
+              .
+            </p>
+          )}
+          {data.lockedIssues && data.lockedIssues.length > 0 && (
+            <ul className="hs-locked">
+              {data.lockedIssues.map((l) => (
+                <li key={l.id}>
+                  <span className={`hs-dot ${l.severity}`} aria-hidden="true" />
+                  {l.title}
+                  <small>{plural(l.affectedCount, "página", "páginas")}</small>
+                </li>
+              ))}
+              {L.issues > data.lockedIssues.length && <li className="more">e mais {L.issues - data.lockedIssues.length}</li>}
+            </ul>
+          )}
+        </div>
+        <div className="hs-pro">
+          <p className="hs-pro-title">No Pro você recebe</p>
+          <ul>
+            <li>Prompt para Cursor e Claude em todos os problemas</li>
+            <li>Auditoria do site inteiro, com GEO em todas as páginas</li>
+            <li>Monitoramento semanal: alerta se um deploy quebrar o SEO ou a citação em IAs</li>
+          </ul>
+          <a className="btn btn-solid" href={UNLOCK_URL} onClick={() => sendEvent("unlock_click", host, { from: "paywall" })}>
+            Desbloquear prompts
+          </a>
+          <p className="hs-price">R$ {PRO_ANNUAL_MONTH}/mês no plano anual · ou R$ {PLANS.pro.priceBRL}/mês no mensal</p>
+        </div>
+      </aside>
+
+      <aside className="hs-next">
+        <div>
+          <h3>Ainda não quer assinar?</h3>
+          <p>Crie uma conta grátis para guardar este diagnóstico e ver a lista completa com as páginas afetadas.</p>
           {data.planAdvice && <p className="hs-advice">{data.planAdvice.headline}</p>}
         </div>
         <LeadForm url={data.url} />
@@ -246,7 +405,7 @@ export function HomeScanner() {
       const res = await fetch("/api/audit/free", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ url }),
+        body: JSON.stringify({ url, vid: visitorId() }),
         signal: ctrl.signal,
       });
       const data = await res.json().catch(() => null);

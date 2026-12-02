@@ -56,7 +56,7 @@ export default async function Entrar({
               <li>
                 <Check />
                 <span>
-                  <strong>Reauditoria toda semana</strong>, com alerta por e-mail quando algo piora.
+                  <strong>Correção pronta</strong> do problema mais importante de cada auditoria.
                 </span>
               </li>
               <li>
