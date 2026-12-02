@@ -12,10 +12,10 @@ const ENDPOINT = "https://www.googleapis.com/pagespeedonline/v5/runPagespeed";
 
 export async function fetchPageSpeed(
   url: string,
-  opts: { timeoutMs: number; strategy?: "mobile" | "desktop"; apiKey?: string },
+  opts: { timeoutMs: number; strategy?: "mobile" | "desktop"; apiKey?: string; locale?: "pt_BR" | "en" },
 ): Promise<PageSpeedResult | null> {
   const strategy = opts.strategy ?? "mobile";
-  const q = new URLSearchParams({ url, strategy, locale: "pt_BR" });
+  const q = new URLSearchParams({ url, strategy, locale: opts.locale ?? "pt_BR" });
   for (const c of ["performance", "accessibility", "best-practices", "seo"]) q.append("category", c);
   const key = opts.apiKey ?? process.env.PAGESPEED_API_KEY;
   // Sem chave o Google quase sempre responde 429: nem tenta. Os checks de velocidade real

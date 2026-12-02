@@ -11,6 +11,8 @@ const Body = z.object({
   plan: z.enum(["starter", "pro", "agency"]),
   method: z.enum(["card", "pix"]),
   interval: z.enum(["month", "year"]).default("month"),
+  /** "en": o Mercado Pago devolve o cliente para /en/subscription/return */
+  lang: z.enum(["pt", "en"]).default("pt"),
 });
 
 /**
@@ -27,10 +29,10 @@ export async function POST(req: Request) {
   try {
     const billing = getBilling();
     const account = await billing.requireAccount(req, await getSessionUser());
-    const { plan, method, interval } = parsed.data;
+    const { plan, method, interval, lang } = parsed.data;
     const result =
       method === "card"
-        ? await billing.startCardCheckout(account.id, plan, account.email, interval)
+        ? await billing.startCardCheckout(account.id, plan, account.email, interval, lang)
         : await billing.startPixPayment(account.id, plan, account.email, interval);
     return NextResponse.json({ method, plan, interval, ...result }, { status: 201 });
   } catch (err) {

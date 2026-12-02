@@ -1,11 +1,14 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { runAudit } from "@/lib/audit";
+import { auditErrorResponse } from "@/lib/audit-errors";
 import { getBilling } from "@/lib/billing";
 import { billingErrorResponse } from "@/lib/billing/http";
 import { normalizeInputUrl } from "@/lib/crawler/url";
 import { saveAudit, upsertSite } from "@/lib/history/save";
 import { getCurrentUser } from "@/lib/supabase/server";
+import { href } from "@/lib/i18n";
+import { langOf } from "@/lib/lang";
 import { applyFixAccess } from "@/lib/plan-features";
 import { track } from "@/lib/metrics/track";
 
@@ -27,26 +30,38 @@ const Body = z.object({
       averageTicketBRL: z.number().min(0).max(1e7).optional(),
     })
     .optional(),
+  /** idioma do relatório ("pt" ou "en"); também aceita ?lang= */
+  lang: z.string().optional(),
 });
 
-const QUOTA_MESSAGES = {
-  audits: "Você usou todas as auditorias do seu plano neste mês.",
-  sites: "Seu plano não permite auditar mais sites diferentes neste mês.",
+const MSG = {
+  pt: {
+    body: "Envie { url: string, business?: { monthlyVisits, conversionRate, averageTicketBRL } } no corpo da requisição",
+    invalid: "URL inválida",
+    audits: "Você usou todas as auditorias do seu plano neste mês.",
+    sites: "Seu plano não permite auditar mais sites diferentes neste mês.",
+  },
+  en: {
+    body: "Send { url: string, business?: { monthlyVisits, conversionRate, averageTicketBRL } } in the request body",
+    invalid: "Invalid URL",
+    audits: "You've used all the audits in your plan this month.",
+    sites: "Your plan doesn't allow auditing more different sites this month.",
+  },
 } as const;
 
 export async function POST(req: Request) {
-  const parsed = Body.safeParse(await req.json().catch(() => null));
+  const raw = await req.json().catch(() => null);
+  const lang = langOf((raw as { lang?: unknown } | null)?.lang ?? new URL(req.url).searchParams.get("lang"));
+  const m = MSG[lang];
+  const parsed = Body.safeParse(raw);
   if (!parsed.success) {
-    return NextResponse.json(
-      { error: "Envie { url: string, business?: { monthlyVisits, conversionRate, averageTicketBRL } } no corpo da requisição" },
-      { status: 400 },
-    );
+    return NextResponse.json({ error: m.body }, { status: 400 });
   }
   let target: URL;
   try {
     target = normalizeInputUrl(parsed.data.url);
   } catch {
-    return NextResponse.json({ error: "URL inválida" }, { status: 400 });
+    return NextResponse.json({ error: m.invalid }, { status: 400 });
   }
 
   // Cota por plano: reserva antes de rodar, devolve se a auditoria falhar.
@@ -65,12 +80,12 @@ export async function POST(req: Request) {
   if (!result.ok) {
     return NextResponse.json(
       {
-        error: QUOTA_MESSAGES[result.reason],
+        error: m[result.reason],
         code: result.reason === "audits" ? "quota_audits" : "quota_sites",
         plan: plan.id,
         limits: plan.limits,
         usage: { audits: result.usage.audits, sites: result.usage.domains.length },
-        upgradeUrl: "/precos",
+        upgradeUrl: href(lang, "pricing"),
       },
       { status: 402 },
     );
@@ -81,8 +96,9 @@ export async function POST(req: Request) {
       parsed.data.url,
       { maxPages: plan.limits.maxPagesPerAudit, ...plan.limits.crawl },
       parsed.data.business,
+      lang,
     );
-    const visible = applyFixAccess(report, plan.id);
+    const visible = applyFixAccess(report, plan.id, lang);
     await track("audit", { plan: plan.id });
     const headers = {
       "x-plan": plan.id,
@@ -103,8 +119,6 @@ export async function POST(req: Request) {
     return NextResponse.json(visible, { headers });
   } catch (err) {
     await billing.refundAudit(reservation).catch(() => {});
-    const message = err instanceof Error ? err.message : "Erro desconhecido";
-    const status = /não permitido|rede privada|Não foi possível acessar/.test(message) ? 422 : 500;
-    return NextResponse.json({ error: message }, { status });
+    return auditErrorResponse(err, "audit", lang);
   }
 }

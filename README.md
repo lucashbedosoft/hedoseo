@@ -32,7 +32,15 @@ Erros: `400` (corpo/URL inválidos), `402` (cota do plano esgotada), `422` (site
 ## Landing
 
 `public/landing.html` é a landing de hedoseo.com.br (HTML estático, sem build). O `next.config.ts`
-serve esse arquivo em `/`, então o formulário chama `/api/audit/free` na mesma origem.
+serve esse arquivo em `/` (e `public/landing-en.html` em `/en`), então o formulário chama `/api/audit/free`
+na mesma origem.
+
+## Idiomas
+
+O site inteiro está em português (`/`) e em inglês (`/en`), inclusive o relatório da auditoria, as correções, os
+prompts e o bloco de GEO. As APIs de auditoria aceitam `lang: "pt" | "en"`. Os preços continuam em reais, com
+pagamento no Mercado Pago; em inglês só há cartão (sem Pix) e aparece uma estimativa em US$. Detalhes em
+[docs/INTERNACIONAL.md](docs/INTERNACIONAL.md).
 
 
 ## Planos e assinatura (Mercado Pago)
@@ -55,10 +63,12 @@ Detalhes e suposições em `docs/DECISIONS.md`.
 ```
 src/
   app/
-    api/audit/route.ts      # relatório completo
-    api/audit/free/route.ts # prévia grátis usada pela landing
+    (pt)/                   # páginas em português (layout raiz pt-BR; URLs sem prefixo)
+    (en)/en/                # páginas em inglês (layout raiz en) — ver docs/INTERNACIONAL.md
+    api/audit/route.ts      # relatório completo (aceita lang)
+    api/audit/free/route.ts # prévia grátis usada pela landing (aceita lang)
     api/leads/route.ts      # cadastro de interesse (e-mail)
-    painel/page.tsx         # página provisória com o relatório completo (a interface 3D substitui)
+  components/               # telas compartilhadas pelos dois idiomas (auth, dashboard, audit, report)
   lib/
     report-types.ts         # contrato do relatório (backend ↔ UI)
     audit.ts                # orquestra: crawl → checks → nota
@@ -77,6 +87,7 @@ src/
       status.ts, crawlability.ts, indexability.ts, onpage.ts,
       links.ts, performance.ts, structured-data.ts, security.ts, mobile.ts
 public/landing.html         # landing servida em "/"
+public/landing-en.html      # a mesma landing em inglês, servida em "/en"
 tests/                      # vitest + servidor HTTP de exemplo com problemas conhecidos
 docs/DECISIONS.md           # decisões de arquitetura e suposições
 ```

@@ -1,6 +1,7 @@
+import { PERF_LIMITS } from "./limits";
 import { defineCheck, pagesWhere } from "./types";
 
-export const PERF_LIMITS = { ttfbMs: 800, htmlBytes: 300 * 1024 };
+export { PERF_LIMITS };
 
 /**
  * Métricas de servidor medidas pelo crawler. Core Web Vitals (LCP, CLS, INP)

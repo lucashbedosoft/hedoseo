@@ -16,7 +16,15 @@ export interface AuditComparison {
   resolvedIssues: Issue[];
   /** problemas que continuam, mas afetam mais páginas */
   worsenedIssues: { issue: Issue; previousCount: number }[];
+  /**
+   * Regressões que tiram o site das respostas de IA (ChatGPT, Perplexity, Gemini):
+   * problemas novos ou piores em "Busca com IA" e "Dados estruturados", de atenção ou críticos.
+   */
+  aiRegressions: Issue[];
 }
+
+/** Categorias que decidem se IAs conseguem ler e citar o site (GEO). */
+export const AI_CATEGORIES = new Set(["ai-search", "structured-data"]);
 
 /**
  * Regra do alerta por e-mail [SUPOSIÇÃO]: avisa quando a nota cai 5 pontos ou mais,
@@ -40,6 +48,9 @@ export function compareAudits(previous: AuditReport, current: AuditReport): Audi
       worsenedIssues.push({ issue, previousCount: prev.affectedUrls.length });
     }
   }
+  const aiRegressions = [...newIssues, ...worsenedIssues.map((w) => w.issue)].filter(
+    (i) => AI_CATEGORIES.has(i.category) && i.severity !== "notice",
+  );
   return {
     previousScore: previous.score,
     currentScore: current.score,
@@ -47,11 +58,20 @@ export function compareAudits(previous: AuditReport, current: AuditReport): Audi
     newIssues,
     resolvedIssues: previous.issues.filter((i) => !currIds.has(i.id)),
     worsenedIssues,
+    aiRegressions,
   };
 }
 
+/**
+ * Alerta quando: a nota cai 5+ pontos, surge um problema crítico novo, ou uma mudança no site
+ * piora a leitura por IAs (ex.: deploy que bloqueou o GPTBot ou quebrou o JSON-LD).
+ */
 export function shouldAlert(c: AuditComparison): boolean {
-  return c.scoreDelta <= -ALERT_SCORE_DROP || c.newIssues.some((i) => i.severity === "critical");
+  return (
+    c.scoreDelta <= -ALERT_SCORE_DROP ||
+    c.newIssues.some((i) => i.severity === "critical") ||
+    c.aiRegressions.length > 0
+  );
 }
 
 export function countBySeverity(issues: Issue[]): Record<Severity, number> {

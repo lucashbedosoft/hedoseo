@@ -3,6 +3,7 @@
  * Os números de imagens/JS/CSS vêm de uma amostra checada por HEAD (crawl.resources).
  */
 import type { ResourceStatus } from "../crawler/types";
+import type { L } from "../lang";
 import { pagesWhere, v2, type CheckContext } from "./types";
 
 const KB = 1024;
@@ -16,13 +17,20 @@ function resources(ctx: CheckContext, kind: ResourceStatus["kind"], pred: (r: Re
 }
 
 /** Páginas que usam os recursos + descrição com exemplos. */
-function resourceFinding(found: [string, ResourceStatus][], base: string, fmt: (r: ResourceStatus) => string = () => "") {
+function resourceFinding(found: [string, ResourceStatus][], base: L, fmt: (r: ResourceStatus) => string | L = () => "") {
   if (!found.length) return { affectedUrls: [] };
-  const sample = found
-    .slice(0, 5)
-    .map(([u, r]) => `${u}${fmt(r)}`)
-    .join("; ");
-  return { affectedUrls: [...new Set(found.flatMap(([, r]) => r.usedBy))], description: `${base} Exemplos: ${sample}` };
+  const sample = (lang: keyof L) =>
+    found
+      .slice(0, 5)
+      .map(([u, r]) => {
+        const f = fmt(r);
+        return `${u}${typeof f === "string" ? f : f[lang]}`;
+      })
+      .join("; ");
+  return {
+    affectedUrls: [...new Set(found.flatMap(([, r]) => r.usedBy))],
+    description: { pt: `${base.pt} Exemplos: ${sample("pt")}`, en: `${base.en} Examples: ${sample("en")}` },
+  };
 }
 
 const kb = (r: ResourceStatus) => (r.bytes ? ` (${Math.round(r.bytes / KB)} KB)` : "");
@@ -104,7 +112,7 @@ export const assetChecks = [
     description: "Scripts grandes demoram para baixar e travam o celular enquanto rodam.",
     recommendation: "Divida o código, remova bibliotecas que não usa e ative compressão.",
     run: (ctx) =>
-      resourceFinding(resources(ctx, "script", (r) => (r.bytes ?? 0) > 250 * KB), "Scripts com mais de 250 KB.", kb),
+      resourceFinding(resources(ctx, "script", (r) => (r.bytes ?? 0) > 250 * KB), { pt: "Scripts com mais de 250 KB.", en: "Scripts over 250 KB." }, kb),
   }),
   v2({
     id: "large-css-file",
@@ -113,7 +121,7 @@ export const assetChecks = [
     title: "Arquivos CSS pesados (> 100 KB)",
     description: "CSS grande atrasa a primeira exibição da página.",
     recommendation: "Remova estilos não usados (de temas e plugins) e ative compressão.",
-    run: (ctx) => resourceFinding(resources(ctx, "style", (r) => (r.bytes ?? 0) > 100 * KB), "CSS com mais de 100 KB.", kb),
+    run: (ctx) => resourceFinding(resources(ctx, "style", (r) => (r.bytes ?? 0) > 100 * KB), { pt: "CSS com mais de 100 KB.", en: "CSS files over 100 KB." }, kb),
   }),
   v2({
     id: "uncompressed-assets",
@@ -125,7 +133,7 @@ export const assetChecks = [
     run: (ctx) =>
       resourceFinding(
         [...resources(ctx, "script", (r) => r.status === 200 && !r.encoding && (r.bytes ?? 0) > 2 * KB), ...resources(ctx, "style", (r) => r.status === 200 && !r.encoding && (r.bytes ?? 0) > 2 * KB)],
-        "Arquivos sem compressão.",
+        { pt: "Arquivos sem compressão.", en: "Uncompressed files." },
         kb,
       ),
   }),
@@ -139,8 +147,8 @@ export const assetChecks = [
     run: (ctx) =>
       resourceFinding(
         [...(ctx.crawl.resources ?? [])].filter(([u, r]) => r.status === 200 && !longCache(r.cacheControl) && !SKIP_IMG(u)),
-        "Arquivos sem cache de pelo menos 7 dias.",
-        (r) => ` (Cache-Control: ${r.cacheControl ?? "nenhum"})`,
+        { pt: "Arquivos sem cache de pelo menos 7 dias.", en: "Files without a cache of at least 7 days." },
+        (r) => ({ pt: ` (Cache-Control: ${r.cacheControl ?? "nenhum"})`, en: ` (Cache-Control: ${r.cacheControl ?? "none"})` }),
       ),
   }),
   v2({
@@ -153,7 +161,7 @@ export const assetChecks = [
     run: (ctx) =>
       resourceFinding(
         [...resources(ctx, "script", (r) => r.status === 404 || r.status === 410 || r.status >= 500), ...resources(ctx, "style", (r) => r.status === 404 || r.status === 410 || r.status >= 500)],
-        "Arquivos que responderam com erro.",
+        { pt: "Arquivos que responderam com erro.", en: "Files that responded with an error." },
         (r) => ` (${r.status})`,
       ),
   }),
@@ -167,7 +175,7 @@ export const assetChecks = [
     description: "A página mostra imagens que não existem mais (erro 404 ou servidor fora). O visitante vê um ícone de imagem quebrada.",
     recommendation: "Suba a imagem de novo, corrija o endereço ou remova a tag <img>.",
     run: (ctx) =>
-      resourceFinding(resources(ctx, "image", (r) => r.status === 404 || r.status === 410 || r.status >= 500), "Imagens que responderam com erro.", (r) => ` (${r.status})`),
+      resourceFinding(resources(ctx, "image", (r) => r.status === 404 || r.status === 410 || r.status >= 500), { pt: "Imagens que responderam com erro.", en: "Images that responded with an error." }, (r) => ` (${r.status})`),
   }),
   v2({
     id: "img-too-heavy",
@@ -176,7 +184,7 @@ export const assetChecks = [
     title: "Imagens pesadas (> 200 KB)",
     description: "Imagens grandes são o principal motivo de site lento no celular e pioram o LCP (Core Web Vitals).",
     recommendation: "Redimensione para o tamanho exibido e comprima (WebP/AVIF, qualidade 75-80). No WordPress, plugins como Smush ou ShortPixel fazem isso sozinhos.",
-    run: (ctx) => resourceFinding(resources(ctx, "image", (r) => (r.bytes ?? 0) > 200 * KB), "Imagens com mais de 200 KB.", kb),
+    run: (ctx) => resourceFinding(resources(ctx, "image", (r) => (r.bytes ?? 0) > 200 * KB), { pt: "Imagens com mais de 200 KB.", en: "Images over 200 KB." }, kb),
   }),
   v2({
     id: "img-legacy-format",
@@ -187,7 +195,7 @@ export const assetChecks = [
     recommendation: "Converta as imagens para WebP ou AVIF (ou ative a conversão automática na CDN).",
     run: (ctx) => {
       const found = resources(ctx, "image", (r, u) => r.status === 200 && (/image\/(jpeg|png|gif|bmp)/i.test(r.contentType ?? "") || (!r.contentType && RASTER.test(u))) && (r.bytes ?? 50 * KB) > 30 * KB);
-      if (found.length) return resourceFinding(found, "Imagens que poderiam ser WebP/AVIF.", kb);
+      if (found.length) return resourceFinding(found, { pt: "Imagens que poderiam ser WebP/AVIF.", en: "Images that could be WebP/AVIF." }, kb);
       // sem amostra de recursos: usa a extensão do arquivo no HTML
       return pagesWhere(ctx, (p) => p.images.filter((i) => RASTER.test(i.src)).length >= 3);
     },

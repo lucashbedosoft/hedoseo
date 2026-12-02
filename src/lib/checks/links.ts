@@ -1,4 +1,5 @@
 import { isSameSite } from "../crawler/url";
+import type { L } from "../lang";
 import { defineCheck, type CheckContext } from "./types";
 
 function brokenTargets(ctx: CheckContext, internal: boolean) {
@@ -11,15 +12,16 @@ function brokenTargets(ctx: CheckContext, internal: boolean) {
   return out;
 }
 
-function describe(ctx: CheckContext, targets: string[], base: string) {
-  const sample = targets
-    .slice(0, 5)
-    .map((t) => {
-      const from = [...(ctx.crawl.inlinks.get(t) ?? [])].slice(0, 2).join(", ");
-      return `${t} (${ctx.crawl.linkStatus.get(t)?.status || "sem resposta"})${from ? ` ← ${from}` : ""}`;
-    })
-    .join("; ");
-  return `${base} Exemplos: ${sample}`;
+function describe(ctx: CheckContext, targets: string[], base: L): L {
+  const sample = (noResponse: string) =>
+    targets
+      .slice(0, 5)
+      .map((t) => {
+        const from = [...(ctx.crawl.inlinks.get(t) ?? [])].slice(0, 2).join(", ");
+        return `${t} (${ctx.crawl.linkStatus.get(t)?.status || noResponse})${from ? ` ← ${from}` : ""}`;
+      })
+      .join("; ");
+  return { pt: `${base.pt} Exemplos: ${sample("sem resposta")}`, en: `${base.en} Examples: ${sample("no response")}` };
 }
 
 export const linkChecks = [
@@ -32,7 +34,7 @@ export const linkChecks = [
     recommendation: "Corrija o href para a URL correta ou remova o link. Se a página mudou de endereço, crie um 301.",
     run: (ctx) => {
       const t = brokenTargets(ctx, true);
-      return { affectedUrls: t, description: t.length ? describe(ctx, t, "Links dentro do site levam a páginas que não existem ou falham.") : undefined };
+      return { affectedUrls: t, description: t.length ? describe(ctx, t, { pt: "Links dentro do site levam a páginas que não existem ou falham.", en: "Links within the site lead to pages that don't exist or fail." }) : undefined };
     },
   }),
   defineCheck({
@@ -44,7 +46,7 @@ export const linkChecks = [
     recommendation: "Atualize para uma fonte que funcione ou remova o link.",
     run: (ctx) => {
       const t = brokenTargets(ctx, false);
-      return { affectedUrls: t, description: t.length ? describe(ctx, t, "Links para outros sites retornam erro ou não respondem.") : undefined };
+      return { affectedUrls: t, description: t.length ? describe(ctx, t, { pt: "Links para outros sites retornam erro ou não respondem.", en: "Links to other sites return an error or don't respond." }) : undefined };
     },
   }),
   defineCheck({

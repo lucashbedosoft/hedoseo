@@ -135,6 +135,8 @@ export interface AuditReport {
   geo?: GeoSummary;
   /** se o Pro vale a pena para este site, com o motivo (honesto: pode dizer que o Grátis basta) */
   planAdvice?: PlanAdvice;
+  /** idioma dos textos (ausente em relatórios antigos = português) */
+  lang?: "pt" | "en";
 }
 
 /** Um item do bloco de GEO: pronto, parcial, com problema ou não deu para conferir. */
@@ -214,4 +216,6 @@ export interface FreeAuditPreview {
   /** quantas verificações rodaram */
   checksRun?: number;
   planAdvice?: PlanAdvice;
+  /** idioma dos textos (ausente em relatórios antigos = português) */
+  lang?: "pt" | "en";
 }

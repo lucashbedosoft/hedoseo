@@ -1,3 +1,4 @@
+import { startPageError } from "./access-error";
 import { fetchUrl, type FetchOpts } from "./fetch";
 import { parsePage } from "./parse";
 import { isAllowedByRobots, parseRobots } from "./robots";
@@ -41,7 +42,9 @@ export async function crawlSite(input: string, options: Partial<CrawlOptions> = 
   const startUrl = normalizeInputUrl(input).toString();
   // A primeira busca define a origem real (ex: http -> https, sem www -> com www)
   const first = await fetchUrl(startUrl, fetchOpts);
-  if (first.status === 0) throw new Error(`Não foi possível acessar ${startUrl}: ${first.error}`);
+  // Bloqueio, erro ou arquivo no lugar da página inicial: para com explicação em vez de dar nota a uma página de erro
+  const accessError = startPageError(first);
+  if (accessError) throw accessError;
   const origin = new URL(first.finalUrl).origin;
 
   // Em paralelo ao rastreio: velocidade real (PageSpeed) e testes do site inteiro.
@@ -49,7 +52,7 @@ export async function crawlSite(input: string, options: Partial<CrawlOptions> = 
   const timeLeft = () => Math.max(0, deadline - Date.now());
   const pageSpeedP: Promise<PageSpeedResult | null> =
     opts.pageSpeed && !opts.allowPrivateHosts
-      ? fetchPageSpeed(first.finalUrl, { timeoutMs: Math.max(5_000, timeLeft() - 2_000) })
+      ? fetchPageSpeed(first.finalUrl, { timeoutMs: Math.max(5_000, timeLeft() - 2_000), locale: opts.pageSpeedLocale })
       : Promise.resolve(null);
   const probesP: Promise<SiteProbes | undefined> = opts.probes
     ? runProbes(origin, fetchOpts).catch(() => undefined)
@@ -59,7 +62,11 @@ export async function crawlSite(input: string, options: Partial<CrawlOptions> = 
   const robotsRes = await fetchUrl(robotsUrl, fetchOpts);
   const robots = parseRobots(robotsUrl, robotsRes.status, robotsRes.body, opts.userAgent);
 
-  const sitemap = await loadSitemaps(robots.sitemaps.length ? robots.sitemaps : [`${origin}/sitemap.xml`], fetchOpts);
+  const sitemap = await loadSitemaps(
+    robots.sitemaps.length ? robots.sitemaps : [`${origin}/sitemap.xml`],
+    fetchOpts,
+    opts.maxSitemaps,
+  );
 
   const pages: PageData[] = [];
   const inlinks = new Map<string, Set<string>>();

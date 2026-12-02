@@ -25,6 +25,7 @@
 <meta name="twitter:image" content="https://hedoseo.com.br/og.jpg">
 <link rel="canonical" href="https://hedoseo.com.br/">
 <link rel="alternate" hreflang="pt-BR" href="https://hedoseo.com.br/">
+<link rel="alternate" hreflang="en" href="https://hedoseo.com.br/en">
 <link rel="alternate" hreflang="x-default" href="https://hedoseo.com.br/">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -354,6 +355,7 @@
   footer svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.6}
   footer .wrap{flex-wrap:wrap}
   .foot-links{display:flex;flex-wrap:wrap;gap:0 20px;flex:1 1 320px;justify-content:center}
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 
 
   /* ---------- Resultado da auditoria grátis ---------- */
@@ -437,6 +439,9 @@
     .cta-in{grid-template-columns:1fr;gap:48px;padding-top:170px;padding-bottom:110px}
     .audit{max-width:560px}
   }
+
+  /* Tablet largo: menu cheio + botão do canto não cabem; os atalhos da própria página saem do topo */
+  @media (min-width:761px) and (max-width:1100px){ #menu li.mid-hide,#menu li.lang-li{display:none} .corner{padding:0 22px 0 46px} }
 
   /* ---------- Celular: layout próprio, não o desktop encolhido ---------- */
   @media (max-width:760px){
@@ -562,12 +567,13 @@
   </a>
   <nav id="menu" aria-label="Principal">
     <ul>
-      <li><a href="#topo">Início</a></li>
+      <li class="mid-hide"><a href="#topo">Início</a></li>
       <li><a href="#auditoria">Auditoria</a></li>
       <li><a href="/guia">Guias</a></li>
-      <li><a href="#como-funciona">Como funciona</a></li>
+      <li class="mid-hide"><a href="#como-funciona">Como funciona</a></li>
       <li><a href="#planos">Planos</a></li>
       <li><a href="/entrar?next=%2Fpainel">Entrar</a></li>
+      <li class="lang-li"><a href="/en" hreflang="en" lang="en"><span aria-hidden="true">EN</span><span class="sr">English</span></a></li>
     </ul>
   </nav>
   <a class="corner" href="#auditoria"><span>Analisar grátis</span></a>
@@ -909,6 +915,7 @@ Instruções:
       <a href="/sobre">Sobre a Hedoseo</a>
       <a href="/termos">Termos de uso</a>
       <a href="/privacidade">Privacidade</a>
+      <a href="/en" hreflang="en" lang="en">English</a>
     </nav>
     <a href="#topo">Voltar ao topo <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></a>
   </div>

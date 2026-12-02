@@ -9,7 +9,8 @@
  * a mesma visita: perda total = 1 - produto de (1 - perda de cada um).
  */
 import type { Issue, LossAssumptions, LossRange, ReportLoss, Severity } from "./report-types";
-import { formatMoney, formatNumber } from "./i18n";
+import { formatMoney, formatNumber, localeOf } from "./i18n";
+import type { Lang } from "./lang";
 
 /** [SUPOSIÇÃO] Premissas padrão para um site pequeno/médio brasileiro. */
 export const DEFAULT_ASSUMPTIONS = {
@@ -142,12 +143,13 @@ function toRange(visits: number, a: LossAssumptions): LossRange {
   return { visits: Math.round(visits), minBRL: roundBRL(brl * RANGE.min), maxBRL: roundBRL(brl * RANGE.max) };
 }
 
-const brl = (v: number) => formatMoney(v);
+const brl = (v: number, lang: Lang = "pt") => formatMoney(v, localeOf(lang));
 
 export function estimateLoss(
   issues: Issue[],
   pagesCrawled: number,
   input: BusinessInput = {},
+  lang: Lang = "pt",
 ): { perIssue: Map<Issue, LossRange>; total: ReportLoss } {
   const a = resolveAssumptions(pagesCrawled, input);
   const perIssue = new Map<Issue, LossRange>();
@@ -158,10 +160,21 @@ export function estimateLoss(
     perIssue.set(issue, toRange(a.monthlyVisits * share, a));
   }
   const total = toRange(a.monthlyVisits * Math.min(0.95, 1 - keep), a);
+  return { perIssue, total: { ...total, assumptions: a, headline: lossHeadline(total, a, lang) } };
+}
+
+/** Frase-resumo da perda estimada, no idioma pedido. */
+export function lossHeadline(total: LossRange, a: LossAssumptions, lang: Lang = "pt"): string {
+  if (lang === "en") {
+    const loc = localeOf(lang);
+    const money = (v: number) => brl(v, lang);
+    const basis = `Based on ${formatNumber(a.monthlyVisits, loc)} visits a month, ${formatNumber(a.conversionRate * 100, loc, 1)}% of them becoming customers and ${money(a.averageTicketBRL)} per customer`;
+    return total.maxBRL === 0
+      ? "We didn't find any problems that are costing your site visits."
+      : `Estimate: these problems may be costing you between ${money(total.minBRL)} and ${money(total.maxBRL)} a month (about ${formatNumber(total.visits, loc)} visits). ${basis}${a.provided ? "." : ". Enter your own business numbers for a more accurate estimate."}`;
+  }
   const basis = `Conta feita com ${formatNumber(a.monthlyVisits)} visitas por mês, ${formatNumber(a.conversionRate * 100, undefined, 1)}% delas virando cliente e ${brl(a.averageTicketBRL)} por cliente`;
-  const headline =
-    total.maxBRL === 0
-      ? "Não encontramos problemas que estejam custando visitas ao seu site."
-      : `Estimativa: estes problemas podem estar custando entre ${brl(total.minBRL)} e ${brl(total.maxBRL)} por mês (cerca de ${formatNumber(total.visits)} visitas). ${basis}${a.provided ? "." : ". Coloque os números do seu negócio para uma conta mais certa."}`;
-  return { perIssue, total: { ...total, assumptions: a, headline } };
+  return total.maxBRL === 0
+    ? "Não encontramos problemas que estejam custando visitas ao seu site."
+    : `Estimativa: estes problemas podem estar custando entre ${brl(total.minBRL)} e ${brl(total.maxBRL)} por mês (cerca de ${formatNumber(total.visits)} visitas). ${basis}${a.provided ? "." : ". Coloque os números do seu negócio para uma conta mais certa."}`;
 }

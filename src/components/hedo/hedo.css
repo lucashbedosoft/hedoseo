@@ -371,3 +371,14 @@
   .hp .cmp.four .cmp-val, .hp .cmp.four .cmp-row.head span { font-size: 12.5px; overflow-wrap: anywhere; }
   .hp .cycle a { padding: 0 14px; }
 }
+
+/* acessível só para leitor de tela; seletor de idioma no topo */
+.hp .sr-only, .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.hp .nav a.lang-switch { padding: 6px 10px; border: 1px solid var(--hair-2); }
+.hp .nav a.lang-switch::after { display: none; }
+/* Telas médias e celular: a troca de idioma sai do topo (continua no rodapé) e o botão do canto encolhe */
+@media (max-width: 1000px) {
+  .hp .nav a.lang-switch { display: none; }
+  .hp .corner { padding: 0 22px 0 46px; }
+  .hp .top .nav a.hide-m:first-child { display: none; }
+}

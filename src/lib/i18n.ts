@@ -1,15 +1,15 @@
 /**
- * Base para outros idiomas e moedas. Hoje o site só existe em português do Brasil, em reais.
+ * Idiomas do site: português do Brasil (raiz) e inglês (/en). Preços sempre em reais: a cobrança é pelo
+ * Mercado Pago, que cobra em BRL nos dois idiomas.
  *
- * Para abrir um idioma novo (ex.: inglês em /en):
- * 1. Acrescente o idioma em LOCALES com o prefixo de URL e a moeda.
- * 2. Crie as páginas traduzidas sob o prefixo (ex.: src/app/en/...).
- * 3. Liste o caminho traduzido em TRANSLATED_PATHS. O sitemap e as tags hreflang passam a apontar para ele sozinhos.
- * Ver docs/INTERNACIONAL.md.
+ * Páginas em português ficam em src/app/(pt), em inglês em src/app/(en)/en; cada grupo tem o próprio
+ * layout raiz (<html lang>). Para uma página nova nos dois idiomas, acrescente a rota em ROUTES:
+ * o sitemap e as tags hreflang passam a apontar para a tradução sozinhos. Ver docs/INTERNACIONAL.md.
  */
+import type { Lang } from "./lang";
 import { SITE_URL } from "./site";
 
-export type LocaleCode = "pt-BR";
+export type LocaleCode = "pt-BR" | "en";
 
 export interface LocaleInfo {
   /** código BCP 47, usado em <html lang>, hreflang e Intl */
@@ -26,15 +26,43 @@ export interface LocaleInfo {
 
 export const LOCALES: Record<LocaleCode, LocaleInfo> = {
   "pt-BR": { code: "pt-BR", prefix: "", currency: "BRL", timeZone: "America/Sao_Paulo", ogLocale: "pt_BR" },
+  en: { code: "en", prefix: "/en", currency: "BRL", timeZone: "America/Sao_Paulo", ogLocale: "en_US" },
 };
+
+export const localeOf = (lang: Lang): LocaleCode => (lang === "en" ? "en" : "pt-BR");
+
+/** Páginas que existem nos dois idiomas. Links internos usam href(lang, "pricing") em vez do caminho fixo. */
+export const ROUTES = {
+  home: { pt: "/", en: "/en" },
+  analyze: { pt: "/#analisar", en: "/en#analyze" },
+  pricing: { pt: "/precos", en: "/en/pricing" },
+  plans: { pt: "/precos?ciclo=anual#planos", en: "/en/pricing?cycle=annual#plans" },
+  audit: { pt: "/auditoria", en: "/en/audit" },
+  guides: { pt: "/guia", en: "/en/guides" },
+  login: { pt: "/entrar", en: "/en/login" },
+  dashboard: { pt: "/painel", en: "/en/dashboard" },
+  terms: { pt: "/termos", en: "/en/terms" },
+  privacy: { pt: "/privacidade", en: "/en/privacy" },
+} as const satisfies Record<string, Record<Lang, string>>;
+export type RouteKey = keyof typeof ROUTES;
+
+export const href = (lang: Lang, key: RouteKey): string => ROUTES[key][lang];
 
 export const DEFAULT_LOCALE: LocaleCode = "pt-BR";
 
 /**
- * Caminhos que já têm tradução, por idioma. Ex.: { "/": { "en": "/en" } }.
- * Vazio enquanto o site só existe em português.
+ * Caminhos com tradução: caminho em português → { en: caminho em inglês }.
+ * Montado a partir de ROUTES; os guias acrescentam os seus em registerTranslation().
  */
-export const TRANSLATED_PATHS: Record<string, Partial<Record<LocaleCode, string>>> = {};
+export const TRANSLATED_PATHS: Record<string, Partial<Record<LocaleCode, string>>> = Object.fromEntries(
+  Object.values(ROUTES)
+    .filter((r) => !r.pt.includes("#") && !r.pt.includes("?"))
+    .map((r) => [r.pt, { en: r.en }]),
+);
+
+export function registerTranslation(ptPath: string, enPath: string) {
+  TRANSLATED_PATHS[ptPath] = { ...TRANSLATED_PATHS[ptPath], en: enPath };
+}
 
 /** Valor em dinheiro, ex.: formatMoney(147) → "R$ 147". */
 export function formatMoney(value: number, locale: LocaleCode = DEFAULT_LOCALE, fractionDigits = 0): string {
@@ -72,4 +100,10 @@ export function languageAlternates(path: string): Record<string, string> {
   }
   out["x-default"] = SITE_URL + path;
   return out;
+}
+
+/** O mesmo, a partir do caminho em inglês (páginas em /en). */
+export function languageAlternatesEn(enPath: string): Record<string, string> {
+  const pt = Object.entries(TRANSLATED_PATHS).find(([, t]) => t.en === enPath)?.[0];
+  return pt ? languageAlternates(pt) : { en: SITE_URL + enPath };
 }

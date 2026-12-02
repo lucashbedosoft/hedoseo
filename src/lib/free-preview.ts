@@ -38,5 +38,6 @@ export function toFreePreview(report: AuditReport, limit = FREE_ISSUE_LIMIT): Fr
     loss: report.loss && { minBRL: report.loss.minBRL, maxBRL: report.loss.maxBRL, headline: report.loss.headline },
     checksRun: report.checksRun,
     planAdvice: report.planAdvice,
+    lang: report.lang,
   };
 }

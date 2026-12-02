@@ -4,6 +4,7 @@
  * Fonte: developers.google.com/search/docs/appearance/structured-data/search-gallery.
  */
 import type { PageData, SchemaNode } from "../crawler/types";
+import { SCHEMA_EN } from "./en";
 import { isIndexable, pagesWhere, v2, type Check, type CheckContext } from "./types";
 
 type Rule = {
@@ -63,18 +64,25 @@ function ruleCheck(rule: Rule): Check {
     recommendation: `Complete o JSON-LD com: ${rule.example}. Teste em search.google.com/test/rich-results.`,
     run: (ctx: CheckContext) => {
       const missing = new Set<string>();
+      const missingEn = new Set<string>();
       const found = pagesWhere(ctx, (p) =>
         nodes(p).some((n) => {
           if (!rule.types.test(n.type)) return false;
           const m = missingProps(n, rule.required);
-          m.forEach((x) => missing.add(x.replace("|", " ou ")));
+          m.forEach((x) => {
+            missing.add(x.replace("|", " ou "));
+            missingEn.add(x.replace("|", " or "));
+          });
           return m.length > 0;
         }),
       );
       return {
         ...found,
         description: missing.size
-          ? `Faltam no schema ${rule.label}: ${[...missing].join(", ")}. Sem eles, o Google não mostra o resultado enriquecido.`
+          ? {
+              pt: `Faltam no schema ${rule.label}: ${[...missing].join(", ")}. Sem eles, o Google não mostra o resultado enriquecido.`,
+              en: `Missing from the ${SCHEMA_EN[rule.id]?.label ?? rule.label} schema: ${[...missingEn].join(", ")}. Without them, Google won't show the rich result.`,
+            }
           : undefined,
       };
     },

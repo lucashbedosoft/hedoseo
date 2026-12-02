@@ -52,7 +52,9 @@ export async function dueSites(db: SupabaseClient, limit: number, now = new Date
 export async function reauditSite(db: SupabaseClient, site: SiteRow, appUrl: string): Promise<ReauditResult> {
   try {
     const previous = await latestAudit(db, site.id);
-    const report = await runAudit(site.url);
+    // mantém o idioma da última auditoria do site (feita em /painel ou em /en/dashboard)
+    const lang = previous?.report.lang === "en" ? "en" : "pt";
+    const report = await runAudit(site.url, {}, {}, lang);
     await saveAudit(db, { userId: site.user_id, siteId: site.id, report, trigger: "scheduled" });
 
     let alerted = false;
@@ -65,7 +67,8 @@ export async function reauditSite(db: SupabaseClient, site: SiteRow, appUrl: str
           const email = buildAlertEmail({
             siteUrl: site.url,
             comparison,
-            historyUrl: `${appUrl.replace(/\/$/, "")}/painel/sites/${site.id}`,
+            historyUrl: `${appUrl.replace(/\/$/, "")}${lang === "en" ? "/en/dashboard" : "/painel"}/sites/${site.id}`,
+            lang,
           });
           alerted = await sendEmail({ to, ...email });
         }

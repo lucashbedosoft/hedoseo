@@ -174,7 +174,12 @@ export const siteStructureChecks = [
         .filter((l) => l && (!/^[a-z-]+\s*:/i.test(l) || !KNOWN_ROBOTS_KEYS.test(l.split(":")[0].trim())));
       return {
         affectedUrls: bad.length ? [crawl.robots.url] : [],
-        description: bad.length ? `Linhas não reconhecidas no robots.txt: ${bad.slice(0, 5).map((l) => `"${l}"`).join(", ")}.` : undefined,
+        description: bad.length
+          ? {
+              pt: `Linhas não reconhecidas no robots.txt: ${bad.slice(0, 5).map((l) => `"${l}"`).join(", ")}.`,
+              en: `Unrecognized lines in robots.txt: ${bad.slice(0, 5).map((l) => `"${l}"`).join(", ")}.`,
+            }
+          : undefined,
       };
     },
   }),

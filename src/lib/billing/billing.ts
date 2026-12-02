@@ -205,7 +205,14 @@ export function createBilling(deps: BillingDeps) {
     },
 
     /** Cartão recorrente: cria a preapproval e devolve o link do checkout do Mercado Pago. */
-    async startCardCheckout(accountId: string, plan: PaidPlanId, payerEmail: string, interval: BillingInterval = "month") {
+    async startCardCheckout(
+      accountId: string,
+      plan: PaidPlanId,
+      payerEmail: string,
+      interval: BillingInterval = "month",
+      /** idioma da página de volta do Mercado Pago */
+      lang: "pt" | "en" = "pt",
+    ) {
       const mp = requireMp();
       const amountBRL = requirePrice(plan, interval);
       const sub = await store.createSubscription({ accountId, plan, method: "card", interval });
@@ -215,7 +222,7 @@ export function createBilling(deps: BillingDeps) {
         frequencyMonths: interval === "year" ? 12 : 1,
         payerEmail,
         externalReference: externalRefFor(sub.id),
-        backUrl: `${config.appUrl}/assinatura/retorno`,
+        backUrl: `${config.appUrl}${lang === "en" ? "/en/subscription/return" : "/assinatura/retorno"}`,
       });
       await store.updateSubscription(sub.id, { mpPreapprovalId: pre.id });
       if (!pre.init_point) throw new BillingError("Mercado Pago não devolveu o link de checkout", 502);

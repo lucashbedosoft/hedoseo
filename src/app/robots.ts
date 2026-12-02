@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { SITE_URL } from "@/lib/site";
 
 // /entrar não é bloqueada: ela tem noindex, e o Google só respeita o noindex se puder abrir a página.
-const PRIVATE = ["/api/", "/painel", "/admin", "/auth/", "/assinatura/"];
+const PRIVATE = ["/api/", "/painel", "/admin", "/auth/", "/assinatura/", "/en/dashboard", "/en/subscription/"];
 
 export default function robots(): MetadataRoute.Robots {
   return {

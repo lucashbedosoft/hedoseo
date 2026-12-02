@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { runAudit } from "@/lib/audit";
+import { auditErrorResponse } from "@/lib/audit-errors";
 import { normalizeInputUrl } from "@/lib/crawler/url";
 import { toFreePreview } from "@/lib/free-preview";
 import { track } from "@/lib/metrics/track";
+import { langOf } from "@/lib/lang";
 import { clientIp, createRateLimiter } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
@@ -11,41 +13,49 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 /** Auditoria grátis da landing: devolve só a prévia (FreeAuditPreview), nunca o relatório inteiro. */
-const Body = z.object({ url: z.string().min(1).max(2048) });
+const Body = z.object({ url: z.string().min(1).max(2048), lang: z.string().optional() });
+
+const MSG = {
+  pt: {
+    body: "Envie { url: string } no corpo da requisição",
+    invalid: "URL inválida",
+    tooMany: "Você fez muitas análises seguidas. Tente de novo em alguns minutos.",
+  },
+  en: {
+    body: "Send { url: string } in the request body",
+    invalid: "Invalid URL",
+    tooMany: "You ran too many checks in a row. Try again in a few minutes.",
+  },
+} as const;
 
 /** [SUPOSIÇÃO] 5 auditorias grátis por IP a cada 10 minutos. */
 const limiter = createRateLimiter({ limit: 5, windowMs: 10 * 60_000 });
 
 export async function POST(req: Request) {
-  const parsed = Body.safeParse(await req.json().catch(() => null));
+  const raw = await req.json().catch(() => null);
+  const lang = langOf((raw as { lang?: unknown } | null)?.lang);
+  const m = MSG[lang];
+  const parsed = Body.safeParse(raw);
   if (!parsed.success) {
-    return NextResponse.json({ error: "Envie { url: string } no corpo da requisição" }, { status: 400 });
+    return NextResponse.json({ error: m.body }, { status: 400 });
   }
   try {
     normalizeInputUrl(parsed.data.url);
   } catch {
-    return NextResponse.json({ error: "URL inválida" }, { status: 400 });
+    return NextResponse.json({ error: m.invalid }, { status: 400 });
   }
   const rl = limiter(clientIp(req));
   if (!rl.allowed) {
     return NextResponse.json(
-      { error: "Você fez muitas análises seguidas. Tente de novo em alguns minutos." },
+      { error: m.tooMany },
       { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } },
     );
   }
   try {
-    const report = await runAudit(parsed.data.url);
+    const report = await runAudit(parsed.data.url, {}, {}, lang);
     await track("audit_free");
     return NextResponse.json(toFreePreview(report));
   } catch (err) {
-    const message = err instanceof Error ? err.message : "";
-    if (/Não foi possível acessar/.test(message)) {
-      return NextResponse.json({ error: "Não conseguimos acessar esse site. Confira o endereço e se ele está no ar." }, { status: 422 });
-    }
-    if (/não permitido|rede privada/.test(message)) {
-      return NextResponse.json({ error: "Esse endereço não pode ser analisado." }, { status: 422 });
-    }
-    console.error("[audit/free] falhou", err);
-    return NextResponse.json({ error: "Não conseguimos concluir a análise agora. Tente de novo em instantes." }, { status: 500 });
+    return auditErrorResponse(err, "audit/free", lang);
   }
 }

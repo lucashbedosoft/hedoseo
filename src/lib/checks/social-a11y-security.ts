@@ -179,7 +179,13 @@ export const socialA11ySecurityChecks = [
     recommendation: "Renove ou reinstale o certificado SSL no painel da hospedagem (o Let's Encrypt é grátis).",
     run: ({ crawl }) => ({
       affectedUrls: crawl.probes?.certError ? [crawl.origin] : [],
-      description: crawl.probes?.certError ? `O navegador recusou o certificado: ${crawl.probes.certError}.` : undefined,
+      description: crawl.probes?.certError
+        ? {
+            pt: `O navegador recusou o certificado: ${crawl.probes.certError}.`,
+            // o crawler usa um texto em português quando o Node não informa o motivo
+            en: `The browser rejected the certificate: ${crawl.probes.certError === "certificado não confiável" ? "certificate not trusted" : crawl.probes.certError}.`,
+          }
+        : undefined,
     }),
   }),
   v2({
@@ -193,7 +199,10 @@ export const socialA11ySecurityChecks = [
       const d = crawl.probes?.certDaysLeft;
       return {
         affectedUrls: d !== null && d !== undefined && d >= 0 && d < 21 && !crawl.probes?.certError ? [crawl.origin] : [],
-        description: d !== null && d !== undefined ? `O certificado vence em ${d} dia(s).` : undefined,
+        description:
+          d !== null && d !== undefined
+            ? { pt: `O certificado vence em ${d} dia(s).`, en: `The certificate expires in ${d} ${d === 1 ? "day" : "days"}.` }
+            : undefined,
       };
     },
   }),

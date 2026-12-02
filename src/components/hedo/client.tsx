@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { EXAMPLE_PROMPTS } from "@/app/precos/examplePrompts";
+import { EXAMPLE_PROMPTS } from "@/app/(pt)/precos/examplePrompts";
 
 /**
  * Faz os blocos marcados com data-fx entrarem com a rolagem, como na home.

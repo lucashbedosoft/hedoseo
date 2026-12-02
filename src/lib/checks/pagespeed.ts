@@ -6,10 +6,28 @@
  */
 import type { PageSpeedMetric, PageSpeedResult } from "../crawler/types";
 import type { Category, Severity } from "../report-types";
+import { CHECK_EN, CWV_EN } from "./en";
 import { v2, type Check, type CheckContext } from "./types";
 
-const fmtMs = (ms: number) => (ms >= 1000 ? `${(ms / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} s` : `${Math.round(ms)} ms`);
+type Locale = "pt-BR" | "en-US";
+const fmtMs = (ms: number, loc: Locale = "pt-BR") => (ms >= 1000 ? `${(ms / 1000).toLocaleString(loc, { maximumFractionDigits: 1 })} s` : `${Math.round(ms)} ms`);
 const CAT_PT = { FAST: "bom", AVERAGE: "precisa melhorar", SLOW: "ruim" } as const;
+const CAT_EN = { FAST: "good", AVERAGE: "needs improvement", SLOW: "poor" } as const;
+
+/** Texto em inglês de um check (en.ts); o teste i18n-checks garante que existe. */
+const enDesc = (id: string, pt: string) => CHECK_EN[id]?.description ?? pt;
+
+/**
+ * O PageSpeed é consultado com locale pt_BR, então o displayValue vem em português
+ * ("Economia estimada de 420 KiB"). Em inglês, traduz o formato comum e descarta o resto.
+ */
+function savingsEn(v: string): string | undefined {
+  const t = v
+    .replace(/^(Economia(\s+estimada)?|Possível economia)\s+de\s+/i, "Est. savings of ")
+    .replace(/(\d)\.(\d{3})(?!\d)/g, "$1,$2")
+    .replace(/(\d),(\d{1,2})(?!\d)/g, "$1.$2");
+  return /[ãõçáéíóúâêôà]|\b(de|elementos?|recursos?|encontrad[oa]s?|solicitaç)/i.test(t) ? undefined : t;
+}
 
 type FieldKey = keyof NonNullable<PageSpeedResult["field"]>;
 
@@ -21,7 +39,7 @@ function fieldCheck(o: {
   what: string;
   good: string;
   recommendation: string;
-  fmt?: (m: PageSpeedMetric) => string;
+  fmt?: (m: PageSpeedMetric, loc: Locale) => string;
 }): Check {
   return v2({
     id: o.id,
@@ -34,10 +52,14 @@ function fieldCheck(o: {
       const ps = crawl.pageSpeed;
       const m = ps?.field?.[o.key];
       if (!ps || !m || m.category === "FAST" || m.category === null) return { affectedUrls: [] };
-      const val = o.fmt ? o.fmt(m) : fmtMs(m.value);
+      const val = (loc: Locale) => (o.fmt ? o.fmt(m, loc) : fmtMs(m.value, loc));
+      const en = CWV_EN[o.id];
       return {
         affectedUrls: [ps.url],
-        description: `Usuários reais no Chrome (celular): ${val}, ${CAT_PT[m.category]}. ${o.what} Bom é ${o.good}.`,
+        description: {
+          pt: `Usuários reais no Chrome (celular): ${val("pt-BR")}, ${CAT_PT[m.category]}. ${o.what} Bom é ${o.good}.`,
+          en: `Real Chrome users (mobile): ${val("en-US")}, ${CAT_EN[m.category]}. ${en?.what ?? ""} Good is ${en?.good ?? ""}.`,
+        },
       };
     },
   });
@@ -104,15 +126,21 @@ function lighthouseCheck(r: LhRule): Check {
       const scoreKey = r.audits[0].startsWith("__score:") ? (r.audits[0].slice(8) as keyof PageSpeedResult["scores"]) : null;
       if (scoreKey) {
         const s = ps.scores[scoreKey];
-        return s !== undefined && s < 90 ? { affectedUrls: [ps.url], description: `${r.description} Nota: ${s}/100.` } : { affectedUrls: [] };
+        return s !== undefined && s < 90
+          ? { affectedUrls: [ps.url], description: { pt: `${r.description} Nota: ${s}/100.`, en: `${enDesc(r.id, r.description)} Score: ${s}/100.` } }
+          : { affectedUrls: [] };
       }
       const failed = r.audits.map((id) => ps.audits[id]).filter((a) => a && a.score !== null && a.score < 0.9);
       if (!failed.length) return { affectedUrls: [] };
       const savings = failed.map((a) => a!.displayValue).filter(Boolean)[0];
       const items = [...new Set(failed.flatMap((a) => a!.items ?? []))].slice(0, 5);
+      const savingsEnText = savings ? savingsEn(savings) : undefined;
       return {
         affectedUrls: [ps.url],
-        description: `${r.description}${savings ? ` Medição do Google: ${savings}.` : ""}${items.length ? ` Exemplos: ${items.join("; ")}` : ""}`,
+        description: {
+          pt: `${r.description}${savings ? ` Medição do Google: ${savings}.` : ""}${items.length ? ` Exemplos: ${items.join("; ")}` : ""}`,
+          en: `${enDesc(r.id, r.description)}${savingsEnText ? ` Google's measurement: ${savingsEnText}.` : ""}${items.length ? ` Examples: ${items.join("; ")}` : ""}`,
+        },
       };
     },
   });
@@ -131,13 +159,18 @@ export const pageSpeedChecks: Check[] = [
       const slow = f ? (["lcp", "inp", "cls"] as const).filter((k) => f[k]?.category === "SLOW") : [];
       return {
         affectedUrls: slow.length ? [crawl.pageSpeed!.url] : [],
-        description: slow.length ? `Pelos dados reais de visitantes no Chrome, a página inicial está ruim em: ${slow.map((k) => k.toUpperCase()).join(", ")}. O Google usa essas métricas no ranking.` : undefined,
+        description: slow.length
+          ? {
+              pt: `Pelos dados reais de visitantes no Chrome, a página inicial está ruim em: ${slow.map((k) => k.toUpperCase()).join(", ")}. O Google usa essas métricas no ranking.`,
+              en: `According to real visitor data from Chrome, the home page is poor on: ${slow.map((k) => k.toUpperCase()).join(", ")}. Google uses these metrics in its rankings.`,
+            }
+          : undefined,
       };
     },
   }),
   fieldCheck({ id: "cwv-lcp", key: "lcp", severity: "warning", title: "Conteúdo principal demora para aparecer (LCP)", what: "O LCP mede quanto tempo o maior elemento da tela (banner, foto, título) leva para aparecer.", good: "até 2,5 s", recommendation: "Comprima e priorize a imagem principal (fetchpriority=\"high\", sem lazy), use CDN e reduza scripts no topo." }),
   fieldCheck({ id: "cwv-inp", key: "inp", severity: "warning", title: "Página demora para responder ao toque (INP)", what: "O INP mede quanto tempo a página leva para reagir quando o visitante toca ou clica.", good: "até 200 ms", recommendation: "Reduza JavaScript pesado, adie scripts de terceiros e divida tarefas longas." }),
-  fieldCheck({ id: "cwv-cls", key: "cls", severity: "warning", title: "Página pula enquanto carrega (CLS)", what: "O CLS mede o quanto o conteúdo se mexe sozinho enquanto a página carrega.", good: "até 0,1", recommendation: "Informe width/height nas imagens, reserve espaço para banners e anúncios e use font-display: swap.", fmt: (m) => m.value.toLocaleString("pt-BR", { maximumFractionDigits: 2 }) }),
+  fieldCheck({ id: "cwv-cls", key: "cls", severity: "warning", title: "Página pula enquanto carrega (CLS)", what: "O CLS mede o quanto o conteúdo se mexe sozinho enquanto a página carrega.", good: "até 0,1", recommendation: "Informe width/height nas imagens, reserve espaço para banners e anúncios e use font-display: swap.", fmt: (m, loc) => m.value.toLocaleString(loc, { maximumFractionDigits: 2 }) }),
   fieldCheck({ id: "cwv-fcp", key: "fcp", severity: "notice", title: "Primeira coisa na tela demora (FCP)", what: "O FCP mede quando aparece o primeiro texto ou imagem.", good: "até 1,8 s", recommendation: "Reduza CSS e scripts que bloqueiam a exibição e melhore o tempo do servidor." }),
   fieldCheck({ id: "cwv-ttfb", key: "ttfb", severity: "notice", title: "Servidor demora a responder para usuários reais (TTFB)", what: "O TTFB mede quanto o servidor demora para começar a responder, medido nos visitantes reais.", good: "até 0,8 s", recommendation: "Use cache de página, CDN perto do Brasil e uma hospedagem mais rápida." }),
   v2({
@@ -150,7 +183,13 @@ export const pageSpeedChecks: Check[] = [
     run: ({ crawl }) => {
       const s = crawl.pageSpeed?.scores.performance;
       return s !== undefined && s < 50
-        ? { affectedUrls: [crawl.pageSpeed!.url], description: `O PageSpeed Insights deu ${s}/100 de desempenho no celular para a página inicial.` }
+        ? {
+            affectedUrls: [crawl.pageSpeed!.url],
+            description: {
+              pt: `O PageSpeed Insights deu ${s}/100 de desempenho no celular para a página inicial.`,
+              en: `PageSpeed Insights gave the home page a mobile performance score of ${s}/100.`,
+            },
+          }
         : { affectedUrls: [] };
     },
   }),
