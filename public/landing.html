@@ -440,6 +440,9 @@
     .audit{max-width:560px}
   }
 
+  /* Tablet largo: menu cheio + botão do canto não cabem; os atalhos da própria página saem do topo */
+  @media (min-width:761px) and (max-width:1100px){ #menu li.mid-hide,#menu li.lang-li{display:none} .corner{padding:0 22px 0 46px} }
+
   /* ---------- Celular: layout próprio, não o desktop encolhido ---------- */
   @media (max-width:760px){
     .wrap{padding:0 20px}
@@ -564,13 +567,13 @@
   </a>
   <nav id="menu" aria-label="Principal">
     <ul>
-      <li><a href="#topo">Início</a></li>
+      <li class="mid-hide"><a href="#topo">Início</a></li>
       <li><a href="#auditoria">Auditoria</a></li>
       <li><a href="/guia">Guias</a></li>
-      <li><a href="#como-funciona">Como funciona</a></li>
+      <li class="mid-hide"><a href="#como-funciona">Como funciona</a></li>
       <li><a href="#planos">Planos</a></li>
       <li><a href="/entrar?next=%2Fpainel">Entrar</a></li>
-      <li><a href="/en" hreflang="en" lang="en"><span aria-hidden="true">EN</span><span class="sr">English</span></a></li>
+      <li class="lang-li"><a href="/en" hreflang="en" lang="en"><span aria-hidden="true">EN</span><span class="sr">English</span></a></li>
     </ul>
   </nav>
   <a class="corner" href="#auditoria"><span>Analisar grátis</span></a>

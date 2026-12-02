@@ -440,6 +440,9 @@
     .audit{max-width:560px}
   }
 
+  /* Wide tablets: the full menu plus the corner button don't fit, so the in-page shortcuts leave the header */
+  @media (min-width:761px) and (max-width:1100px){ #menu li.mid-hide,#menu li.lang-li{display:none} .corner{padding:0 22px 0 46px} }
+
   /* ---------- Mobile: its own layout, not a shrunken desktop ---------- */
   @media (max-width:760px){
     .wrap{padding:0 20px}
@@ -565,13 +568,13 @@
   </a>
   <nav id="menu" aria-label="Main">
     <ul>
-      <li><a href="#top">Home</a></li>
+      <li class="mid-hide"><a href="#top">Home</a></li>
       <li><a href="#audit">Audit</a></li>
       <li><a href="/en/guides">Guides</a></li>
-      <li><a href="#how-it-works">How it works</a></li>
+      <li class="mid-hide"><a href="#how-it-works">How it works</a></li>
       <li><a href="#plans">Plans</a></li>
       <li><a href="/en/login?next=%2Fen%2Fdashboard">Log in</a></li>
-      <li><a href="/" hreflang="pt-BR" lang="pt-BR"><span aria-hidden="true">PT</span><span class="sr">Português</span></a></li>
+      <li class="lang-li"><a href="/" hreflang="pt-BR" lang="pt-BR"><span aria-hidden="true">PT</span><span class="sr">Português</span></a></li>
     </ul>
   </nav>
   <a class="corner" href="#audit"><span>Free audit</span></a>
