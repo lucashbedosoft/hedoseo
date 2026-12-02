@@ -4,6 +4,7 @@ import { runAudit } from "@/lib/audit";
 import { auditErrorResponse } from "@/lib/audit-errors";
 import { normalizeInputUrl } from "@/lib/crawler/url";
 import { toFreePreview } from "@/lib/free-preview";
+import { leadSecret, leadSummaryOf, signLeadSummary } from "@/lib/leads";
 import { track } from "@/lib/metrics/track";
 import { langOf } from "@/lib/lang";
 import { clientIp, createRateLimiter } from "@/lib/rate-limit";
@@ -54,7 +55,10 @@ export async function POST(req: Request) {
   try {
     const report = await runAudit(parsed.data.url, {}, {}, lang);
     await track("audit_free");
-    return NextResponse.json(toFreePreview(report));
+    const preview = toFreePreview(report);
+    // Resumo assinado: volta no formulário de e-mail e vira o relatório enviado (ver lib/leads.ts).
+    const secret = leadSecret();
+    return NextResponse.json(secret ? { ...preview, leadToken: signLeadSummary(leadSummaryOf(preview), secret) } : preview);
   } catch (err) {
     return auditErrorResponse(err, "audit/free", lang);
   }

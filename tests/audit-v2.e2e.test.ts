@@ -151,14 +151,14 @@ describe("GEO no relatório", () => {
 describe("recomendação honesta do plano", () => {
   it("site com muitos problemas: recomenda assinar (Starter) e diz por quê", () => {
     expect(report.planAdvice?.recommendPro).toBe(true);
-    expect(report.planAdvice?.headline).toMatch(/Starter \(R\$\s49\/mês\) compensa/);
+    expect(report.planAdvice?.headline).toMatch(/Starter \(R\$\s50\/mês\) compensa/);
   });
   it("site quase limpo: diz que o Grátis basta", () => {
     const issues = [{ id: "og-type-missing", category: "social", severity: "notice", title: "", description: "", recommendation: "", affectedUrls: ["a"], fix: { howTo: "", items: [], moreItems: 0, prompts: [] } }] as Issue[];
     const a = planAdvice({ issues, loss: { visits: 1, minBRL: 5, maxBRL: 10, assumptions: { monthlyVisits: 1, conversionRate: 0, averageTicketBRL: 0, provided: false }, headline: "" } });
     expect(a.recommendPro).toBe(false);
     expect(a.headline).toMatch(/Grátis dá conta/);
-    expect(UNLOCK_PRICE_BRL).toBe(49);
+    expect(UNLOCK_PRICE_BRL).toBe(50);
   });
 });
 

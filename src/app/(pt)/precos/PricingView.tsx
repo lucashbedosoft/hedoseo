@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Fragment } from "react";
-import { annualSaving, PIX_PERIOD_DAYS, PIX_YEAR_DAYS, PLANS, type BillingInterval, type PaidPlanId, type PlanId } from "@/lib/billing/plans";
+import { annualSaving, PLANS, type BillingInterval, type PaidPlanId, type PlanId } from "@/lib/billing/plans";
 import { href } from "@/lib/i18n";
 import type { Lang } from "@/lib/lang";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
@@ -80,7 +80,18 @@ function Price({ v, lang }: { v: ReturnType<typeof priceView>; lang: Lang }) {
  * No inglês os preços aparecem em dólar (convertidos de reais, só exibição), com o valor cobrado em reais
  * ao lado, e não há Pix.
  */
-export function PricingView({ lang, loggedIn, cycle }: { lang: Lang; loggedIn: boolean; cycle: BillingInterval }) {
+export function PricingView({
+  lang,
+  loggedIn,
+  cycle,
+  email = null,
+}: {
+  lang: Lang;
+  loggedIn: boolean;
+  cycle: BillingInterval;
+  /** e-mail de quem está logado: vai preenchido no checkout da Kiwify */
+  email?: string | null;
+}) {
   const en = lang === "en";
   const t = getCopy(lang);
   const { money } = formatters(lang);
@@ -250,10 +261,8 @@ export function PricingView({ lang, loggedIn, cycle }: { lang: Lang; loggedIn: b
                   </li>
                 ))}
               </ul>
-              <CheckoutButtons
-                plan="starter"
+              <CheckoutButtons email={email} plan="starter"
                 planName={name.starter}
-                loggedIn={loggedIn}
                 primary
                 interval={pv.starter.interval}
                 lang={lang}
@@ -272,7 +281,7 @@ export function PricingView({ lang, loggedIn, cycle }: { lang: Lang; loggedIn: b
                   </li>
                 ))}
               </ul>
-              <CheckoutButtons plan="pro" planName={name.pro} loggedIn={loggedIn} primary={false} interval={pv.pro.interval} lang={lang} />
+              <CheckoutButtons email={email} plan="pro" planName={name.pro} primary={false} interval={pv.pro.interval} lang={lang} />
             </article>
 
             <article className="plan" data-fx style={{ ["--d" as string]: 360 }} aria-labelledby="p-agency">
@@ -287,10 +296,8 @@ export function PricingView({ lang, loggedIn, cycle }: { lang: Lang; loggedIn: b
                   </li>
                 ))}
               </ul>
-              <CheckoutButtons
-                plan="agency"
+              <CheckoutButtons email={email} plan="agency"
                 planName={name.agency}
-                loggedIn={loggedIn}
                 primary={false}
                 interval={pv.agency.interval}
                 lang={lang}
@@ -507,10 +514,7 @@ export function PricingView({ lang, loggedIn, cycle }: { lang: Lang; loggedIn: b
                 <div className="pay-card" data-fx style={{ ["--d" as string]: 120 }}>
                   <svg className="pay-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 9-9 9-9-9z" /><path d="m8 12 4-4 4 4-4 4z" /></svg>
                   <h3>Pix</h3>
-                  <p>
-                    Cada pagamento libera {PIX_PERIOD_DAYS} dias do plano, ou {PIX_YEAR_DAYS} dias no anual à vista. Não
-                    renova sozinho: quando acabar, você paga de novo se quiser continuar.
-                  </p>
+                  <p>Pagamento à vista no Pix, com o plano liberado assim que a Kiwify confirma. Mensal ou o ano inteiro de uma vez.</p>
                 </div>
               )}
               <div className="pay-card" data-fx style={{ ["--d" as string]: 240 }}>

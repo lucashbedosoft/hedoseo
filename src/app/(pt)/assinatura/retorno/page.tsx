@@ -5,7 +5,7 @@ import { Arrow, Shell } from "@/components/site/Shell";
 export const metadata: Metadata = { title: "Assinatura recebida", robots: { index: false, follow: false } };
 
 /**
- * back_url do checkout de cartão do Mercado Pago. A confirmação real chega pelo webhook,
+ * Página de volta do checkout. A confirmação real chega pelo webhook,
  * então esta página não muda nada: só avisa o cliente.
  */
 export default function RetornoAssinatura() {
@@ -18,7 +18,7 @@ export default function RetornoAssinatura() {
             Recebemos sua <em>assinatura.</em>
           </h1>
           <p className="lead-p">
-            Assim que o Mercado Pago confirmar o pagamento, seu plano é liberado sozinho. Isso costuma levar poucos minutos.
+            Assim que a Kiwify confirmar o pagamento, seu plano é liberado sozinho. Isso costuma levar poucos minutos.
           </p>
           <div className="actions">
             <Link className="btn btn-solid" href="/painel">

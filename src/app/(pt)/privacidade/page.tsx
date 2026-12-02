@@ -29,8 +29,13 @@ export default function Privacidade() {
           a reauditoria semanal.
         </li>
         <li>
-          <strong>Assinatura:</strong> plano, situação do pagamento e identificadores do Mercado Pago. Os dados do cartão
-          ficam com o Mercado Pago e não passam pelos nossos servidores.
+          <strong>Auditoria grátis:</strong> se você deixar o e-mail depois da análise, guardamos o e-mail, o site
+          analisado e a nota, para mandar o resumo e falar da Hedoseo com você. Para não receber mais, responda qualquer
+          e-mail nosso com &quot;SAIR&quot;.
+        </li>
+        <li>
+          <strong>Assinatura:</strong> plano, situação do pagamento e identificadores da Kiwify. Os dados do cartão
+          ficam com a Kiwify e não passam pelos nossos servidores.
         </li>
         <li>
           <strong>Dados técnicos:</strong> endereço IP e registros de acesso, usados para segurança e para limitar abusos.
@@ -42,6 +47,7 @@ export default function Privacidade() {
       <ul>
         <li>prestar o serviço que você contratou (base legal: execução de contrato);</li>
         <li>mandar e-mails sobre a sua conta, alertas de auditoria e avisos de cobrança (execução de contrato);</li>
+        <li>mandar o resumo da auditoria grátis a quem deixou o e-mail e falar da Hedoseo (consentimento);</li>
         <li>evitar fraude e abuso, como excesso de auditorias (legítimo interesse);</li>
         <li>cumprir obrigações legais, como guardar registros de acesso por 6 meses (Marco Civil da Internet).</li>
       </ul>
@@ -58,7 +64,7 @@ export default function Privacidade() {
       <ul>
         <li>Vercel: hospedagem do site;</li>
         <li>Supabase: login e banco de dados;</li>
-        <li>Mercado Pago: cobrança;</li>
+        <li>Kiwify: cobrança;</li>
         <li>Resend: envio de e-mails.</li>
       </ul>
       <p>

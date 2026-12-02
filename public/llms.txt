@@ -8,7 +8,7 @@ A Hedoseo analisa indexação, títulos, links, velocidade, segurança, celular,
 
 - [Início](https://hedoseo.com.br/): o que é a Hedoseo e análise grátis do site
 - [Auditoria de SEO grátis](https://hedoseo.com.br/auditoria): analisa um site e mostra a nota, os problemas e a perda estimada
-- [Planos e preços](https://hedoseo.com.br/precos): Grátis, Starter (R$ 49/mês), Pro (R$ 127/mês) e Agência (R$ 297/mês)
+- [Planos e preços](https://hedoseo.com.br/precos): Grátis, Starter (R$ 50/mês), Pro (R$ 127/mês) e Agência (R$ 297/mês)
 
 ## Guias
 

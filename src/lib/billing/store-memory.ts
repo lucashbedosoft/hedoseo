@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import type { KiwifyEvent } from "./kiwify";
 import type { Account, BillingStore, ConsumeResult, PaymentRecord, Subscription, UsageSnapshot } from "./types";
 
 /**
@@ -10,6 +11,7 @@ export class MemoryBillingStore implements BillingStore {
   private subs = new Map<string, Subscription>();
   private payments = new Map<string, PaymentRecord>();
   private usage = new Map<string, UsageSnapshot>();
+  private kiwify = new Map<string, { e: KiwifyEvent; processed: boolean; seq: number }>();
 
   async createAccount(email: string, apiKeyHash: string): Promise<Account> {
     if (await this.findAccountByEmail(email)) throw new Error("E-mail já cadastrado");
@@ -99,6 +101,24 @@ export class MemoryBillingStore implements BillingStore {
   async getUsage(subject: string, period: string) {
     const u = this.usage.get(`${subject}|${period}`);
     return u ? { ...u, domains: [...u.domains] } : { period, audits: 0, domains: [] };
+  }
+
+  async saveKiwifyEvent(e: KiwifyEvent) {
+    const key = `${e.orderId}|${e.eventType}`;
+    const prev = this.kiwify.get(key);
+    if (prev) return { processed: prev.processed };
+    this.kiwify.set(key, { e: { ...e }, processed: false, seq: this.kiwify.size });
+    return { processed: false };
+  }
+  async markKiwifyEventProcessed(orderId: string, eventType: string) {
+    const row = this.kiwify.get(`${orderId}|${eventType}`);
+    if (row) row.processed = true;
+  }
+  async listPendingKiwifyEvents(email: string) {
+    return [...this.kiwify.values()]
+      .filter((r) => !r.processed && r.e.email === email)
+      .sort((a, b) => a.seq - b.seq)
+      .map((r) => ({ ...r.e }));
   }
 }
 

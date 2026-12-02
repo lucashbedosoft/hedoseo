@@ -50,11 +50,11 @@ export default function Terms() {
       <h2>4. Plans and payment</h2>
       <p>
         Plans, limits and prices are listed on the <Link href={href("en", "pricing")}>pricing page</Link>. The Free plan
-        doesn&apos;t require a card. Paid plans are processed by Mercado Pago and charged in Brazilian reais (BRL):
+        doesn&apos;t require a card. Paid plans are processed by Kiwify and charged in Brazilian reais (BRL), with instant activation:
       </p>
       <ul>
-        <li>by card, the subscription renews every month until you cancel;</li>
-        <li>by Pix (Brazil&apos;s instant payment system), a payment unlocks 30 days and does not renew on its own.</li>
+        <li>by card, the subscription renews on its own (monthly, or once a year on annual) until you cancel;</li>
+        <li>by Pix (Brazil&apos;s instant payment system), a payment unlocks the paid period (30 days, or 1 year on annual).</li>
       </ul>
       <p>
         If your card is in another currency, your card issuer sets the exchange rate and any fees. If a plan&apos;s price

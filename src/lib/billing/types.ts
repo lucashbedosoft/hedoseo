@@ -1,3 +1,4 @@
+import type { KiwifyEvent } from "./kiwify";
 import type { BillingInterval, PaidPlanId } from "./plans";
 
 export interface Account {
@@ -110,4 +111,14 @@ export interface BillingStore {
    */
   refundAudit(subject: string, period: string, domain?: string): Promise<void>;
   getUsage(subject: string, period: string): Promise<UsageSnapshot>;
+
+  /**
+   * Guarda um evento do webhook da Kiwify (uma vez por pedido + tipo de evento).
+   * Devolve processed=true se este evento já tinha sido aplicado numa conta.
+   */
+  saveKiwifyEvent(e: KiwifyEvent, payload: unknown): Promise<{ processed: boolean }>;
+  /** Marca o evento como aplicado na conta. */
+  markKiwifyEventProcessed(orderId: string, eventType: string, accountId: string): Promise<void>;
+  /** Eventos ainda não aplicados de um e-mail (compra feita antes de criar a conta), do mais antigo ao mais novo. */
+  listPendingKiwifyEvents(email: string): Promise<KiwifyEvent[]>;
 }

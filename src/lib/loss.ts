@@ -17,6 +17,8 @@ export const DEFAULT_ASSUMPTIONS = {
   /** visitas por página por mês quando o usuário não informa o total */
   visitsPerPage: 60,
   minMonthlyVisits: 300,
+  /** teto da estimativa sem números do usuário: acima disso o chute vale pouco */
+  maxMonthlyVisits: 200_000,
   conversionRate: 0.015,
   averageTicketBRL: 150,
 };
@@ -112,12 +114,20 @@ export interface BusinessInput {
   averageTicketBRL?: number;
 }
 
-export function resolveAssumptions(pagesCrawled: number, input: BusinessInput = {}): LossAssumptions {
+/**
+ * Sem o número de visitas, estima pelo tamanho do site: o maior entre as páginas analisadas e as
+ * URLs do sitemap. Assim um site com milhares de páginas não é tratado como um site de 25 páginas
+ * só porque o plano analisou 25.
+ */
+export function resolveAssumptions(pagesCrawled: number, input: BusinessInput = {}, knownPages = 0): LossAssumptions {
   const provided = input.monthlyVisits !== undefined || input.conversionRate !== undefined || input.averageTicketBRL !== undefined;
+  const sitePages = Math.max(pagesCrawled, knownPages);
+  const estimated = Math.min(
+    DEFAULT_ASSUMPTIONS.maxMonthlyVisits,
+    Math.max(DEFAULT_ASSUMPTIONS.minMonthlyVisits, sitePages * DEFAULT_ASSUMPTIONS.visitsPerPage),
+  );
   return {
-    monthlyVisits: Math.round(
-      input.monthlyVisits ?? Math.max(DEFAULT_ASSUMPTIONS.minMonthlyVisits, pagesCrawled * DEFAULT_ASSUMPTIONS.visitsPerPage),
-    ),
+    monthlyVisits: Math.round(input.monthlyVisits ?? estimated),
     conversionRate: input.conversionRate ?? DEFAULT_ASSUMPTIONS.conversionRate,
     averageTicketBRL: input.averageTicketBRL ?? DEFAULT_ASSUMPTIONS.averageTicketBRL,
     provided,
@@ -150,8 +160,10 @@ export function estimateLoss(
   pagesCrawled: number,
   input: BusinessInput = {},
   lang: Lang = "pt",
+  /** páginas que o site tem (URLs do sitemap), para estimar as visitas quando o usuário não informa */
+  knownPages = 0,
 ): { perIssue: Map<Issue, LossRange>; total: ReportLoss } {
-  const a = resolveAssumptions(pagesCrawled, input);
+  const a = resolveAssumptions(pagesCrawled, input, knownPages);
   const perIssue = new Map<Issue, LossRange>();
   let keep = 1;
   for (const issue of issues) {
@@ -168,12 +180,12 @@ export function lossHeadline(total: LossRange, a: LossAssumptions, lang: Lang = 
   if (lang === "en") {
     const loc = localeOf(lang);
     const money = (v: number) => brl(v, lang);
-    const basis = `Based on ${formatNumber(a.monthlyVisits, loc)} visits a month, ${formatNumber(a.conversionRate * 100, loc, 1)}% of them becoming customers and ${money(a.averageTicketBRL)} per customer`;
+    const basis = `Based on ${formatNumber(a.monthlyVisits, loc)} visits a month${a.provided ? "" : " (estimated from the size of the site)"}, ${formatNumber(a.conversionRate * 100, loc, 1)}% of them becoming customers and ${money(a.averageTicketBRL)} per customer`;
     return total.maxBRL === 0
       ? "We didn't find any problems that are costing your site visits."
       : `Estimate: these problems may be costing you between ${money(total.minBRL)} and ${money(total.maxBRL)} a month (about ${formatNumber(total.visits, loc)} visits). ${basis}${a.provided ? "." : ". Enter your own business numbers for a more accurate estimate."}`;
   }
-  const basis = `Conta feita com ${formatNumber(a.monthlyVisits)} visitas por mês, ${formatNumber(a.conversionRate * 100, undefined, 1)}% delas virando cliente e ${brl(a.averageTicketBRL)} por cliente`;
+  const basis = `Conta feita com ${formatNumber(a.monthlyVisits)} visitas por mês${a.provided ? "" : " (estimadas pelo tamanho do site)"}, ${formatNumber(a.conversionRate * 100, undefined, 1)}% delas virando cliente e ${brl(a.averageTicketBRL)} por cliente`;
   return total.maxBRL === 0
     ? "Não encontramos problemas que estejam custando visitas ao seu site."
     : `Estimativa: estes problemas podem estar custando entre ${brl(total.minBRL)} e ${brl(total.maxBRL)} por mês (cerca de ${formatNumber(total.visits)} visitas). ${basis}${a.provided ? "." : ". Coloque os números do seu negócio para uma conta mais certa."}`;

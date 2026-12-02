@@ -13,10 +13,10 @@ export const metadata: Metadata = {
   alternates: { canonical: "/en/pricing", languages: languageAlternatesEn("/en/pricing") },
 };
 
-/** Pricing page in English. Same body as /precos (see PricingView.tsx); prices shown in USD, billed in BRL, card only (no Pix). */
+/** Pricing page in English. Same body as /precos (see PricingView.tsx); prices shown in USD, billed in BRL through Kiwify. */
 export default async function Pricing({ searchParams }: { searchParams: Promise<{ cycle?: string }> }) {
   const { user } = await getCurrentUser();
   // monthly by default, as in Portuguese; ?cycle=annual opens on annual
   const cycle: BillingInterval = (await searchParams).cycle === "annual" ? "year" : "month";
-  return <PricingView lang="en" loggedIn={!!user} cycle={cycle} />;
+  return <PricingView lang="en" loggedIn={!!user} cycle={cycle} email={user?.email ?? null} />;
 }

@@ -1,6 +1,7 @@
 import "server-only";
 import { cashMetrics, feeRatesFromEnv, funnel, subscriptionMetrics, WINDOW_DAYS, type PaymentRow, type SubRow } from "./compute";
 import { metricsSql } from "./sql";
+import { recentLeads } from "../leads-store";
 
 /** Lê o banco e monta tudo que o painel mostra. Lança se o banco não responder. */
 export async function loadMetrics(now = new Date()) {
@@ -8,7 +9,7 @@ export async function loadMetrics(now = new Date()) {
   if (!sql) throw new Error("DATABASE_URL não configurada");
   const since = new Date(now.getTime() - WINDOW_DAYS * 86_400_000);
 
-  const [events, newPaying, subs, monthPayments] = await Promise.all([
+  const [events, newPaying, subs, monthPayments, leads] = await Promise.all([
     // Tabela do funil: se a migração ainda não rodou, o painel mostra zero e avisa, sem cair.
     sql<{ event: string; n: number }[]>`
       select event, count(*)::int as n from hedoseo_funnel_events where created_at > ${since} group by event`.then(
@@ -24,6 +25,7 @@ export async function loadMetrics(now = new Date()) {
     sql<{ method: PaymentRow["method"]; amount_brl: string }[]>`
       select method, amount_brl from payments
       where status = 'approved' and approved_at >= (date_trunc('month', now() at time zone 'America/Sao_Paulo') at time zone 'America/Sao_Paulo')`,
+    recentLeads(50),
   ]);
 
   const count = (e: string) => events.rows.find((r) => r.event === e)?.n ?? 0;
@@ -38,6 +40,7 @@ export async function loadMetrics(now = new Date()) {
       checkoutClicks: count("checkout_click"),
       newPaying: newPaying[0]?.n ?? 0,
     }),
+    leads,
     auditsFree: count("audit_free"),
     auditsLogged: count("audit"),
     subscriptions: subscriptionMetrics(

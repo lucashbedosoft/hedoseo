@@ -5,6 +5,13 @@ import type { Metrics } from "@/lib/metrics/load";
 const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const pct = (v: number | null) => (v === null ? "—" : `${(v * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`);
 const n = (v: number) => v.toLocaleString("pt-BR");
+const hostOf = (u: string) => {
+  try {
+    return new URL(u).host;
+  } catch {
+    return u;
+  }
+};
 
 /** A tela do painel. Separada da página para a página cuidar só de quem pode entrar. */
 export function MetricsView({ m, error }: { m: Metrics | null; error: string | null }) {
@@ -48,7 +55,7 @@ export function MetricsView({ m, error }: { m: Metrics | null; error: string | n
               <p className="r-big">{brl(m.cash.netBRL)}</p>
               <p className="r-note">
                 {brl(m.cash.grossBRL)} recebidos em {n(m.cash.payments)} {m.cash.payments === 1 ? "pagamento" : "pagamentos"}, menos{" "}
-                {brl(m.cash.feesBRL)} de taxa estimada do Mercado Pago.
+                {brl(m.cash.feesBRL)} de taxa estimada do meio de pagamento.
               </p>
             </div>
             <div className="r-card">
@@ -85,6 +92,50 @@ export function MetricsView({ m, error }: { m: Metrics | null; error: string | n
               Auditorias: {n(m.auditsFree)} sem login e {n(m.auditsLogged)} de contas. O clique no checkout conta também quem
               ainda não estava logado.
             </p>
+          </div>
+
+          <div className="panel adm-block">
+            <p className="vlabel">Contatos da auditoria grátis</p>
+            {!m.leads.ok ? (
+              <p className="side-note">
+                A tabela de contatos ainda não existe. Rode a migração supabase/migrations/20261202000300_leads.sql no Supabase.
+              </p>
+            ) : m.leads.rows.length === 0 ? (
+              <p className="side-note">Ninguém deixou o e-mail ainda. Os contatos aparecem aqui assim que chegarem.</p>
+            ) : (
+              <>
+                <p className="side-note">
+                  {n(m.leads.last30)} {m.leads.last30 === 1 ? "pessoa deixou" : "pessoas deixaram"} o e-mail em {WINDOW_DAYS} dias. Quem
+                  não criou conta ainda pode virar cliente: um e-mail pessoal oferecendo ajuda costuma funcionar.
+                </p>
+                <div className="adm-scroll">
+                  <table className="adm-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">Quando</th>
+                        <th scope="col">E-mail</th>
+                        <th scope="col">Site</th>
+                        <th scope="col">Nota</th>
+                        <th scope="col">Resumo</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {m.leads.rows.map((l, i) => (
+                        <tr key={i}>
+                          <td>{l.created_at.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" })}</td>
+                          <th scope="row">
+                            <a href={`mailto:${l.email}`}>{l.email}</a>
+                          </th>
+                          <td>{l.url ? hostOf(l.url) : "—"}</td>
+                          <td>{l.score ?? "—"}</td>
+                          <td>{l.emailed_at ? "enviado" : "não enviado"}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            )}
           </div>
 
           <div className="panel adm-block">

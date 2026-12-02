@@ -47,11 +47,11 @@ export default function Termos() {
       <h2>4. Planos e pagamento</h2>
       <p>
         Os planos, limites e preços estão em <Link href="/precos">/precos</Link>. O plano Grátis não pede cartão. Os planos
-        pagos são cobrados pelo Mercado Pago:
+        pagos são cobrados pela Kiwify, no Pix ou no cartão, com ativação imediata:
       </p>
       <ul>
-        <li>no cartão, a assinatura renova todo mês até você cancelar;</li>
-        <li>no Pix, o pagamento libera 30 dias e não renova sozinho.</li>
+        <li>no cartão, a assinatura renova sozinha (todo mês no mensal, uma vez por ano no anual) até você cancelar;</li>
+        <li>no Pix, o pagamento libera o período pago (30 dias no mensal, 1 ano no anual).</li>
       </ul>
       <p>
         Se o preço de um plano mudar, avisamos por e-mail com pelo menos 30 dias de antecedência, e o preço novo só vale

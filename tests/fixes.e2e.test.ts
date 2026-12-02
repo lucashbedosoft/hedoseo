@@ -107,6 +107,16 @@ describe("perda em R$", () => {
     expect(total.headline).not.toContain("Coloque os números");
   });
 
+  it("sem números do usuário, estima as visitas pelo tamanho do site (sitemap), com teto", async () => {
+    const { resolveAssumptions } = await import("@/lib/loss");
+    expect(resolveAssumptions(25).monthlyVisits).toBe(1500);
+    expect(resolveAssumptions(25, {}, 1000).monthlyVisits).toBe(60_000);
+    expect(resolveAssumptions(25, {}, 50_000).monthlyVisits).toBe(200_000);
+    expect(resolveAssumptions(25, { monthlyVisits: 800 }, 50_000).monthlyVisits).toBe(800);
+    const base = { id: "noindex", category: "indexability" as const, severity: "critical" as const, title: "", description: "", recommendation: "" };
+    expect(estimateLoss([{ ...base, affectedUrls: ["a"] }], 10, {}, "pt", 1000).total.headline).toContain("estimadas pelo tamanho do site");
+  });
+
   it("não conta duas vezes a mesma visita", () => {
     const base = { category: "indexability" as const, severity: "critical" as const, title: "", description: "", recommendation: "" };
     const all = ["a"];

@@ -185,7 +185,7 @@ describe("cobrança", () => {
   it("starter: plano de entrada libera correções, 1 site e auditorias sem teto prático", async () => {
     const { account, subject } = await newAccount();
     const r = await billing.startPixPayment(account.id, "starter", account.email);
-    expect(r.amountBRL).toBe(49);
+    expect(r.amountBRL).toBe(50);
     mp.payments.get(r.paymentId)!.status = "approved";
     await billing.handleNotification("payment", r.paymentId);
     const { plan } = await billing.planFor(subject);
@@ -227,10 +227,10 @@ describe("cobrança", () => {
     expect((await store.getSubscription(subscriptionId))!.interval).toBe("year");
   });
 
-  it("plano sem ciclo anual recusa o pedido", async () => {
-    const { account } = await newAccount();
-    await expect(billing.startPixPayment(account.id, "agency", account.email, "year")).rejects.toMatchObject({ status: 400 });
-    await expect(billing.startCardCheckout(account.id, "agency", account.email, "year")).rejects.toMatchObject({ status: 400 });
+  it("todos os planos pagos têm ciclo anual", () => {
+    expect(PLANS.starter.annualPriceBRL).toBe(390);
+    expect(PLANS.pro.annualPriceBRL).toBe(990);
+    expect(PLANS.agency.annualPriceBRL).toBe(1990);
   });
 
   it("pix com valor menor que o plano não libera acesso", async () => {

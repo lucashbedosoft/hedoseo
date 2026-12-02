@@ -21,7 +21,7 @@ describe("métricas de assinatura", () => {
       ],
       now,
     );
-    expect(m.mrrBRL).toBe(49 + 82.5 + 127);
+    expect(m.mrrBRL).toBe(50 + 82.5 + 127);
     expect(m.payingAccounts).toBe(4);
     expect(m.byPlan).toEqual({ starter: 1, pro: 2, agency: 1 });
   });

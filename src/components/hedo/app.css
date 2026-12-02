@@ -263,6 +263,10 @@
 .hp .adm-table thead th { font: 600 11px/1 var(--body); letter-spacing: 0.16em; text-transform: uppercase; color: var(--stone); }
 .hp .adm-table td:last-child, .hp .adm-table th:last-child { text-align: right; font-variant-numeric: tabular-nums; }
 .hp .adm-table tbody th { color: var(--ivory); }
+.hp .adm-scroll { overflow-x: auto; }
+.hp .adm-scroll .adm-table { min-width: 640px; }
+.hp .adm-scroll .adm-table th, .hp .adm-scroll .adm-table td { padding-right: 16px; white-space: nowrap; }
+.hp .adm-table a { color: inherit; }
 .hp .adm-notes ul { display: grid; gap: 12px; margin: 16px 0; list-style: none; font-size: 14.5px; color: var(--text-2); }
 .hp .adm-notes b { color: var(--ivory); font-weight: 600; }
 @media (max-width: 900px) {
