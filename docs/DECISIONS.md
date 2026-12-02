@@ -242,3 +242,10 @@ sem confirmação e merecem revisão.
   pagantes de hoje).
 - **CAC e LTV ficaram de fora** de propósito: não há gasto de aquisição registrado e o LTV precisa
   de meses de histórico de cancelamento para não ser um número inventado.
+
+## Contatos da auditoria grátis
+
+- O e-mail deixado depois da auditoria grátis vai para a tabela `hedoseo_leads` (migração `20261202000300_leads.sql`) e aparece em `/admin/metrics`.
+- A auditoria grátis não é gravada. Junto com a prévia, o servidor devolve um resumo assinado com HMAC (`LEAD_TOKEN_SECRET` ou `IP_HASH_SALT`), válido por 24 h. O formulário manda o resumo de volta, e o e-mail do relatório só usa resumo com assinatura válida: ninguém consegue usar o formulário para mandar texto próprio a terceiros.
+- No máximo um e-mail de relatório por endereço por dia. Sem `RESEND_API_KEY`, o contato é gravado e nenhum e-mail sai.
+

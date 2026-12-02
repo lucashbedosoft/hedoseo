@@ -1003,7 +1003,7 @@ Instructions:
   const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const plural = (n, one, many) => n.toLocaleString('en-US') + ' ' + (n === 1 ? one : many);
   const verdict = n => n >= 90 ? 'Excellent' : n >= 75 ? 'Good, with a few fixes' : n >= 50 ? 'Needs attention' : 'Critical';
-  let busy = false, lastUrl = '';
+  let busy = false, lastUrl = '', lastToken = '';
 
   function say(text, err) { msg.classList.toggle('err', !!err); msg.textContent = text; }
 
@@ -1033,7 +1033,7 @@ Instructions:
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(ERR[res.status] || ERR_DEFAULT);
-      lastUrl = data.url;
+      lastUrl = data.url; lastToken = data.leadToken || '';
       say('Audit of ' + host + ' complete.');
       render(data);
     } catch (err) {
@@ -1101,7 +1101,7 @@ Instructions:
       '<div class="field" style="margin-top:12px"><input id="lead-email" type="email" inputmode="email" autocomplete="email" placeholder="you@company.com" required>' +
       '<button class="btn btn-solid" type="submit">Create free account</button></div>' +
       '<p class="msg" role="status" aria-live="polite"></p>' +
-      '<small>No credit card needed. We only use your email for your Hedoseo account.</small></form></div></div>';
+      '<small>No credit card needed. We send this summary to your email and only use the address to talk to you about Hedoseo.</small></form></div></div>';
     out.hidden = false;
     out.focus({ preventScroll: true });
     out.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
@@ -1119,7 +1119,7 @@ Instructions:
       b.disabled = true; m.classList.remove('err'); m.textContent = 'Sending…';
       try {
         const res = await fetch('/api/leads', { method: 'POST', headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ email, url: lastUrl, lang: 'en' }) });
+          body: JSON.stringify({ email, url: lastUrl, token: lastToken, lang: 'en' }) });
         await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(res.status === 429 ? 'Too many attempts. Try again in a few minutes.'
           : res.status === 400 ? 'Enter a valid email address.' : 'That didn’t work. Try again.');

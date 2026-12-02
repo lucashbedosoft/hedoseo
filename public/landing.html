@@ -998,7 +998,7 @@ Instruções:
   const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const plural = (n, um, varios) => n + ' ' + (n === 1 ? um : varios);
   const verdict = n => n >= 90 ? 'Excelente' : n >= 75 ? 'Bom, com ajustes' : n >= 50 ? 'Precisa de atenção' : 'Crítico';
-  let busy = false, lastUrl = '';
+  let busy = false, lastUrl = '', lastToken = '';
 
   function say(text, err) { msg.classList.toggle('err', !!err); msg.textContent = text; }
 
@@ -1028,7 +1028,7 @@ Instruções:
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Não conseguimos concluir a análise agora. Tente de novo em instantes.');
-      lastUrl = data.url;
+      lastUrl = data.url; lastToken = data.leadToken || '';
       say('Análise de ' + host + ' concluída.');
       render(data);
     } catch (err) {
@@ -1095,7 +1095,7 @@ Instruções:
       '<div class="field" style="margin-top:12px"><input id="lead-email" type="email" inputmode="email" autocomplete="email" placeholder="voce@empresa.com.br" required>' +
       '<button class="btn btn-solid" type="submit">Criar conta grátis</button></div>' +
       '<p class="msg" role="status" aria-live="polite"></p>' +
-      '<small>Sem cartão de crédito. Usamos seu e-mail só para a sua conta Hedoseo.</small></form></div></div>';
+      '<small>Sem cartão de crédito. Mandamos o resumo desta análise para o seu e-mail e usamos o endereço só para falar da Hedoseo com você.</small></form></div></div>';
     out.hidden = false;
     out.focus({ preventScroll: true });
     out.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
@@ -1113,7 +1113,7 @@ Instruções:
       b.disabled = true; m.classList.remove('err'); m.textContent = 'Enviando…';
       try {
         const res = await fetch('/api/leads', { method: 'POST', headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ email, url: lastUrl }) });
+          body: JSON.stringify({ email, url: lastUrl, token: lastToken }) });
         const d = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(d.error || 'Não deu certo agora. Tente de novo.');
         // Leva para o cadastro com o e-mail preenchido; depois de entrar, abre o painel.

@@ -4,7 +4,7 @@ import { Shell } from "./Shell";
 import { SITE_URL } from "@/lib/site";
 
 export const CONTACT_EMAIL = "suporte@hedoseo.com.br";
-export const LEGAL_UPDATED = "2026-12-01";
+export const LEGAL_UPDATED = "2026-12-02";
 
 /** Moldura das páginas de Termos e Privacidade (e Terms/Privacy em /en). */
 export function Legal({

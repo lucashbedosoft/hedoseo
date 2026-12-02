@@ -33,6 +33,11 @@ export default function Privacy() {
           the weekly re-audit.
         </li>
         <li>
+          <strong>Free audit:</strong> if you leave your email after the analysis, we keep the email, the analyzed site
+          and the score, to send you the summary and talk to you about Hedoseo. To stop receiving emails, reply to any of
+          them with &quot;STOP&quot;.
+        </li>
+        <li>
           <strong>Subscription:</strong> plan, payment status and Mercado Pago identifiers. Card details stay with Mercado
           Pago and never pass through our servers.
         </li>
@@ -46,6 +51,7 @@ export default function Privacy() {
       <ul>
         <li>to provide the service you signed up for (legal basis: performance of a contract);</li>
         <li>to send emails about your account, audit alerts and billing notices (performance of a contract);</li>
+        <li>to send the free audit summary to whoever left their email and tell them about Hedoseo (consent);</li>
         <li>to prevent fraud and abuse, such as excessive audits (legitimate interest);</li>
         <li>
           to meet legal obligations, such as keeping access logs for 6 months as required by Brazil&apos;s Internet Civil
