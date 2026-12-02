@@ -109,7 +109,6 @@
   .logo{position:relative;z-index:50;display:flex;align-items:center;gap:12px;padding:0 68px 0 32px;background:var(--raise);clip-path:polygon(0 0,100% 0,calc(100% - 36px) 100%,0 100%)}
   .logo svg{width:26px;height:26px;flex:none}
   .logo b{display:block;font:800 18px/1 var(--body);letter-spacing:.08em}
-  .logo small{display:block;margin-top:5px;font:500 9px/1 var(--body);letter-spacing:.4em;color:var(--stone)}
   #menu{margin-left:auto;display:flex}
   #menu ul{display:flex;align-items:center;gap:38px;padding-right:46px}
   #menu a{position:relative;display:block;padding:15px 0;font:600 12px/1.3 var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--stone);transition:color .45s ease}
@@ -233,7 +232,7 @@
   .loss b.big small{font-size:.3em;color:var(--stone);letter-spacing:0}
   .bars{display:grid;gap:14px;margin-top:6px}
   .bars p{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:var(--text-2)}
-  .bars p b{font-weight:600;color:var(--ivory);font-variant-numeric:tabular-nums}
+  .bars p b{flex:none;white-space:nowrap;text-align:right;font-weight:600;color:var(--ivory);font-variant-numeric:tabular-nums}
   .bars i{display:block;height:3px;margin-top:8px;background:var(--hair-2)}
   .bars i::after{content:"";display:block;height:100%;width:var(--w);background:var(--brass);transform:scaleX(0);transform-origin:left;transition:transform 1.3s var(--ease) calc(.4s + var(--k,0)*.15s)}
   .vis.on .bars i::after,.vis.in .bars i::after{transform:none}
@@ -540,12 +539,13 @@
     <svg viewBox="0 0 26 26" fill="none" aria-hidden="true">
       <path d="M4 3v20M4 13h12M16 3v20" stroke="currentColor" stroke-width="2"/><circle cx="21.5" cy="5" r="2.2" fill="#c2a878"/>
     </svg>
-    <span><b>HEDOSEO</b><small lang="en">SEO PLATFORM</small></span>
+    <b>HEDOSEO</b>
   </a>
   <nav id="menu" aria-label="Principal">
     <ul>
       <li><a href="#topo">Início</a></li>
       <li><a href="#auditoria">Auditoria</a></li>
+      <li><a href="/guia">Guias</a></li>
       <li><a href="#como-funciona">Como funciona</a></li>
       <li><a href="#planos">Planos</a></li>
       <li><a href="/entrar?next=%2Fpainel">Entrar</a></li>
@@ -665,13 +665,13 @@
             </div>
             <div class="vis loss" data-vis="loss" aria-hidden="true">
               <span class="vlabel">Você pode estar perdendo</span>
-              <b class="big"><span data-count="2700">R$ 2.700</span><small> /mês</small></b>
-              <p class="vnote">Estimativa: entre R$ 1.350 e R$ 4.050 por mês.</p>
+              <b class="big"><span data-count="2700">R$&nbsp;2.700</span><small>&nbsp;/mês</small></b>
+              <p class="vnote">Estimativa: entre R$&nbsp;1.350 e R$&nbsp;4.050 por mês.</p>
               <div class="bars">
-                <div style="--k:0"><p>Páginas fora do Google<b>R$ 1.680</b></p><i style="--w:100%"></i></div>
-                <div style="--k:1"><p>Títulos repetidos<b>R$ 570</b></p><i style="--w:34%"></i></div>
-                <div style="--k:2"><p>Site lento no celular<b>R$ 290</b></p><i style="--w:17%"></i></div>
-                <div style="--k:3"><p>Imagens sem descrição<b>R$ 160</b></p><i style="--w:10%"></i></div>
+                <div style="--k:0"><p><span>Páginas fora do Google</span> <b>R$&nbsp;1.680</b></p><i style="--w:100%"></i></div>
+                <div style="--k:1"><p><span>Títulos repetidos</span> <b>R$&nbsp;570</b></p><i style="--w:34%"></i></div>
+                <div style="--k:2"><p><span>Site lento no celular</span> <b>R$&nbsp;290</b></p><i style="--w:17%"></i></div>
+                <div style="--k:3"><p><span>Imagens sem descrição</span> <b>R$&nbsp;160</b></p><i style="--w:10%"></i></div>
               </div>
             </div>
           </li>
@@ -805,7 +805,7 @@ Instruções:
       <div class="plan-grid">
         <article class="plan" data-fx aria-labelledby="p-free">
           <h3 id="p-free">Grátis</h3>
-          <p class="price"><b>R$ 0</b><small>/mês</small></p>
+          <p class="price"><b>R$&nbsp;0</b> <small>/mês</small></p>
           <p class="for">Para conhecer a Hedoseo.</p>
           <ul>
             <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span><strong>5 auditorias</strong> por mês</span></li>
@@ -822,7 +822,7 @@ Instruções:
         <article class="plan best" data-fx style="--d:150" aria-labelledby="p-pro">
           <span class="badge">Com prompts</span>
           <h3 id="p-pro">Pro</h3>
-          <p class="price"><b>R$ 147</b><small>/mês</small></p>
+          <p class="price"><b>R$&nbsp;147</b> <small>/mês</small></p>
           <p class="for">Para quem cuida do próprio site.</p>
           <ul>
             <li class="key"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span><strong>Prompts para IA em todos os problemas encontrados</strong>: editor de código, ChatGPT ou Gemini, servidor e textos</span></li>
@@ -840,7 +840,7 @@ Instruções:
 
         <article class="plan" data-fx style="--d:300" aria-labelledby="p-agency">
           <h3 id="p-agency">Agência</h3>
-          <p class="price"><b>R$ 397</b><small>/mês</small></p>
+          <p class="price"><b>R$&nbsp;397</b> <small>/mês</small></p>
           <p class="for">Para quem cuida de vários clientes.</p>
           <ul>
             <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span><strong>Tudo do Pro</strong>, com mais volume</span></li>
@@ -1073,7 +1073,7 @@ Instruções:
   const wide = matchMedia('(min-width:1001px)');
   const PJ = JSON.parse($('#pro-prompts').textContent);
   const PROMPTS = [PJ['code-editor'], PJ.chat, PJ.content];
-  const brl = n => 'R$ ' + Math.round(n).toLocaleString('pt-BR');
+  const brl = n => 'R$\u00a0' + Math.round(n).toLocaleString('pt-BR');
   const timers = new Map();
   function stopVis(v) { (timers.get(v) || []).forEach(clearTimeout); timers.set(v, []); }
   function later(v, fn, ms) { timers.get(v).push(setTimeout(fn, ms)); }
