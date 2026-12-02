@@ -19,10 +19,12 @@ export async function middleware(request: NextRequest) {
     },
   });
 
-  const { data } = await supabase.auth.getUser();
+  // getClaims() confere o token com a chave pública do projeto (ES256), sem ida ao servidor de login,
+  // e renova a sessão quando ela expira.
+  const { data } = await supabase.auth.getClaims();
   const path = request.nextUrl.pathname;
   const enDash = path === "/en/dashboard" || path.startsWith("/en/dashboard/");
-  if (!data.user && (path.startsWith("/painel") || enDash)) {
+  if (!data?.claims?.sub && (path.startsWith("/painel") || enDash)) {
     const login = request.nextUrl.clone();
     login.pathname = enDash ? "/en/login" : "/entrar";
     login.search = `?next=${encodeURIComponent(request.nextUrl.pathname)}`;
