@@ -72,6 +72,7 @@ export const contentChecks = [
     run: (ctx) => {
       const g = new Map<string, string[]>();
       for (const p of ctx.htmlPages) {
+        if (!isIndexable(p)) continue;
         const h = norm(h1Of(p));
         if (h) g.set(h, [...(g.get(h) ?? []), p.url]);
       }

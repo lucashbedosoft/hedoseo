@@ -17,6 +17,15 @@ A Hedoseo analisa indexação, títulos, links, velocidade, segurança, celular,
 - [Como analisar o SEO de um site](https://hedoseo.com.br/guia/como-analisar-o-seo-de-um-site)
 - [Ferramentas de SEO](https://hedoseo.com.br/guia/ferramentas-de-seo)
 - [Checklist de SEO técnico](https://hedoseo.com.br/guia/checklist-seo-tecnico)
+- [Meu site não aparece no Google](https://hedoseo.com.br/guia/site-nao-aparece-no-google)
+- [Como aparecer no Google](https://hedoseo.com.br/guia/como-aparecer-no-google)
+- [Title e meta description](https://hedoseo.com.br/guia/title-e-meta-description)
+- [Site lento e Core Web Vitals](https://hedoseo.com.br/guia/site-lento-core-web-vitals)
+- [Como aparecer no ChatGPT e nas IAs (GEO)](https://hedoseo.com.br/guia/como-aparecer-no-chatgpt)
+
+## Sobre
+
+- [Sobre a Hedoseo](https://hedoseo.com.br/sobre): quem mantém, o que a auditoria verifica e como a perda em R$ é estimada
 
 ## Legal
 

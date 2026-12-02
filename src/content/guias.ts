@@ -269,6 +269,382 @@ Corrija primeiro o que bloqueia a indexação, depois o que afeta muitas página
       },
     ],
   },
+  {
+    slug: "site-nao-aparece-no-google",
+    title: "Meu site não aparece no Google: 9 motivos e como resolver",
+    seoTitle: "Site não aparece no Google: 9 motivos e solução",
+    description:
+      "Seu site não aparece no Google? Veja os 9 motivos mais comuns, do noindex esquecido ao site novo demais, e como resolver cada um hoje.",
+    keyword: "site não aparece no google",
+    published: "2026-12-02",
+    updated: "2026-12-02",
+    body: `Antes de tudo, descubra se o problema é "não aparece de jeito nenhum" ou "aparece, mas lá embaixo". São problemas diferentes, com soluções diferentes.
+
+Digite no Google: site:seudominio.com.br (sem espaço depois dos dois-pontos). Se não aparecer nenhum resultado, o Google ainda não indexou o site, e os motivos 1 a 6 abaixo são os suspeitos. Se aparecerem páginas, o site está indexado e o problema é de posição: pule para os motivos 7 a 9.
+
+## 1. O site é novo e o Google ainda não chegou nele
+
+Um domínio recém-publicado pode levar de alguns dias a algumas semanas para ser descoberto. Você não precisa esperar parado:
+
+- Cadastre o site no Google Search Console (é grátis) e confirme que você é o dono.
+- Envie o sitemap em "Sitemaps", informando o endereço, normalmente seudominio.com.br/sitemap.xml.
+- Use a "Inspeção de URL" na página inicial e clique em "Solicitar indexação".
+
+Faça o mesmo no Bing Webmaster Tools. Ele alimenta o Bing, o DuckDuckGo e parte das buscas feitas dentro do ChatGPT.
+
+## 2. Uma tag noindex esquecida
+
+É o erro mais comum depois de lançar um site. Durante a construção, o WordPress e outras plataformas marcam o site para não aparecer nas buscas, e ninguém desmarca depois.
+
+No WordPress, vá em Configurações > Leitura e confira se "Evitar que mecanismos de busca indexem este site" está desmarcado. Em qualquer plataforma, abra o código da página (Ctrl+U) e procure por noindex. Se encontrar, remova nas páginas que devem aparecer.
+
+## 3. O robots.txt bloqueia o Google
+
+Abra seudominio.com.br/robots.txt. Se houver a linha "Disallow: /" logo abaixo de "User-agent: *", o site inteiro está fechado para os robôs. Apague essa linha e mantenha bloqueadas só as áreas privadas, como o painel e o carrinho.
+
+## 4. As páginas respondem com erro
+
+O Google não indexa página que responde 404 (não encontrada) ou 500 (erro no servidor). Também desconfia de site que demora demais para responder ou que cai com frequência. No Search Console, o relatório "Páginas" mostra quantas URLs estão fora do índice e o motivo de cada uma.
+
+## 5. A canonical aponta para outro endereço
+
+A tag canonical diz ao Google qual é a versão oficial de uma página. Quando ela aponta para outro endereço, por exemplo a home em todas as páginas, o Google obedece e deixa a página de fora. Cada página deve ter a canonical apontando para ela mesma.
+
+## 6. O conteúdo só aparece depois do JavaScript
+
+Sites montados inteiramente no navegador (alguns construtores de site e aplicativos em React sem renderização no servidor) entregam ao robô uma página quase vazia. O Google até processa JavaScript, mas com atraso e nem sempre por completo. Os robôs das IAs, em geral, nem tentam. O texto principal precisa estar no HTML que o servidor envia.
+
+## 7. Nenhuma página fala do que as pessoas procuram
+
+Se o site tem só uma página inicial com "Bem-vindo" e uma lista de serviços, ele não tem como aparecer para "dentista que atende aos sábados em Curitiba". Cada serviço ou produto importante precisa de uma página própria, com título e texto que usem as palavras que o cliente digita.
+
+## 8. Título e descrição genéricos
+
+O título (tag title) é o principal texto do resultado no Google. "Home" ou "Página inicial" não dizem nada. Escreva algo como "Clínica odontológica em Curitiba | Nome da Clínica". O guia de [title e meta description](/guia/title-e-meta-description) mostra como fazer.
+
+## 9. Ninguém cita o seu site
+
+Em buscas disputadas, o Google prefere sites que outros sites mencionam. Para negócios locais, o primeiro passo é o Perfil da Empresa no Google (o antigo Google Meu Negócio), com endereço, horário e fotos. Depois vêm diretórios do seu setor, parceiros e imprensa local.
+
+## Como descobrir qual é o seu caso em um minuto
+
+Verificar tudo isso à mão leva tempo. A [auditoria grátis da Hedoseo](/auditoria) testa noindex, robots.txt, canonical, erros de página, títulos, conteúdo que depende de JavaScript e mais de 200 outros pontos, e mostra o que corrigir primeiro.`,
+    faq: [
+      {
+        q: "Quanto tempo o Google leva para mostrar um site novo?",
+        a: "De alguns dias a algumas semanas. Cadastrar o site no Google Search Console e enviar o sitemap costuma acelerar a descoberta.",
+      },
+      {
+        q: "Preciso pagar para aparecer no Google?",
+        a: "Não. Os resultados orgânicos são gratuitos. Pagar (Google Ads) coloca você nos anúncios, que ficam separados dos resultados normais.",
+      },
+      {
+        q: "Meu site aparece no site: mas não quando busco o meu serviço. Por quê?",
+        a: "O site está indexado, mas não é considerado a melhor resposta para aquela busca. Normalmente falta uma página dedicada ao serviço, com título e texto que usem as palavras do cliente.",
+      },
+    ],
+  },
+  {
+    slug: "como-aparecer-no-google",
+    title: "Como aparecer no Google: guia para pequenas empresas",
+    description:
+      "Passo a passo para colocar sua empresa no Google: Search Console, Perfil da Empresa, páginas por serviço, títulos certos e o que evitar.",
+    keyword: "como aparecer no google",
+    published: "2026-12-02",
+    updated: "2026-12-02",
+    body: `Aparecer no Google tem duas partes. Primeiro o Google precisa saber que o seu site existe e conseguir ler as páginas. Depois ele precisa achar que a sua página é uma boa resposta para o que a pessoa digitou. Este guia segue essa ordem.
+
+## Passo 1: deixe o Google entrar
+
+- Crie uma conta no Google Search Console e adicione o seu domínio. A forma mais completa é a verificação por DNS, feita no painel onde você comprou o domínio.
+- Envie o sitemap (geralmente seudominio.com.br/sitemap.xml) no menu "Sitemaps".
+- Confira se o site não tem noindex nem um robots.txt bloqueando tudo. O guia [meu site não aparece no Google](/guia/site-nao-aparece-no-google) mostra como checar cada um.
+
+## Passo 2: cadastre o Perfil da Empresa no Google
+
+Se você atende clientes numa cidade ou região, este é o passo que mais traz resultado rápido. O Perfil da Empresa (antigo Google Meu Negócio) é o que aparece no mapa e no quadro da direita quando alguém busca o nome da empresa ou "serviço perto de mim".
+
+- Use o nome real da empresa, sem palavras-chave enfiadas no meio.
+- Escolha a categoria principal com cuidado; ela pesa muito.
+- Preencha horário, telefone, site e fotos de verdade.
+- Peça avaliações aos clientes e responda todas, inclusive as negativas.
+
+## Passo 3: uma página para cada coisa que você vende
+
+O Google mostra páginas, não sites. Se você faz instalação de ar-condicionado, manutenção e higienização, crie uma página para cada serviço. Cada uma com:
+
+- Título com o serviço e a cidade, por exemplo "Instalação de ar-condicionado em Campinas".
+- Texto que responde às dúvidas de quem vai contratar: preço aproximado, prazo, o que está incluso, área atendida.
+- Fotos de trabalhos reais, com texto alternativo (alt) descrevendo a imagem.
+- Um jeito claro de pedir orçamento: botão de WhatsApp, telefone ou formulário.
+
+## Passo 4: escreva o que o cliente digita
+
+Antes de escrever, pense nas palavras que o cliente usa, não nas que você usa. O cliente busca "conserto de geladeira", não "assistência técnica em refrigeração doméstica". As sugestões que aparecem enquanto você digita no Google e a seção "As pessoas também perguntam" são boas fontes de ideias.
+
+## Passo 5: título e descrição de cada página
+
+O título e a meta description são o "anúncio" grátis da sua página no resultado. Título com até uns 60 caracteres e a palavra principal no começo; descrição de 120 a 155 caracteres dizendo por que clicar. Veja exemplos no guia de [title e meta description](/guia/title-e-meta-description).
+
+## Passo 6: site rápido e bom no celular
+
+A maioria das buscas no Brasil é feita no celular, e o Google avalia a versão de celular do site. Imagens pesadas e muitos plugins são os vilões mais comuns. O guia de [site lento](/guia/site-lento-core-web-vitals) explica como medir e o que atacar primeiro.
+
+## Passo 7: seja citado
+
+Links de outros sites para o seu continuam sendo um sinal forte. Para empresa pequena, os mais fáceis de conseguir são: fornecedores e parceiros, associações do setor, diretórios locais sérios e matérias em portais da sua cidade.
+
+## O que evitar
+
+- Comprar pacotes de links baratos. Na melhor hipótese não fazem nada; na pior, o site é punido.
+- Copiar texto de concorrentes ou de fabricantes. O Google prefere a fonte original.
+- Repetir a mesma palavra-chave dezenas de vezes no texto.
+- Criar dezenas de páginas quase iguais trocando só o nome da cidade.
+
+## Quanto tempo leva
+
+Ajustes técnicos e o Perfil da Empresa podem dar resultado em semanas. Subir para a primeira página numa busca disputada costuma levar meses de conteúdo e citações. Para saber por onde começar no seu caso, rode a [auditoria grátis da Hedoseo](/auditoria): ela mostra os erros por prioridade e quanto cada um custa em visitas.`,
+    faq: [
+      {
+        q: "É possível aparecer no Google sem site?",
+        a: "Sim, com o Perfil da Empresa no Google, que aparece no mapa e na busca pelo nome. Mas um site com uma página por serviço amplia muito as buscas em que você aparece.",
+      },
+      {
+        q: "Google Ads ajuda a aparecer na busca orgânica?",
+        a: "Não. Os anúncios aparecem enquanto você paga e não mudam a posição nos resultados orgânicos.",
+      },
+      {
+        q: "Preciso de blog para aparecer no Google?",
+        a: "Não é obrigatório. Para muitas empresas locais, páginas bem feitas para cada serviço e o Perfil da Empresa trazem mais resultado do que um blog.",
+      },
+    ],
+  },
+  {
+    slug: "title-e-meta-description",
+    title: "Title e meta description: como escrever para ganhar cliques",
+    seoTitle: "Title e meta description: como escrever",
+    description:
+      "Tamanho certo, onde colocar a palavra-chave e exemplos de title e meta description que fazem a pessoa clicar no seu resultado no Google.",
+    keyword: "meta description",
+    published: "2026-12-02",
+    updated: "2026-12-02",
+    body: `O title e a meta description formam o resultado da sua página no Google: o título azul e o texto cinza embaixo dele. O title influencia a posição. A meta description não influencia a posição, mas decide se a pessoa clica em você ou no concorrente.
+
+## O que é o title
+
+É o texto dentro da tag title, no código da página. Ele aparece no resultado do Google e na aba do navegador. Não confunda com o título visível no topo da página (o H1): os dois podem ser diferentes.
+
+## Como escrever um bom title
+
+- Até uns 60 caracteres. Acima disso, o Google corta com reticências.
+- Palavra-chave principal no começo, do jeito que o cliente digita.
+- Um diferencial: cidade, preço, prazo, "grátis", ano.
+- Nome da marca no fim, separado por uma barra vertical ou travessão.
+- Um title diferente para cada página. Títulos repetidos confundem o Google sobre qual página mostrar.
+
+Exemplos:
+
+- Fraco: "Home". Melhor: "Pet shop em Belo Horizonte com banho e tosa | Bicho Feliz".
+- Fraco: "Produtos". Melhor: "Ração para gatos castrados: entrega em 24h | Bicho Feliz".
+- Fraco: "Serviços - Empresa". Melhor: "Contabilidade para MEI a partir de R$ 99/mês | Conta Certa".
+
+## O que é a meta description
+
+É um resumo de até umas duas linhas, na tag meta name="description". O Google usa esse texto no resultado quando ele combina com a busca; quando não combina, monta um trecho com frases da própria página. Por isso vale escrever uma descrição que responda à busca principal.
+
+## Como escrever uma boa meta description
+
+- De 120 a 155 caracteres.
+- Diga o que a pessoa encontra ao clicar e por que a sua página é melhor.
+- Inclua a palavra-chave: o Google destaca em negrito os termos buscados.
+- Termine com um convite: "Peça orçamento", "Veja os preços", "Teste grátis".
+- Uma descrição para cada página. Descrições repetidas são quase sempre ignoradas.
+
+Exemplo para a página de contabilidade acima: "Abra e mantenha seu MEI sem dor de cabeça: emissão de DAS, declaração anual e suporte no WhatsApp. Planos a partir de R$ 99/mês. Fale com a gente."
+
+## Como mudar no seu site
+
+- WordPress: plugins como Yoast SEO e Rank Math adicionam campos de "Título SEO" e "Meta descrição" no fim de cada página.
+- Wix, Shopify e Nuvemshop: procure por "SEO" ou "Configurações de SEO" na edição de cada página ou produto.
+- Site próprio: edite as tags title e meta name="description" dentro do head de cada página.
+
+## Erros comuns
+
+- O mesmo title em todas as páginas, geralmente só o nome da empresa.
+- Title gerado automaticamente com o nome do arquivo ou "Página 1".
+- Meta description vazia nas páginas de produto.
+- Repetir a palavra-chave três vezes no mesmo title.
+
+## Como achar todas as páginas com problema
+
+Num site com dezenas de páginas, checar uma por uma é inviável. A [auditoria grátis da Hedoseo](/auditoria) lista as páginas sem title, com title longo, curto ou repetido, e as meta descriptions ausentes ou duplicadas. A partir do plano Starter, ela entrega o title e a descrição reescritos para colar.`,
+    faq: [
+      {
+        q: "Meta description ajuda a subir no Google?",
+        a: "Não diretamente. Ela não é fator de posição, mas aumenta os cliques no resultado, e mais cliques significam mais visitas na mesma posição.",
+      },
+      {
+        q: "Por que o Google mostra outro texto no lugar da minha descrição?",
+        a: "O Google troca a descrição quando acha que outro trecho da página responde melhor à busca. Descrições específicas e com a palavra-chave são trocadas com menos frequência.",
+      },
+      {
+        q: "Qual o tamanho ideal do title?",
+        a: "Até uns 60 caracteres. O limite real é a largura em pixels, então letras largas como M e W ocupam mais espaço.",
+      },
+    ],
+  },
+  {
+    slug: "site-lento-core-web-vitals",
+    title: "Site lento: como medir e melhorar os Core Web Vitals",
+    seoTitle: "Site lento? Como melhorar os Core Web Vitals",
+    description:
+      "Entenda LCP, INP e CLS, veja como medir a velocidade do seu site e as correções que mais aceleram páginas em WordPress e lojas virtuais.",
+    keyword: "core web vitals",
+    published: "2026-12-02",
+    updated: "2026-12-02",
+    body: `Site lento perde cliente antes de perder posição no Google. Quem abre uma página no celular e espera muito volta para o resultado e clica no concorrente. O Google mede essa experiência com três números, os Core Web Vitals.
+
+## Os três números
+
+- **LCP (Largest Contentful Paint)**: quanto tempo o maior elemento da tela, normalmente a imagem de destaque ou o título, leva para aparecer. Bom: até 2,5 segundos.
+- **INP (Interaction to Next Paint)**: quanto tempo a página demora para reagir quando a pessoa toca num botão ou menu. Bom: até 200 milissegundos. Substituiu o antigo FID em 2024.
+- **CLS (Cumulative Layout Shift)**: quanto a página "pula" enquanto carrega, como quando você vai tocar num link e um anúncio empurra tudo para baixo. Bom: até 0,1.
+
+O Google considera os dados de visitantes reais, no celular e no computador, e olha o valor que 75% das visitas atingem.
+
+## Como medir
+
+- PageSpeed Insights (pagespeed.web.dev): cole o endereço e veja os dados reais (quando o site tem visitas suficientes) e um teste de laboratório com sugestões.
+- Google Search Console, relatório "Core Web Vitals": mostra quais grupos de páginas estão ruins.
+- Teste sempre a versão de celular primeiro. É ela que o Google avalia.
+
+## O que mais deixa um site lento
+
+- Imagens enormes. Uma foto de 4 MB tirada do celular, exibida num espaço de 800 pixels.
+- Excesso de plugins e scripts de terceiros: chat, pixel de anúncios, mapas, widgets de redes sociais.
+- Hospedagem fraca, que demora para responder antes mesmo de enviar a página.
+- Fontes carregadas de vários lugares, em vários pesos.
+- Temas "multiuso" que carregam código de recursos que você nem usa.
+
+As correções abaixo estão em ordem de impacto: comece pela primeira.
+
+## 1. Imagens
+
+- Converta para WebP ou AVIF e reduza para o tamanho em que aparecem na tela.
+- Use carregamento tardio (loading="lazy") nas imagens abaixo da dobra, mas nunca na imagem principal do topo: ela deve carregar primeiro.
+- Informe largura e altura de cada imagem. Isso evita os pulos que pioram o CLS.
+
+## 2. Cache e compressão
+
+Ative cache de página e compressão gzip ou brotli no servidor. No WordPress, um plugin de cache resolve boa parte. Uma CDN, como a Cloudflare no plano grátis, entrega os arquivos de um servidor mais perto do visitante.
+
+## 3. Scripts de terceiros
+
+Liste tudo o que carrega na página e pergunte se ainda é usado. Chat que ninguém atende, dois pixels de anúncio fazendo a mesma coisa e o widget do Instagram no rodapé costumam sair sem fazer falta. O que fica pode carregar depois da página (atributo defer ou async).
+
+## 4. Hospedagem
+
+Se o servidor demora mais de 600 milissegundos para começar a responder (o TTFB), nenhuma otimização no navegador compensa. Hospedagem compartilhada muito barata é a causa mais comum.
+
+## 5. Interação travada (INP ruim)
+
+Normalmente é JavaScript demais rodando de uma vez: sliders, popups, scripts de rastreamento. Remova o que não precisa e adie o resto.
+
+## Velocidade não é só nota
+
+Uma nota 100 no PageSpeed não garante primeira página, e uma nota 60 não impede. A velocidade conta como desempate entre páginas parecidas e, principalmente, segura o visitante que já chegou. Corrija o que está na faixa "ruim" antes de perseguir pontos.
+
+A [auditoria grátis da Hedoseo](/auditoria) aponta páginas pesadas, imagens sem largura e altura, falta de compressão e de cache, e scripts que travam o carregamento.`,
+    faq: [
+      {
+        q: "Core Web Vitals influenciam a posição no Google?",
+        a: "Sim, como parte dos sinais de experiência da página, mas com peso menor que o conteúdo. Funcionam como desempate entre páginas igualmente relevantes.",
+      },
+      {
+        q: "Por que o PageSpeed dá notas diferentes a cada teste?",
+        a: "O teste de laboratório varia com a rede e o servidor no momento. Os dados reais de visitantes, quando disponíveis, são mais estáveis e são eles que o Google usa.",
+      },
+      {
+        q: "Qual o tempo de carregamento ideal?",
+        a: "O conteúdo principal deve aparecer em até 2,5 segundos no celular (LCP). Abaixo disso a maioria dos visitantes não percebe lentidão.",
+      },
+    ],
+  },
+  {
+    slug: "como-aparecer-no-chatgpt",
+    title: "Como aparecer no ChatGPT, Gemini e Perplexity (GEO)",
+    seoTitle: "Como aparecer no ChatGPT e nas IAs (GEO)",
+    description:
+      "O que é GEO, como as IAs escolhem quais sites citar e o que fazer no seu site para ser lido e recomendado pelo ChatGPT, Gemini e Perplexity.",
+    keyword: "como aparecer no chatgpt",
+    published: "2026-12-02",
+    updated: "2026-12-02",
+    body: `Cada vez mais gente pergunta ao ChatGPT, ao Gemini ou ao Perplexity em vez de buscar no Google. E o próprio Google mostra respostas geradas por IA acima dos resultados. GEO (Generative Engine Optimization) é o nome dado ao trabalho de fazer o seu site ser lido e citado nessas respostas.
+
+Vale ser honesto logo no começo: ninguém controla o que uma IA responde, e quem promete "colocar sua empresa no ChatGPT" está vendendo o que não pode entregar. O que dá para fazer é remover os bloqueios e deixar o seu conteúdo fácil de ler, entender e citar.
+
+## Como as IAs encontram sites
+
+Quando você faz uma pergunta que exige informação atual, o assistente faz uma busca na web, lê algumas páginas e resume. O ChatGPT busca com a ajuda do índice do Bing e do próprio robô, o Gemini usa o índice do Google, e o Perplexity mistura o próprio índice com outros. Ou seja: SEO bem feito continua sendo a base. Se o seu site não aparece no Google nem no Bing, dificilmente aparece numa IA.
+
+## 1. Não bloqueie os robôs das IAs
+
+Abra o seu robots.txt e confira se não há bloqueios para estes robôs:
+
+- GPTBot e OAI-SearchBot, da OpenAI (ChatGPT).
+- ClaudeBot, da Anthropic (Claude).
+- Google-Extended, que controla o uso do conteúdo nos modelos do Google.
+- PerplexityBot, do Perplexity.
+
+Muitos plugins de segurança e serviços como a Cloudflare passaram a oferecer "bloquear robôs de IA" com um clique. Se você quer ser citado, desligue essa opção.
+
+## 2. Cadastre o site no Bing
+
+Como o ChatGPT usa o Bing na busca, cadastre o site no Bing Webmaster Tools e envie o sitemap. É rápido e muita gente esquece.
+
+## 3. Conteúdo no HTML, não só no JavaScript
+
+Os robôs das IAs, em geral, não executam JavaScript. Se o texto da página só aparece depois que o navegador monta a tela, para eles a página está vazia. Teste abrindo o código-fonte (Ctrl+U): o texto principal precisa estar lá.
+
+## 4. Responda perguntas de forma direta
+
+As IAs citam trechos que respondem a uma pergunta de forma clara e completa. Na prática:
+
+- Comece cada seção com a resposta e depois explique.
+- Use subtítulos em forma de pergunta, do jeito que as pessoas perguntam.
+- Traga números concretos: preço, prazo, tamanho, área atendida.
+- Mantenha datas e preços atualizados. Conteúdo velho é descartado.
+
+## 5. Dados estruturados (Schema JSON-LD)
+
+O JSON-LD do schema.org descreve em código quem é a empresa, o que vende, onde fica e quanto custa. Ele ajuda o Google e as IAs a entender a página sem ambiguidade. O mínimo: Organization (ou LocalBusiness) na home, e Product, Service ou Article nas páginas internas.
+
+## 6. Arquivo llms.txt
+
+O llms.txt é uma proposta recente: um arquivo na raiz do site, em texto simples, que resume o que a empresa faz e lista as páginas mais importantes. Ainda não é um padrão adotado oficialmente pelas grandes IAs, então não espere milagre. Mas custa minutos para criar e organiza a informação para qualquer robô que leia o arquivo.
+
+## 7. Seja citado em outros lugares
+
+As IAs dão peso ao que várias fontes confiáveis dizem sobre você: avaliações no Google, matérias, listas de "melhores do setor", fóruns e o Reclame Aqui. Uma empresa que só fala de si no próprio site tem menos chance de ser recomendada.
+
+## Como saber se o seu site está pronto
+
+A [auditoria grátis da Hedoseo](/auditoria) tem um bloco de GEO que verifica o llms.txt, o Schema JSON-LD e se o robots.txt libera GPTBot, ClaudeBot e Google-Extended, além de apontar páginas cujo conteúdo depende de JavaScript.`,
+    faq: [
+      {
+        q: "Dá para pagar para aparecer no ChatGPT?",
+        a: "Não existe um programa oficial para isso hoje. O caminho é ser encontrado na busca, ter conteúdo claro e ser citado por outras fontes.",
+      },
+      {
+        q: "GEO substitui o SEO?",
+        a: "Não. As IAs buscam na web usando índices como o do Google e o do Bing. Um site sem SEO básico dificilmente aparece nas respostas.",
+      },
+      {
+        q: "Bloquear o GPTBot protege o meu conteúdo?",
+        a: "Impede que a OpenAI use as páginas no treinamento, mas também reduz as chances de a sua marca ser conhecida pelo modelo. É uma escolha de negócio: quem quer ser recomendado costuma liberar.",
+      },
+    ],
+  },
 ];
 
 export function getGuia(slug: string): Guia | undefined {

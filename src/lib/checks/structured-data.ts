@@ -1,4 +1,4 @@
-import { defineCheck, pagesWhere } from "./types";
+import { defineCheck, isIndexable, pagesWhere } from "./types";
 
 export const structuredDataChecks = [
   defineCheck({
@@ -17,7 +17,7 @@ export const structuredDataChecks = [
     title: "Páginas sem dados estruturados",
     description: "Sem schema.org, a página perde chances de rich results (estrelas, FAQ, breadcrumbs, produto).",
     recommendation: "Adicione JSON-LD do tipo adequado: Organization/WebSite na home, Article, Product, BreadcrumbList, FAQPage...",
-    run: (ctx) => pagesWhere(ctx, (p) => p.jsonLd.length === 0 && !p.hasMicrodata),
+    run: (ctx) => pagesWhere(ctx, (p) => isIndexable(p) && p.jsonLd.length === 0 && !p.hasMicrodata),
   }),
   defineCheck({
     id: "structured-data-no-organization",
