@@ -229,7 +229,7 @@ sem confirmação e merecem revisão.
 - **Acesso**: só e-mails da variável `ADMIN_EMAILS` (separados por vírgula). Sem login vai para
   `/entrar`; logado sem estar na lista recebe 404. Lista vazia = ninguém entra.
 - **Funil (30 dias)**: URLs auditadas → cliques em "desbloquear correções" → cliques no checkout →
-  novas contas pagantes. Os três primeiros vêm da tabela `funnel_events`
+  novas contas pagantes. Os três primeiros vêm da tabela `hedoseo_funnel_events`
   (migração `20261202000100_funil.sql`); o último, do primeiro pagamento aprovado de cada conta.
   A tabela não guarda IP, e-mail nem conta.
 - **Registrar evento nunca derruba o fluxo** (`src/lib/metrics/track.ts`): sem banco, sem tabela ou

@@ -11,7 +11,7 @@ export async function loadMetrics(now = new Date()) {
   const [events, newPaying, subs, monthPayments] = await Promise.all([
     // Tabela do funil: se a migração ainda não rodou, o painel mostra zero e avisa, sem cair.
     sql<{ event: string; n: number }[]>`
-      select event, count(*)::int as n from funnel_events where created_at > ${since} group by event`.then(
+      select event, count(*)::int as n from hedoseo_funnel_events where created_at > ${since} group by event`.then(
       (rows) => ({ ok: true as const, rows }),
       () => ({ ok: false as const, rows: [] as { event: string; n: number }[] }),
     ),

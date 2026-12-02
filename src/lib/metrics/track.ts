@@ -13,7 +13,7 @@ export async function track(event: FunnelEvent, meta: Record<string, string> = {
   if (!sql) return;
   try {
     await Promise.race([
-      sql`insert into funnel_events (event, meta) values (${event}, ${sql.json(meta)})`,
+      sql`insert into hedoseo_funnel_events (event, meta) values (${event}, ${sql.json(meta)})`,
       new Promise((resolve) => setTimeout(resolve, 1500)),
     ]);
   } catch (err) {
