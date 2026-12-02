@@ -21,9 +21,9 @@ export default function NotFound() {
             <Link className="btn btn-solid" href="/auditoria">
               Analisar meu site grátis <Arrow />
             </Link>
-            <a className="btn btn-ghost" href="/">
+            <Link className="btn btn-ghost" href="/">
               Ir para o início
-            </a>
+            </Link>
           </div>
           <ul className="links" aria-label="Guias de SEO">
             {GUIAS.map((g) => (

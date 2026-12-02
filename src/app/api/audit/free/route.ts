@@ -1,15 +1,18 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { runAudit } from "@/lib/audit";
+import { auditErrorResponse, withTimeout } from "@/lib/audit-errors";
 import { normalizeInputUrl } from "@/lib/crawler/url";
-import { toFreePreview } from "@/lib/free-preview";
+import { quickAudit } from "@/lib/quick-scan";
 import { clientIp, createRateLimiter } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-/** Auditoria grátis da landing: devolve só a prévia (FreeAuditPreview), nunca o relatório inteiro. */
+/** Teto da análise grátis: depois disso explicamos que o site está lento, em vez de deixar a tela girando. */
+const FREE_AUDIT_TIMEOUT_MS = 25_000;
+
+/** Análise grátis da home: rápida, sem cadastro; devolve a prévia (FreeAuditPreview) com o checklist. */
 const Body = z.object({ url: z.string().min(1).max(2048) });
 
 /** [SUPOSIÇÃO] 5 auditorias grátis por IP a cada 10 minutos. */
@@ -18,32 +21,34 @@ const limiter = createRateLimiter({ limit: 5, windowMs: 10 * 60_000 });
 export async function POST(req: Request) {
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
-    return NextResponse.json({ error: "Envie { url: string } no corpo da requisição" }, { status: 400 });
+    return NextResponse.json(
+      { error: "Envie { url: string } no corpo da requisição", code: "invalid_url", title: "Endereço inválido" },
+      { status: 400 },
+    );
   }
   try {
     normalizeInputUrl(parsed.data.url);
   } catch {
-    return NextResponse.json({ error: "URL inválida" }, { status: 400 });
+    return NextResponse.json(
+      { error: "Digite um endereço válido, por exemplo seusite.com.br", code: "invalid_url", title: "Endereço inválido" },
+      { status: 400 },
+    );
   }
   const rl = limiter(clientIp(req));
   if (!rl.allowed) {
     return NextResponse.json(
-      { error: "Você fez muitas análises seguidas. Tente de novo em alguns minutos." },
+      {
+        error: `Você fez muitas análises seguidas. Tente de novo em ${Math.ceil(rl.retryAfterSec / 60)} min.`,
+        code: "rate_limited",
+        title: "Limite de análises grátis atingido",
+        hint: "Crie uma conta grátis para ter mais análises e o histórico do seu site.",
+      },
       { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } },
     );
   }
   try {
-    const report = await runAudit(parsed.data.url);
-    return NextResponse.json(toFreePreview(report));
+    return NextResponse.json(await withTimeout(quickAudit(parsed.data.url), FREE_AUDIT_TIMEOUT_MS));
   } catch (err) {
-    const message = err instanceof Error ? err.message : "";
-    if (/Não foi possível acessar/.test(message)) {
-      return NextResponse.json({ error: "Não conseguimos acessar esse site. Confira o endereço e se ele está no ar." }, { status: 422 });
-    }
-    if (/não permitido|rede privada/.test(message)) {
-      return NextResponse.json({ error: "Esse endereço não pode ser analisado." }, { status: 422 });
-    }
-    console.error("[audit/free] falhou", err);
-    return NextResponse.json({ error: "Não conseguimos concluir a análise agora. Tente de novo em instantes." }, { status: 500 });
+    return auditErrorResponse(err, "audit/free");
   }
 }

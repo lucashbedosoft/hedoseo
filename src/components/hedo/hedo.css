@@ -1,24 +1,24 @@
 /* =========================================================
-   Sistema visual da home (public/landing.html) para as páginas do app:
-   5 cores, 2 fontes, 1 ângulo de corte. Tudo dentro de .hp para não vazar.
+   Sistema visual do site inteiro (home, planos, guias, login, painel).
+   Tema claro e corporativo: 1 fonte, 1 acento, sem gradientes nem cortes.
+   Tudo dentro de .hp para não vazar. O fim do arquivo neutraliza o visual antigo.
    ========================================================= */
 .hp {
-  --bg: #141311;
-  --surface: #1c1a17;
-  --ivory: #ebe5d8;
-  --stone: #9c9587;
-  --brass: #c2a878;
-  --ivory-rgb: 235, 229, 216;
-  --brass-rgb: 194, 168, 120;
-  --raise: #24221f;
-  --raise: color-mix(in srgb, var(--surface) 96%, var(--ivory));
-  --soft: #d1ccc0;
-  --soft: color-mix(in srgb, var(--ivory) 88%, var(--bg));
-  --hair: rgba(var(--ivory-rgb), 0.11);
-  --hair-2: rgba(var(--ivory-rgb), 0.2);
-  --text-2: rgba(var(--ivory-rgb), 0.84);
-  --display: var(--hp-display), Georgia, "Times New Roman", serif;
-  --body: var(--hp-body), system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* Tema claro e corporativo: fundo branco, texto azul-marinho, um único acento azul. */
+  --bg: #ffffff;
+  --surface: #f8fafc;
+  --raise: #f1f5f9;
+  --ivory: #0f172a; /* texto principal (o nome vem do tema escuro antigo) */
+  --stone: #475569; /* texto secundário */
+  --brass: #1d4ed8; /* acento */
+  --ivory-rgb: 15, 23, 42;
+  --brass-rgb: 29, 78, 216;
+  --soft: #1d4ed8; /* fundo do botão principal */
+  --hair: rgba(var(--ivory-rgb), 0.1);
+  --hair-2: rgba(var(--ivory-rgb), 0.16);
+  --text-2: #334155;
+  --display: var(--body);
+  --body: var(--hp-body), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --ease: cubic-bezier(0.2, 0.7, 0.1, 1);
 
   position: relative;
@@ -348,4 +348,81 @@
   .hp .gain { padding: 24px 20px 26px; }
   .hp .cmp-row.group > .g-fill { display: none; }
   .hp .cmp-row.group span[role="rowheader"] { grid-column: 1 / -1; padding-left: 0; }
+}
+
+
+/* =========================================================
+   Tema corporativo (camada final): neutraliza textura, cortes diagonais,
+   gradientes, brilhos e animações de entrada do visual antigo.
+   ========================================================= */
+.hp::after { display: none; }
+.hp *, .hp *::before, .hp *::after { clip-path: none !important; }
+.hp [class]::before { border-radius: inherit; }
+.hp .constellation, .hp .plan.best::after, .hp .float { display: none; }
+
+/* superfícies lisas no lugar dos gradientes */
+.hp .hero { background: var(--surface); border-bottom: 1px solid var(--hair); }
+.hp .hero::before { background: var(--surface); }
+.hp .ticket { background: var(--hair-2); border-radius: 12px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 8px 24px -12px rgba(15, 23, 42, 0.12); }
+.hp .ticket::before { background: var(--bg); }
+.hp .plan { border-radius: 12px; }
+.hp .plan.best { background: var(--brass); box-shadow: 0 12px 32px -16px rgba(var(--brass-rgb), 0.45); }
+.hp .plan.best::before { background: var(--bg); }
+.hp .plan .badge { border-radius: 0 12px 0 8px; color: #fff; }
+.hp .side.pro, .hp .fit-col.pro { background: rgba(var(--brass-rgb), 0.04); }
+.hp .pay-card, .hp .gain { background: var(--bg); }
+.hp .pay-card, .hp .fit-col, .hp .unlock, .hp .pbox { border-radius: 12px; }
+.hp .gains { border-radius: 12px; overflow: hidden; }
+.hp .locked { border-radius: 8px; }
+
+/* tipografia: sem serifa, títulos firmes, sem itálico decorativo */
+.hp h1, .hp h2, .hp h3 { font-family: var(--body); font-weight: 700 !important; letter-spacing: -0.02em; }
+.hp h1 em, .hp h2 em, .hp h3 em, .hp .plain h1 em, .hp .g-head h1 em, .hp .g-cta p.t em { font-style: normal; color: var(--brass); white-space: normal; }
+.hp .hero h1 { font-size: clamp(32px, 4vw, 48px); line-height: 1.12; }
+.hp .price b, .hp .t-meta b, .hp .gain-stat b, .hp .t-head b, .hp .cmp-label b, .hp .g-cta p.t, .hp .float i { font-weight: 700; font-style: normal; letter-spacing: -0.02em; }
+.hp .plan h2 { letter-spacing: 0.04em; }
+.hp .eyebrow { letter-spacing: 0.08em; color: var(--brass); font-size: 12.5px; }
+.hp .eyebrow::before { display: none; }
+.hp .gain-n { font-style: normal; font-weight: 700; }
+
+/* botões e navegação: sem caixa-alta espaçada */
+.hp .btn { min-height: 48px; border-radius: 8px; font: 600 15px/1 var(--body); letter-spacing: 0; text-transform: none; }
+.hp .btn-solid { color: #fff; }
+.hp .btn-solid:hover:not(:disabled) { background: #1e40af; }
+.hp .btn-solid:focus-visible { outline-color: #fff; }
+.hp .btn-ghost { background: var(--bg); }
+.hp .btn-line { background: var(--bg); color: var(--ivory); border: 1px solid var(--hair-2); border-radius: 8px; margin-left: 12px; padding: 0 24px; }
+.hp .btn-line:hover { border-color: var(--stone); }
+.hp .btn-line::before { display: none; }
+.hp .btn.cut, .hp .end .btn { padding: 0 28px; }
+.hp .pcopy { border-radius: 6px; color: #fff; letter-spacing: 0.02em; text-transform: none; font-size: 13px; }
+.hp .ptabs button { border-radius: 6px; }
+
+/* cabeçalho */
+.hp .top { background: rgba(255, 255, 255, 0.96); border-bottom: 1px solid var(--hair); height: 64px; padding: 0 max(16px, calc((100% - 1200px) / 2 + 24px)); align-items: center; gap: 24px; }
+.hp .logo { padding: 0; background: none; color: var(--ivory); }
+.hp .logo b { font-size: 17px; letter-spacing: 0.04em; }
+.hp .logo small { display: none; }
+.hp .nav { gap: 28px; padding-right: 0; }
+.hp .nav a { font: 500 14.5px/1.3 var(--body); letter-spacing: 0; text-transform: none; color: var(--stone); }
+.hp .nav a::after { bottom: 6px; }
+.hp .corner { padding: 0 18px; min-height: 40px; border-radius: 8px; background: var(--brass); color: #fff; font: 600 14px/1 var(--body); letter-spacing: 0; text-transform: none; }
+.hp .corner::before { display: none; }
+.hp .corner:hover { color: #fff; background: #1e40af; }
+.hp .hero { padding-top: 64px; }
+
+/* tabelas e rótulos */
+.hp .cmp-row.head span, .hp .side-tag, .hp .vlabel, .hp .t-col, .hp .t-meta small, .hp .gain-stat span, .hp .cmp-row.group span[role="rowheader"] { letter-spacing: 0.06em; }
+.hp .t-head span, .hp .soon { border-radius: 999px; letter-spacing: 0.04em; }
+
+/* sem animação de entrada: o conteúdo aparece pronto */
+.hp.js [data-fx], .hp.js [data-fx].in { opacity: 1; transform: none; transition: none; }
+@media (hover: hover) { .hp .plan:hover, .hp.js .plan[data-fx].in:hover { transform: none; } }
+
+@media (max-width: 760px) {
+  .hp .top { height: 60px; gap: 12px; }
+  .hp .hero { padding-top: 60px; }
+  .hp .nav { gap: 16px; }
+  .hp .nav a { font-size: 14px; }
+  .hp .btn-line { margin: 10px 0 0; }
 }

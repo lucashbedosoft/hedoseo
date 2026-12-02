@@ -188,4 +188,23 @@ export interface FreeAuditPreview {
   /** quantas verificações rodaram */
   checksRun?: number;
   planAdvice?: PlanAdvice;
+  /** checklist da página inicial (title, description, headings, canonical, OG, robots, sitemap, tempo, JSON-LD, IA) */
+  checklist?: ChecklistItem[];
+  /** quanto a análise levou, em ms */
+  durationMs?: number;
+}
+
+export type ChecklistStatus = "pass" | "warn" | "fail";
+
+/** Um item verificado na página inicial, com o que achamos e por que importa. */
+export interface ChecklistItem {
+  id: string;
+  /** "search" = Google e Bing; "ai" = citação em ChatGPT, Perplexity, Gemini (GEO) */
+  group: "search" | "ai";
+  label: string;
+  status: ChecklistStatus;
+  /** o que encontramos, com o valor real (ex.: o título e o tamanho) */
+  found: string;
+  /** impacto na busca ou na IA, em uma frase */
+  impact: string;
 }

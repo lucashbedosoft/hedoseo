@@ -36,8 +36,9 @@ export async function runAudit(url: string): Promise<{ report: AuditReport; isMo
 
   if (res?.ok) return { report: (await res.json()) as AuditReport, isMock: false };
   if (res && res.status !== 404) {
-    const body = (await res.json().catch(() => ({}))) as { error?: string };
-    throw new AuditError(body.error ?? "Não foi possível analisar esse site. Tente novamente.");
+    const body = (await res.json().catch(() => ({}))) as { error?: string; title?: string; hint?: string };
+    const parts = [body.title && `${body.title}.`, body.error, body.hint].filter(Boolean);
+    throw new AuditError(parts.length ? parts.join(" ") : "Não foi possível analisar esse site. Tente novamente.");
   }
 
   await new Promise((r) => setTimeout(r, 3000));

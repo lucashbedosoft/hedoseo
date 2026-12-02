@@ -7,21 +7,20 @@ export function SiteTop({ active, loggedIn }: { active: Active; loggedIn: boolea
   const cur = (k: Active) => (active === k ? ({ "aria-current": "page" } as const) : {});
   return (
     <header className="top">
-      {/* "/" é a landing estática (public/landing.html): <a> comum evita o 404 do prefetch do Next */}
-      <a className="logo" href="/" aria-label="Hedoseo, início">
+      <Link className="logo" href="/" aria-label="Hedoseo, início">
         <svg viewBox="0 0 26 26" fill="none" aria-hidden="true">
           <path d="M4 3v20M4 13h12M16 3v20" stroke="currentColor" strokeWidth="2" />
-          <circle cx="21.5" cy="5" r="2.2" fill="#c2a878" />
+          <circle cx="21.5" cy="5" r="2.2" fill="#1d4ed8" />
         </svg>
         <span>
           <b>HEDOSEO</b>
           <small lang="en">SEO PLATFORM</small>
         </span>
-      </a>
+      </Link>
       <nav className="nav" aria-label="Principal">
-        <a className="hide-m" href="/">
+        <Link className="hide-m" href="/">
           Início
-        </a>
+        </Link>
         <Link className="hide-m" href="/auditoria" {...cur("auditoria")}>
           Auditoria
         </Link>
@@ -32,7 +31,7 @@ export function SiteTop({ active, loggedIn }: { active: Active; loggedIn: boolea
           {loggedIn ? "Meus sites" : "Entrar"}
         </Link>
       </nav>
-      <Link className="corner" href="/auditoria">
+      <Link className="corner" href="/#analisar">
         <span>Analisar grátis</span>
       </Link>
     </header>
@@ -48,7 +47,7 @@ export function SiteFoot() {
           <Link href="/auditoria">Auditoria de SEO grátis</Link>
           <Link href="/precos">Planos</Link>
           <Link href="/guia">Guias de SEO</Link>
-          <a href="/">Início</a>
+          <Link href="/">Início</Link>
         </nav>
       </div>
     </footer>

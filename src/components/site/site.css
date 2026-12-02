@@ -72,3 +72,10 @@
   .hp .g-card { padding: 24px 22px 30px; }
   .hp .g-cta { padding: 30px 24px 36px; }
 }
+
+/* Tema corporativo */
+.hp .plain::before { display: none; }
+.hp .g-card, .hp .g-cta { border-radius: 12px; }
+.hp .g-cta { background: var(--hair-2); }
+.hp .g-cta::before { background: var(--surface); }
+.hp .g-main, .hp .plain { padding-top: 120px; }

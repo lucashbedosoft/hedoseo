@@ -6,13 +6,13 @@ const MAX_SITEMAPS = 5;
 const MAX_URLS = 5000;
 
 /** Busca sitemaps (do robots.txt ou /sitemap.xml), seguindo sitemap index até um limite. */
-export async function loadSitemaps(candidates: string[], opts: FetchOpts): Promise<SitemapInfo> {
+export async function loadSitemaps(candidates: string[], opts: FetchOpts, maxSitemaps = MAX_SITEMAPS): Promise<SitemapInfo> {
   const info: SitemapInfo = { sources: [], urls: [], lastmod: {}, repeated: [] };
   const all = new Set<string>();
   const queue = [...new Set(candidates)];
   const seen = new Set<string>();
 
-  while (queue.length && info.sources.length < MAX_SITEMAPS && info.urls.length < MAX_URLS) {
+  while (queue.length && info.sources.length < maxSitemaps && info.urls.length < MAX_URLS) {
     const url = queue.shift()!;
     if (seen.has(url)) continue;
     seen.add(url);

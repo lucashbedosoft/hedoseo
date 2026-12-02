@@ -38,6 +38,20 @@ async function readBodyLimited(res: Response): Promise<{ text: string; bytes: nu
   return { text: buf.toString("utf8"), bytes };
 }
 
+/**
+ * Código técnico do erro de rede. O fetch do Node joga "fetch failed" e guarda o motivo
+ * real em err.cause (ENOTFOUND, ECONNREFUSED, CERT_HAS_EXPIRED...).
+ */
+function errorCodeOf(err: unknown): string {
+  if (!(err instanceof Error)) return "UNKNOWN";
+  if (err.name === "AbortError" || err.name === "TimeoutError") return "TIMEOUT";
+  if (/Redirecionamentos demais/.test(err.message)) return "REDIRECT_LOOP";
+  if (/Host não permitido|rede privada/.test(err.message)) return "PRIVATE_HOST";
+  const cause = (err as Error & { cause?: { code?: string; cause?: { code?: string } } }).cause;
+  const code = (err as Error & { code?: string }).code ?? cause?.code ?? cause?.cause?.code;
+  return typeof code === "string" ? code : "UNKNOWN";
+}
+
 /** Busca uma URL seguindo redirecionamentos manualmente para registrar a cadeia. */
 export async function fetchUrl(url: string, opts: FetchOpts): Promise<FetchResult> {
   const chain: RedirectHop[] = [];
@@ -96,6 +110,7 @@ export async function fetchUrl(url: string, opts: FetchOpts): Promise<FetchResul
     const msg =
       err instanceof Error ? (err.name === "AbortError" ? "Tempo esgotado" : err.message) : String(err);
     return {
+      errorCode: errorCodeOf(err),
       url,
       finalUrl: current,
       status: 0,

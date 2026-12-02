@@ -3,10 +3,10 @@
    Usa os tokens de hedo.css. Tudo dentro de .hp.
    ========================================================= */
 .hp {
-  --good: #8fc79a;
-  --mid: #d9a55b;
-  --bad: #e07a63;
-  --info: #8fa9bd;
+  --good: #15803d;
+  --mid: #b45309;
+  --bad: #b91c1c;
+  --info: #475569;
 }
 .hp .good { --tone: var(--good); }
 .hp .mid { --tone: var(--mid); }
@@ -223,3 +223,11 @@
 }
 .hp .r-upsell ul { display: grid; gap: 4px; margin-top: 10px; list-style: none; font-size: 14px; color: var(--stone); }
 .hp .r-upsell li::before { content: "— "; color: var(--brass); }
+
+/* Tema corporativo: superfícies lisas (ver o fim de hedo.css) */
+.hp.app-shell::before { display: none; }
+.hp .panel, .hp .r-card, .hp .r-issue.open { background: var(--bg); border-radius: 12px; }
+.hp .r-loss { background: rgba(var(--brass-rgb), 0.04); border-radius: 12px; }
+.hp .app-h2, .hp .scan-host, .hp .r-host, .hp .r-big, .hp .r-counts b, .hp .r-issues-head h2, .hp .r-title b, .hp .r-iloss,
+.hp .site-host, .hp .site-score b, .hp .evo-score b { font-weight: 700; }
+.hp .field { border-radius: 8px; overflow: hidden; }

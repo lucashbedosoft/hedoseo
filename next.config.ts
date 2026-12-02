@@ -1,16 +1,10 @@
 import type { NextConfig } from "next";
 
-/**
- * A landing (public/landing.html) é HTML estático com design próprio. Ela é servida em "/"
- * pelo mesmo app Next, assim o formulário chama /api/audit/free na mesma origem (sem CORS).
- * Os cabeçalhos abaixo vieram do vercel.json da landing antiga.
- */
+/** A home é a página React em src/app/page.tsx (a landing estática antiga foi removida). */
 const nextConfig: NextConfig = {
-  async rewrites() {
-    return { beforeFiles: [{ source: "/", destination: "/landing.html" }], afterFiles: [], fallback: [] };
-  },
   async redirects() {
     return [
+      // endereço da landing estática antiga
       { source: "/landing.html", destination: "/", permanent: true },
       // a imagem de compartilhamento virou JPG (60 KB em vez de 370 KB); links antigos continuam funcionando
       { source: "/og.png", destination: "/og.jpg", permanent: true },
@@ -31,11 +25,6 @@ const nextConfig: NextConfig = {
       {
         source: "/(og.jpg|favicon.svg|favicon.ico|logo.png|apple-touch-icon.png)",
         headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=86400" }],
-      },
-      {
-        // fontes da home: o nome muda se o arquivo mudar, então podem ficar em cache por um ano
-        source: "/fonts/(.*)",
-        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
       },
     ];
   },

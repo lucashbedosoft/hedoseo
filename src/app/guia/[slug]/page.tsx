@@ -80,7 +80,7 @@ export default async function GuiaPage({ params }: Params) {
       <main id="conteudo" tabIndex={-1} className="g-main">
         <div className="wrap">
           <nav aria-label="Trilha" className="crumbs">
-            <a href="/">Início</a>
+            <Link href="/">Início</Link>
             <span aria-hidden="true">/</span>
             <Link href="/guia">Guias</Link>
           </nav>

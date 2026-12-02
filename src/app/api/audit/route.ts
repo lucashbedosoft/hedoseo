@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { runAudit } from "@/lib/audit";
+import { auditErrorResponse } from "@/lib/audit-errors";
 import { getBilling } from "@/lib/billing";
 import { billingErrorResponse } from "@/lib/billing/http";
 import { normalizeInputUrl } from "@/lib/crawler/url";
@@ -101,8 +102,6 @@ export async function POST(req: Request) {
     return NextResponse.json(visible, { headers });
   } catch (err) {
     await billing.refundAudit(reservation).catch(() => {});
-    const message = err instanceof Error ? err.message : "Erro desconhecido";
-    const status = /não permitido|rede privada|Não foi possível acessar/.test(message) ? 422 : 500;
-    return NextResponse.json({ error: message }, { status });
+    return auditErrorResponse(err, "audit");
   }
 }

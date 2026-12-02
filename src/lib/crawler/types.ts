@@ -19,6 +19,8 @@ export interface FetchResult {
   /** tempo total incluindo download do corpo (ms) */
   totalMs: number;
   error?: string;
+  /** código técnico do erro de rede (TIMEOUT, ENOTFOUND, CERT_HAS_EXPIRED...), quando status = 0 */
+  errorCode?: string;
 }
 
 export interface LinkRef {
@@ -270,6 +272,8 @@ export interface CrawlOptions {
   pageSpeed: boolean;
   /** testes do site inteiro (http, www, 404 falso, llms.txt, certificado) */
   probes: boolean;
+  /** quantos sitemaps ler no máximo (sitemap index conta) */
+  maxSitemaps?: number;
 }
 
 export const DEFAULT_CRAWL_OPTIONS: CrawlOptions = {

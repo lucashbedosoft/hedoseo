@@ -1,8 +1,7 @@
-import { Fraunces, Hanken_Grotesk } from "next/font/google";
+import { Inter } from "next/font/google";
 
-// As mesmas fontes da home (public/landing.html): Fraunces nos títulos, Hanken Grotesk no texto.
-const display = Fraunces({ subsets: ["latin"], style: ["normal", "italic"], axes: ["opsz"], variable: "--hp-display" });
-const body = Hanken_Grotesk({ subsets: ["latin"], variable: "--hp-body" });
+// Uma fonte só, sem serifa, para o site inteiro (títulos e texto).
+const body = Inter({ subsets: ["latin"], variable: "--hp-body", display: "swap" });
 
-/** Classe que liga as fontes do sistema visual (use num elemento acima do .hp). */
-export const hedoFonts = `${display.variable} ${body.variable}`;
+/** Classe que liga a fonte do sistema visual (use num elemento acima do .hp). */
+export const hedoFonts = body.variable;

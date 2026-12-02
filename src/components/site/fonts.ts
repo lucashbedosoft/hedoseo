@@ -1,6 +1,2 @@
-import { Fraunces, Hanken_Grotesk } from "next/font/google";
-
-// Mesmo sistema visual da home: Fraunces nos títulos, Hanken Grotesk no texto.
-export const display = Fraunces({ subsets: ["latin"], style: ["normal", "italic"], axes: ["opsz"], variable: "--hp-display" });
-export const body = Hanken_Grotesk({ subsets: ["latin"], variable: "--hp-body" });
-export const fontVars = `${display.variable} ${body.variable}`;
+// Mesma fonte do resto do site (ver src/components/hedo/fonts.ts).
+export { hedoFonts as fontVars } from "@/components/hedo/fonts";

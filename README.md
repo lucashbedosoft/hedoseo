@@ -20,19 +20,26 @@ Configuração e suposições em `docs/CONTAS.md`. Sem as variáveis do Supabase
 
 ## API
 
-- `POST /api/audit/free` com `{ "url": "exemplo.com.br" }` → `FreeAuditPreview`: nota, notas por
-  categoria, os 3 problemas mais urgentes e a contagem do que ficou bloqueado. É o que a landing usa.
-  Limite de 5 análises por IP a cada 10 minutos (`429`).
+- `POST /api/audit/free` com `{ "url": "exemplo.com.br" }` → `FreeAuditPreview`: análise rápida (poucos
+  segundos, até 6 páginas, sem PageSpeed e sem IA paga) com nota, checklist da página inicial (title,
+  description, H1–H3, canonical, OpenGraph, robots.txt, sitemap, tempo de resposta, JSON-LD e acesso de IAs),
+  os 3 problemas mais urgentes e a contagem do que ficou bloqueado. É o que a home usa.
+  Limite de 5 análises por IP a cada 10 minutos (`429`). Teto de 25 s (`504`).
 - `POST /api/audit` com o mesmo corpo → `AuditReport` completo (ver `src/lib/report-types.ts`), dentro da
   cota do plano. Logado (cookie) ou com `Authorization: Bearer hk_...` usa a cota da conta; sem, a cota grátis do IP.
 - `POST /api/leads` com `{ "email", "url"? }` → registra o interesse em criar conta.
 
-Erros: `400` (corpo/URL inválidos), `402` (cota do plano esgotada), `422` (site inacessível ou host interno), `429`, `500`.
+Erros: `400` (corpo/URL inválidos), `402` (cota do plano esgotada), `422` (site inacessível, bloqueado ou host
+interno), `429`, `503` (falha nossa) e `504` (site lento). Erros do site analisado vêm como
+`{ error, code, title, hint, technical }` (ver `src/lib/crawler/access-error.ts`): `timeout`, `dns`, `refused`,
+`reset`, `tls`, `redirect_loop`, `private_host`, `blocked` (firewall/anti-robô), `auth_required`, `not_found`,
+`client_error`, `server_error`, `not_html`, `unreachable`. Nunca sai stack nem erro 500 cru.
 
-## Landing
+## Home
 
-`public/landing.html` é a landing de hedoseo.com.br (HTML estático, sem build). O `next.config.ts`
-serve esse arquivo em `/`, então o formulário chama `/api/audit/free` na mesma origem.
+`src/app/page.tsx` (com `HomeScanner.tsx` e `home.css`) é a home de hedoseo.com.br: o visitante cola a URL
+e recebe o diagnóstico sem cadastro. O visual do site inteiro está em `src/components/hedo/hedo.css`
+(tema claro, uma fonte, um acento azul, sem gradientes).
 
 
 ## Planos e assinatura (Mercado Pago)
@@ -56,19 +63,23 @@ Detalhes e suposições em `docs/DECISIONS.md`.
 src/
   app/
     api/audit/route.ts      # relatório completo
-    api/audit/free/route.ts # prévia grátis usada pela landing
+    page.tsx                # home com a análise grátis
+    api/audit/free/route.ts # análise rápida usada pela home
     api/leads/route.ts      # cadastro de interesse (e-mail)
     painel/page.tsx         # página provisória com o relatório completo (a interface 3D substitui)
   lib/
     report-types.ts         # contrato do relatório (backend ↔ UI)
     audit.ts                # orquestra: crawl → checks → nota
     free-preview.ts         # corta o relatório completo na prévia grátis
+    quick-scan.ts           # análise rápida da home + checklist SEO/GEO
+    audit-errors.ts         # erro da auditoria -> resposta amigável
     rate-limit.ts           # limite por IP em memória
     scoring.ts              # cálculo das notas
     crawler/
       crawler.ts            # crawl BFS com concorrência, orçamento de tempo e limite de páginas
       fetch.ts              # fetch com cadeia de redirecionamentos, timeout e limite de tamanho
       guard.ts              # proteção SSRF (bloqueia IPs internos)
+      access-error.ts       # por que o site não pôde ser analisado (bloqueio, DNS, SSL, timeout...)
       parse.ts              # extrai do HTML tudo que os checks usam
       robots.ts, sitemap.ts # leitura de robots.txt e sitemaps
     checks/
@@ -76,7 +87,6 @@ src/
       types.ts              # interface Check + helpers
       status.ts, crawlability.ts, indexability.ts, onpage.ts,
       links.ts, performance.ts, structured-data.ts, security.ts, mobile.ts
-public/landing.html         # landing servida em "/"
 tests/                      # vitest + servidor HTTP de exemplo com problemas conhecidos
 docs/DECISIONS.md           # decisões de arquitetura e suposições
 ```

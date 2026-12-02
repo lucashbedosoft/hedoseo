@@ -3,11 +3,7 @@ import { fontVars } from "./fonts";
 import "@/components/hedo/hedo.css";
 import "./site.css";
 
-/*
- * Cabeçalho e rodapé das páginas fora da home (guias, login, 404, retorno da assinatura), no visual da home.
- * Links para "/" usam <a> comum: a home é HTML estático (public/landing.html) e o <Link> do Next
- * tentaria buscá-la como página React, o que dá 404 no console.
- */
+/* Cabeçalho e rodapé das páginas do site (home, guias, login, 404, retorno da assinatura). */
 
 export const Arrow = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -33,16 +29,16 @@ export function Shell({
         Pular para o conteúdo
       </a>
       <header className="top">
-        <a className="logo" href="/">
+        <Link className="logo" href="/" aria-label="Hedoseo, início">
           <svg viewBox="0 0 26 26" fill="none" aria-hidden="true">
             <path d="M4 3v20M4 13h12M16 3v20" stroke="currentColor" strokeWidth="2" />
-            <circle cx="21.5" cy="5" r="2.2" fill="#c2a878" />
+            <circle cx="21.5" cy="5" r="2.2" fill="#1d4ed8" />
           </svg>
           <span>
             <b>HEDOSEO</b>
             <small lang="en">SEO PLATFORM</small>
           </span>
-        </a>
+        </Link>
         <nav className="nav" aria-label="Principal">
           <Link className="hide-m" href="/guia" aria-current={here("guia")}>
             Guias
@@ -54,7 +50,7 @@ export function Shell({
             Entrar
           </Link>
         </nav>
-        <Link className="corner" href="/auditoria">
+        <Link className="corner" href="/#analisar">
           <span>Analisar grátis</span>
         </Link>
       </header>
@@ -63,12 +59,12 @@ export function Shell({
         <div className="wrap">
           <span>© 2026 Hedoseo</span>
           <nav aria-label="Links do rodapé">
-            <Link href="/auditoria">Auditoria de SEO grátis</Link>
+            <Link href="/#analisar">Auditoria de SEO grátis</Link>
             <Link href="/precos">Planos</Link>
             <Link href="/guia">Guias de SEO</Link>
             <Link href="/termos">Termos</Link>
             <Link href="/privacidade">Privacidade</Link>
-            <a href="/">Início</a>
+            <Link href="/">Início</Link>
           </nav>
         </div>
       </footer>
