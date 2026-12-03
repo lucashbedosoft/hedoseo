@@ -176,8 +176,11 @@ describe("nota v3: rígida, mas justa", () => {
     const issues = [...mk("critical", 2, ["https://a.com/p1"]), ...mk("warning", 3, pages(12)), ...mk("notice", 4, pages(30))];
     expect(scoreReport(issues, 30)).toEqual(scoreReport([...issues].reverse(), 30));
   });
-  it("o site de exemplo cheio de problemas fica abaixo de 60", () => {
-    expect(report.score).toBeLessThan(60);
+  // Calibração do motor v3: o site real mais fraco dos 16 de referência (sem meta description,
+  // sem H1, sem schema, zoom bloqueado) ficou em 69; o exemplo, com links quebrados, noindex e
+  // redirects, tem que ficar abaixo dele.
+  it("o site de exemplo cheio de problemas fica abaixo do site real mais fraco (69)", () => {
+    expect(report.score).toBeLessThan(69);
   });
 });
 
