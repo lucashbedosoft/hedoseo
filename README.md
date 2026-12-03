@@ -34,6 +34,9 @@ Erros: `400` (corpo/URL inválidos), `402` (cota do plano esgotada), `422` (site
 `public/landing.html` é a landing de hedoseo.com.br (HTML estático, sem build). O `next.config.ts`
 serve esse arquivo em `/` (e `public/landing-en.html` em `/en`), então o formulário chama `/api/audit/free`
 na mesma origem.
+Os dois arquivos são editados à mão e precisam ficar em paridade (mesma estrutura, textos traduzidos). Os números que
+aparecem neles (páginas da auditoria grátis, preços, verificações) vêm de `src/lib/billing/plans.ts` e do motor: ao
+mudar lá, confira nos dois HTML.
 
 ## Idiomas
 

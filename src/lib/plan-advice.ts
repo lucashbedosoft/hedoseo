@@ -21,14 +21,17 @@ export const UNLOCK_PRICE_BRL = UNLOCK_PLAN.priceBRL;
 /** Reais em português, dólar (convertido) em inglês. */
 const brl = (v: number, lang: Lang = "pt") => formatMoney(v, localeOf(lang));
 
-export function planAdvice(report: Pick<AuditReport, "issues" | "loss">, lang: Lang = "pt"): PlanAdvice {
+export function planAdvice(report: Pick<AuditReport, "issues" | "loss"> & { pagesCrawled?: number }, lang: Lang = "pt"): PlanAdvice {
   const en = lang === "en";
   const s = (n: number, one: string, many: string) => (n === 1 ? one : many);
   const withFix = report.issues.filter((i) => i.fix && !i.advisory);
   const serious = withFix.filter((i) => i.severity !== "notice");
   const critical = withFix.filter((i) => i.severity === "critical").length;
   const high = withFix.filter((i) => i.impact === "high").length;
-  const pages = new Set(serious.flatMap((i) => i.affectedUrls)).size;
+  // Só conta páginas que o robô analisou: a lista de URLs de um problema também traz endereços
+  // achados em links e sitemaps, e com 1 página analisada o texto dizia "em 5 páginas".
+  const affected = new Set(serious.flatMap((i) => i.affectedUrls)).size;
+  const pages = report.pagesCrawled ? Math.min(affected, report.pagesCrawled) : affected;
   const lossMax = report.loss?.maxBRL ?? 0;
   const lossMin = report.loss?.minBRL ?? 0;
 

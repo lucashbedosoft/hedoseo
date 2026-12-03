@@ -90,7 +90,7 @@ export function buildReport(crawl: CrawlResult, rawIssues: Issue[], business: Bu
     engineVersion: ENGINE_VERSION,
     pageSpeed: !!crawl.pageSpeed,
     geo: buildGeo(crawl, lang),
-    planAdvice: planAdvice({ issues, loss: total }, lang),
+    planAdvice: planAdvice({ issues, loss: total, pagesCrawled: crawl.pages.length }, lang),
     lang,
   };
 }
