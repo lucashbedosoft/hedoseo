@@ -8,7 +8,7 @@ import { SITE_NAME, SITE_URL, organizationJsonLd } from "@/lib/site";
 import { Shell } from "@/components/site/Shell";
 import { formatDate, languageAlternates } from "@/lib/i18n";
 import { AuditCta } from "../AuditCta";
-import { Prose } from "../Prose";
+import { Prose, readingMinutes } from "../Prose";
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -76,9 +76,9 @@ export default async function GuiaPage({ params }: Params) {
   const enSlug = enSlugOf(guia.slug);
 
   return (
-    <Shell current="guia" altHref={enSlug ? guidePathEn(enSlug) : undefined}>
+    <Shell current="guia" paper altHref={enSlug ? guidePathEn(enSlug) : undefined}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
-      <main id="conteudo" tabIndex={-1} className="g-main">
+      <main id="conteudo" tabIndex={-1} className="g-main paper">
         <div className="wrap">
           <nav aria-label="Trilha" className="crumbs">
             <a href="/">Início</a>
@@ -89,7 +89,7 @@ export default async function GuiaPage({ params }: Params) {
             <header className="g-head">
               <h1>{guia.title}</h1>
               <p className="g-date">
-                Atualizado em <time dateTime={guia.updated}>{formatDate(guia.updated)}</time>
+                Atualizado em <time dateTime={guia.updated}>{formatDate(guia.updated)}</time> · {readingMinutes(guia.body)} min de leitura
               </p>
             </header>
             <Prose body={guia.body} />

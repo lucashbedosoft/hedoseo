@@ -7,7 +7,7 @@ import { SITE_NAME, SITE_URL, organizationJsonLd } from "@/lib/site";
 import { Shell } from "@/components/site/Shell";
 import { formatDate, href, languageAlternatesEn } from "@/lib/i18n";
 import { AuditCta } from "@/app/(pt)/guia/AuditCta";
-import { Prose } from "@/app/(pt)/guia/Prose";
+import { Prose, readingMinutes } from "@/app/(pt)/guia/Prose";
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -75,9 +75,9 @@ export default async function GuidePage({ params }: Params) {
   const others = GUIDES_EN.filter((g) => g.slug !== guide.slug);
 
   return (
-    <Shell lang="en" current="guia" altHref={guidePathPt(guide.ptSlug)}>
+    <Shell lang="en" current="guia" paper altHref={guidePathPt(guide.ptSlug)}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
-      <main id="conteudo" tabIndex={-1} className="g-main">
+      <main id="conteudo" tabIndex={-1} className="g-main paper">
         <div className="wrap">
           <nav aria-label="Breadcrumb" className="crumbs">
             <a href={href("en", "home")}>Home</a>
@@ -88,10 +88,10 @@ export default async function GuidePage({ params }: Params) {
             <header className="g-head">
               <h1>{guide.title}</h1>
               <p className="g-date">
-                Updated <time dateTime={guide.updated}>{formatDate(guide.updated, "en")}</time>
+                Updated <time dateTime={guide.updated}>{formatDate(guide.updated, "en")}</time> · {readingMinutes(guide.body)} min read
               </p>
             </header>
-            <Prose body={guide.body} />
+            <Prose body={guide.body} lang="en" />
             <section className="faq" aria-labelledby="faq-title">
               <h2 id="faq-title">Frequently asked questions</h2>
               <dl>

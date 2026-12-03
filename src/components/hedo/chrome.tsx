@@ -1,80 +1,83 @@
 import Link from "next/link";
 import { href } from "@/lib/i18n";
 import type { Lang } from "@/lib/lang";
+import { CONTACT_EMAIL, NAV_TEXT, footerColumns, headerLinks, navLink, type NavKey, type NavLink } from "@/lib/nav";
+import { AccountLink } from "@/components/site/AccountLink";
 
-type Active = "planos" | "auditoria" | "painel" | null;
+type Active = "planos" | "auditoria" | "painel" | "guia" | "entrar" | null;
 
-const T = {
-  pt: {
-    skip: "Pular para o conteúdo",
-    home: "Hedoseo, início",
-    main: "Principal",
-    start: "Início",
-    audit: "Auditoria",
-    guides: "Guias",
-    plans: "Planos",
-    sites: "Meus sites",
-    login: "Entrar",
-    analyze: "Analisar grátis",
-    seePlans: "Ver planos",
-    footer: "Links do rodapé",
-    freeAudit: "Auditoria de SEO grátis",
-    seoGuides: "Guias de SEO",
-    about: "Sobre",
-    terms: "Termos",
-    privacy: "Privacidade",
-    other: "English",
-    otherLang: "en",
-    otherPath: "/en",
-  },
-  en: {
-    skip: "Skip to content",
-    home: "Hedoseo, home",
-    main: "Main",
-    start: "Home",
-    audit: "Audit",
-    guides: "Guides",
-    plans: "Pricing",
-    sites: "My sites",
-    login: "Log in",
-    analyze: "Free audit",
-    seePlans: "See plans",
-    footer: "Footer links",
-    freeAudit: "Free SEO audit",
-    seoGuides: "SEO guides",
-    about: "About",
-    terms: "Terms",
-    privacy: "Privacy",
-    other: "Português",
-    otherLang: "pt-BR",
-    otherPath: "/",
-  },
+const ACTIVE_KEY: Record<Exclude<Active, null>, NavKey | null> = {
+  planos: "pricing",
+  auditoria: "audit",
+  guia: "guides",
+  painel: null,
+  entrar: null,
 };
 
-/** Cabeçalho das páginas do app, igual ao da home. Fica por cima do painel .hero. */
+const MenuIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M4 7h16M4 12h16M4 17h16" />
+  </svg>
+);
+
+/**
+ * Cabeçalho único das páginas React (planos, auditoria, guias, termos, retorno...). Os links vêm de
+ * src/lib/nav.ts. Sem `loggedIn` (páginas estáticas), o link da conta decide no navegador pelo cookie.
+ * No celular e em telas médias, os links vão para o menu (um <details>, funciona sem JS).
+ */
 export function SiteTop({
   active,
   loggedIn,
   lang = "pt",
   altHref,
+  solid = false,
 }: {
   active: Active;
-  loggedIn: boolean;
+  /** true/false quando o servidor já sabe; ausente = o navegador descobre pelo cookie */
+  loggedIn?: boolean;
   lang?: Lang;
   /** mesma página no outro idioma (padrão: a home do outro idioma) */
   altHref?: string;
+  /** cabeçalho em faixa sólida (páginas em papel, onde não há topo escuro por trás) */
+  solid?: boolean;
 }) {
-  const cur = (k: Active) => (active === k ? ({ "aria-current": "page" } as const) : {});
-  const t = T[lang];
-  const home = href(lang, "home");
+  const t = NAV_TEXT[lang];
+  const activeKey = active ? ACTIVE_KEY[active] : null;
+  const links = headerLinks(lang);
+  const loginHref = `${href(lang, "login")}?next=${encodeURIComponent(href(lang, "dashboard"))}`;
+  const current = (k: NavKey) => (activeKey === k ? ("page" as const) : undefined);
+  const account =
+    loggedIn === undefined ? (
+      <AccountLink
+        loginHref={loginHref}
+        dashboardHref={href(lang, "dashboard")}
+        loginLabel={navLink(lang, "account").label}
+        dashboardLabel={t.sites}
+        current={active === "entrar" ? "page" : undefined}
+      />
+    ) : (
+      <Link href={loggedIn ? href(lang, "dashboard") : loginHref} aria-current={active === "painel" || active === "entrar" ? "page" : undefined}>
+        {loggedIn ? t.sites : navLink(lang, "account").label}
+      </Link>
+    );
+  const item = (l: NavLink, className?: string) =>
+    l.plain ? (
+      <a key={l.key} className={className} href={l.href} aria-current={current(l.key)}>
+        {l.label}
+      </a>
+    ) : (
+      <Link key={l.key} className={className} href={l.href} aria-current={current(l.key)}>
+        {l.label}
+      </Link>
+    );
   return (
     <>
       <a className="skip" href="#conteudo">
         {t.skip}
       </a>
-      <header className="top">
+      <header className={`top${solid ? " top-solid" : ""}`}>
         {/* a home é a landing estática (public/landing*.html): <a> comum evita o 404 do prefetch do Next */}
-        <a className="logo" href={home} aria-label={t.home}>
+        <a className="logo" href={href(lang, "home")} aria-label={t.homeLabel}>
           <svg viewBox="0 0 26 26" fill="none" aria-hidden="true">
             <path d="M4 3v20M4 13h12M16 3v20" stroke="currentColor" strokeWidth="2" />
             <circle cx="21.5" cy="5" r="2.2" fill="#c2a878" />
@@ -82,27 +85,25 @@ export function SiteTop({
           <b>HEDOSEO</b>
         </a>
         <nav className="nav" aria-label={t.main}>
-          {/* "hide-t": some já em telas médias (até 1000 px), onde o topo fica apertado */}
-          <a className="hide-m hide-t" href={home}>
-            {t.start}
-          </a>
-          <Link className="hide-m" href={href(lang, "audit")} {...cur("auditoria")}>
-            {t.audit}
-          </Link>
-          <Link className="hide-m" href={href(lang, "guides")}>
-            {t.guides}
-          </Link>
-          <Link href={href(lang, "pricing")} {...cur("planos")}>
-            {t.plans}
-          </Link>
-          <Link href={href(lang, loggedIn ? "dashboard" : "login")} {...cur("painel")}>
-            {loggedIn ? t.sites : t.login}
-          </Link>
-          <a className="lang-switch" href={altHref ?? t.otherPath} hrefLang={t.otherLang} lang={t.otherLang}>
+          {links.map((l) => item(l, l.key === "pricing" ? "hide-m" : "hide-t"))}
+          {account}
+          <a className="lang-switch" href={altHref ?? t.other.path} hrefLang={t.other.lang} lang={t.other.lang}>
             {lang === "en" ? "PT" : "EN"}
-            <span className="sr-only"> ({t.other})</span>
+            <span className="sr-only"> ({t.other.label})</span>
           </a>
         </nav>
+        <details className="mnav">
+          <summary>
+            <MenuIcon />
+            {t.menu}
+          </summary>
+          <nav className="mnav-panel" aria-label={t.main}>
+            {links.map((l) => item(l))}
+            <a href={altHref ?? t.other.path} hrefLang={t.other.lang} lang={t.other.lang}>
+              {t.other.label}
+            </a>
+          </nav>
+        </details>
         {/* na própria página de análise, o canto leva aos planos em vez de repetir "Analisar grátis" */}
         <Link className="corner" href={href(lang, active === "auditoria" ? "pricing" : "audit")}>
           <span>{active === "auditoria" ? t.seePlans : t.analyze}</span>
@@ -112,24 +113,36 @@ export function SiteTop({
   );
 }
 
+/** Rodapé único: produto, empresa (Sobre, robô, contato), Termos e Privacidade, e o outro idioma. */
 export function SiteFoot({ lang = "pt", altHref }: { lang?: Lang; altHref?: string }) {
-  const t = T[lang];
+  const t = NAV_TEXT[lang];
   return (
-    <footer>
-      <div className="wrap">
-        <span>© 2026 Hedoseo</span>
-        <nav aria-label={t.footer}>
-          <Link href={href(lang, "audit")}>{t.freeAudit}</Link>
-          <Link href={href(lang, "pricing")}>{t.plans}</Link>
-          <Link href={href(lang, "guides")}>{t.seoGuides}</Link>
-          <Link href={href(lang, "about")}>{t.about}</Link>
-          <Link href={href(lang, "terms")}>{t.terms}</Link>
-          <Link href={href(lang, "privacy")}>{t.privacy}</Link>
-          <a href={href(lang, "home")}>{t.start}</a>
-          <a href={altHref ?? t.otherPath} hrefLang={t.otherLang} lang={t.otherLang}>
-            {t.other}
+    <footer className="site-foot">
+      <div className="foot-in">
+        <div className="foot-grid">
+          <div className="foot-brand">
+            <h2>Hedoseo</h2>
+            <p>{t.tagline}</p>
+          </div>
+          {footerColumns(lang).map((col) => (
+            <nav key={col.title} aria-label={col.title}>
+              <h2>{col.title}</h2>
+              <ul>
+                {col.links.map((l) => (
+                  <li key={l.key}>
+                    {l.plain ? <a href={l.href}>{l.label}</a> : <Link href={l.href}>{l.label}</Link>}
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          ))}
+        </div>
+        <div className="foot-base">
+          <span>© 2026 Hedoseo · {CONTACT_EMAIL}</span>
+          <a href={altHref ?? t.other.path} hrefLang={t.other.lang} lang={t.other.lang}>
+            {t.other.label}
           </a>
-        </nav>
+        </div>
       </div>
     </footer>
   );

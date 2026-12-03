@@ -21,6 +21,29 @@
   --body: var(--hp-body), system-ui, -apple-system, "Segoe UI", sans-serif;
   --ease: cubic-bezier(0.2, 0.7, 0.1, 1);
 
+  /*
+   * "Noite e papel": a noite (acima) é a superfície da marca; o papel é onde se lê e se usa
+   * (relatório, preços, guias). Contraste conferido no papel #f3eee3 e no papel escuro #ebe4d5:
+   * tinta 15:1, tinta-2 8,2:1, pedra 6,1:1, latão escuro 6,1:1, terracota 5,8:1, âmbar 5,9:1, sálvia 5,3:1.
+   */
+  --night: #141311;
+  --paper: #f3eee3;
+  --paper-2: #ebe4d5;
+  --paper-card: #faf7f0;
+  --ink: #1c1a17;
+  --ink-2: #4a453d;
+  --ink-3: #5f584c;
+  --brass-ink: #6e5426;
+  /* gravidade: cores próprias, separadas do latão. -n = versão para a noite */
+  --crit: #9a3f2a;
+  --warn: #7d5200;
+  --ok: #3f6b48;
+  --crit-n: #e07a63;
+  --warn-n: #d9a55b;
+  --ok-n: #8fc79a;
+  --cut-angle: 26px;
+  --num: tabular-nums;
+
   position: relative;
   min-height: 100vh;
   font: 400 16px/1.6 var(--body);
@@ -387,3 +410,219 @@
 .hp .skip { position: absolute; left: 16px; top: -80px; z-index: 100; background: var(--ivory); color: var(--bg); padding: 12px 18px; font-weight: 600; transition: top 0.2s; }
 .hp .skip:focus { top: 16px; }
 .hp main:focus { outline: none; }
+
+/* =========================================================
+   Superfície PAPEL: o mesmo sistema, com os tokens trocados. Tudo que usa var(--ivory), var(--stone),
+   var(--bg) etc. dentro de .paper passa a ler em tinta sobre marfim, sem CSS novo por componente.
+   As derivadas (raise, soft, hair, text-2) são redeclaradas porque o var() resolve onde é declarado.
+   ========================================================= */
+.hp .paper {
+  --bg: var(--paper);
+  --surface: var(--paper-card);
+  --raise: var(--paper-2);
+  --ivory: var(--ink);
+  --soft: var(--ink);
+  --stone: var(--ink-3);
+  --brass: var(--brass-ink);
+  --ivory-rgb: 28, 26, 23;
+  --brass-rgb: 110, 84, 38;
+  --hair: rgba(28, 26, 23, 0.12);
+  --hair-2: rgba(28, 26, 23, 0.22);
+  --text-2: var(--ink-2);
+  --good: var(--ok);
+  --mid: var(--warn);
+  --bad: var(--crit);
+  --info: var(--ink-3);
+  position: relative;
+  color: var(--ink);
+  background: var(--paper);
+}
+.hp .paper ::selection { background: rgba(110, 84, 38, 0.25); color: var(--ink); }
+.hp .paper .btn-solid { background: var(--ink); color: var(--paper); }
+.hp .paper .btn-solid:hover:not(:disabled) { background: #000; }
+.hp .paper .btn-solid:focus-visible { outline-color: var(--paper); }
+/* bloco de código no papel: fica escuro, como um editor */
+.hp .codebox { --bg: var(--night); --ivory: #ebe5d8; --text-2: rgba(235, 229, 216, 0.86); --stone: #9c9587; --brass: #c2a878; --hair: rgba(235, 229, 216, 0.12); --hair-2: rgba(235, 229, 216, 0.22); --soft: #d1ccc0; }
+.hp .codebox { border: 1px solid var(--hair-2); background: var(--night); color: var(--ivory); }
+.hp .codebox-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 8px 8px 8px 14px; border-bottom: 1px solid var(--hair); font: 600 11px/1.3 var(--body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--stone); }
+.hp .codebox-head .cb-actions { display: flex; gap: 6px; margin-left: auto; }
+.hp .codebox pre { max-height: 300px; overflow: auto; margin: 0; padding: 14px 16px; white-space: pre-wrap; word-break: break-word; font: 400 13px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--text-2); }
+.hp .codebox pre:focus-visible { outline-offset: -3px; }
+.hp .cb-btn { min-height: 36px; padding: 0 14px; border: 0; background: var(--soft); color: var(--night); cursor: pointer; font: 700 11px/1 var(--body); letter-spacing: 0.12em; text-transform: uppercase; white-space: nowrap; }
+.hp .cb-btn:hover { background: var(--ivory); }
+.hp .cb-btn.ghost { background: none; color: var(--ivory); box-shadow: inset 0 0 0 1px var(--hair-2); }
+
+/* passagem noite -> papel: o único corte diagonal fora do botão principal */
+.hp .to-paper { position: relative; height: 56px; margin-top: -56px; background: var(--paper); clip-path: polygon(0 100%, 100% 0, 100% 100%); pointer-events: none; }
+
+/* números alinhados em preços e notas */
+.hp .num, .hp .price b, .hp .r-big, .hp .score-ring b { font-variant-numeric: tabular-nums; }
+
+/* ---------- Menu do celular (todas as páginas React; sem JS: <details>) ---------- */
+.hp .mnav { display: none; position: relative; align-self: center; margin: 0 12px 0 10px; }
+.hp .mnav summary { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; list-style: none; cursor: pointer; border: 1px solid var(--hair-2); font: 600 11.5px/1 var(--body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ivory); }
+.hp .mnav summary::-webkit-details-marker { display: none; }
+.hp .mnav summary svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.hp .mnav[open] summary { background: var(--raise); }
+.hp .mnav-panel { position: absolute; right: 0; top: calc(100% + 10px); z-index: 50; display: grid; min-width: 240px; padding: 8px 0; background: var(--night); border: 1px solid var(--hair-2); box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.8); }
+.hp .mnav-panel a { display: flex; align-items: center; min-height: 48px; padding: 0 20px; font: 600 12.5px/1 var(--body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-2); }
+.hp .mnav-panel a:hover, .hp .mnav-panel a[aria-current="page"] { color: var(--ivory); background: var(--raise); }
+.hp .mnav-panel a[aria-current="page"] { box-shadow: inset 2px 0 0 var(--brass); }
+@media (max-width: 1000px) {
+  .hp .mnav { display: block; }
+  .hp .nav .hide-t, .hp .nav .hide-m { display: none; }
+}
+@media (max-width: 760px) {
+  .hp .nav { gap: 14px; padding-right: 4px; }
+}
+
+/* ---------- Rodapé completo ---------- */
+.hp .site-foot { border-top: 1px solid var(--hair); font-size: 13.5px; color: var(--stone); background: var(--night); }
+.hp .site-foot .foot-grid { display: grid; grid-template-columns: 1.3fr repeat(3, minmax(0, 1fr)); gap: 32px; padding: 48px 24px 24px; }
+.hp .site-foot h2 { font: 600 11px/1.3 var(--body); letter-spacing: 0.16em; text-transform: uppercase; color: var(--ivory); }
+.hp .site-foot ul { display: grid; gap: 0; margin-top: 10px; list-style: none; }
+.hp .site-foot a { display: inline-flex; align-items: center; min-height: 36px; transition: color 0.35s ease; }
+.hp .site-foot a:hover { color: var(--ivory); }
+.hp .site-foot .foot-brand p { margin-top: 10px; max-width: 28em; }
+.hp .site-foot .foot-base { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 20px; padding: 18px 24px 28px; border-top: 1px solid var(--hair); }
+@media (max-width: 760px) {
+  .hp .site-foot .foot-grid { grid-template-columns: 1fr 1fr; gap: 24px; padding: 36px 16px 16px; }
+  .hp .site-foot .foot-brand { grid-column: 1 / -1; }
+  .hp .site-foot .foot-base { padding: 16px; }
+}
+
+@media print {
+  .hp::after, .hp .top, .hp .skip, .hp .site-foot, .hp footer, .hp .mnav, .hp .no-print { display: none !important; }
+  .hp { background: #fff; color: #000; min-height: 0; }
+}
+.hp .site-foot .foot-in { max-width: 1200px; margin: 0 auto; }
+.hp .site-foot nav { display: block; }
+/* cabeçalho em faixa noite (páginas cujo corpo é papel) */
+.hp .top.top-solid { position: relative; background: var(--night); }
+
+/* =========================================================
+   /precos e /en/pricing: topo noite compacto, corpo papel
+   ========================================================= */
+.hp.pricing { background: var(--paper); }
+.hp .p-hero { padding-top: 72px; --cut: polygon(0 0, 100% 0, 100% calc(100% - 44px), 72% calc(100% - 44px), calc(72% - 44px) 100%, 0 100%); }
+.hp .p-hero-in { position: relative; z-index: 2; padding-top: 36px; padding-bottom: 84px; }
+.hp .p-hero h1 { margin-top: 16px; font-size: clamp(34px, 3.6vw, 50px); line-height: 1.08; }
+.hp .p-hero .sub { margin: 14px 0 0; max-width: 44em; font-size: 16.5px; }
+.hp .p-main { padding-bottom: 96px; }
+.hp .p-main:focus { outline: none; }
+.hp .p-plans { padding-top: 20px; }
+.hp .p-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 28px; margin-bottom: 22px; }
+.hp .p-bar .cycle { margin: 0; }
+.hp .includes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
+.hp .includes ul { display: flex; flex-wrap: wrap; gap: 6px 18px; list-style: none; font-size: 13.5px; color: var(--text-2); }
+.hp .includes li { display: flex; align-items: center; gap: 6px; }
+.hp .includes svg { width: 15px; height: 15px; flex: none; fill: none; stroke: var(--ok); stroke-width: 2; }
+.hp .cycle { display: inline-flex; border: 1px solid var(--hair-2); background: var(--surface); }
+.hp .cycle button { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 20px; border: 0; background: none; cursor: pointer; font: 600 12px/1 var(--body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--stone); transition: color 0.3s ease, background-color 0.3s ease; }
+.hp .cycle button:hover { color: var(--ivory); }
+.hp .cycle button[aria-pressed="true"] { background: var(--ivory); color: var(--bg); }
+.hp .cycle button span { padding: 3px 6px; background: var(--brass); color: var(--bg); font-size: 10.5px; letter-spacing: 0.04em; }
+.hp .paper .plan { background: var(--hair-2); }
+.hp .paper .plan::before { background: var(--surface); }
+.hp .paper .plan.best { background: var(--brass); box-shadow: 0 30px 60px -36px rgba(110, 84, 38, 0.45); }
+.hp .paper .plan.best::before { background: var(--surface); }
+.hp .paper .plan.best::after { display: none; }
+.hp .paper .plan h3 { font: 600 13px/1 var(--body); letter-spacing: 0.18em; text-transform: uppercase; color: var(--brass); }
+.hp .paper .plan .badge { color: var(--paper); }
+.hp .paper .plan li svg { stroke: var(--ok); }
+.hp .paper .plan li.no svg { stroke: var(--stone); }
+.hp .paper .plan li.no { color: var(--stone); }
+.hp .plan-grid.four .plan { padding: 30px 24px 30px; }
+.hp .plan-grid.four .plan ul { margin: 18px 0 20px; padding-top: 18px; gap: 9px; }
+.hp .plan-grid.four .plan li { font-size: 14px; }
+.hp .plan .for { margin-top: 6px; font-size: 14px; }
+.hp .price-box { min-height: 104px; }
+.hp .price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; margin-top: 16px; }
+.hp .plan-grid.four .price b { font-size: clamp(38px, 3.2vw, 48px); }
+.hp .price-was { margin-left: 6px; font-size: 16px; color: var(--stone); }
+.hp .price-note { min-height: 0; margin-top: 6px; font-size: 13px; line-height: 1.45; color: var(--stone); }
+.hp .plan-note { margin: -6px 0 18px; padding: 10px 12px; border: 1px dashed var(--hair-2); font-size: 12.5px; line-height: 1.45; color: var(--stone); }
+.hp .btn-plan { min-height: 48px; padding: 0 16px; font: 600 14px/1.1 var(--body); letter-spacing: 0.01em; text-transform: none; white-space: nowrap; }
+.hp .plan .btn-plan.btn-solid { clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 100%, 0 100%); }
+.hp .guarantee { margin-top: 8px; font-size: 12.5px; text-align: center; color: var(--stone); }
+.hp .plan .actions { gap: 0; }
+.hp .p-currency { max-width: 60em; margin-top: 18px; font-size: 13.5px; color: var(--stone); }
+.hp .p-section { padding-top: 88px; }
+.hp .p-head { max-width: 760px; margin-bottom: 28px; }
+.hp .p-head h2 { margin-top: 14px; font-size: clamp(28px, 3vw, 40px); line-height: 1.12; }
+.hp .p-head .lead { justify-self: auto; margin-top: 12px; padding: 0; font-size: 16px; }
+.hp .paper .cmp-row.head { position: sticky; top: 0; z-index: 3; background: var(--paper); }
+.hp .paper .cmp-row > * { padding-top: 12px; padding-bottom: 12px; }
+.hp .paper .cmp-label b { font: 500 15.5px/1.35 var(--body); letter-spacing: 0; }
+.hp .paper .cmp-val { font-size: 14.5px; }
+.hp .paper .cmp-val svg { stroke: var(--ok); }
+.hp .paper .cmp-row > .pro { background: rgba(110, 84, 38, 0.07); }
+.hp .cmp-buy .cmp-val { justify-content: flex-start; gap: 10px; }
+.hp .cmp-buy .actions { width: 100%; }
+.hp .price-c .price { margin-top: 0; }
+.hp .price-c .price b { font: 400 26px/1 var(--display); letter-spacing: -0.02em; }
+.hp .price-c .price-was { font-size: 13px; }
+.hp .paper .unlock { background: var(--surface); }
+.hp .paper .side.pro { background: var(--paper-2); }
+.hp .paper .locked { min-height: 0; }
+.hp .paper .locked p { margin-top: 0; }
+.hp .paper .ptabs button { color: var(--ink-2); }
+.hp .paper .ptabs button[aria-selected="true"] { color: var(--ink); border-color: var(--ink); background: var(--surface); }
+.hp .codebox pre { max-height: 280px; }
+.hp .p-faq h2 { font: 300 clamp(28px, 3vw, 40px)/1.12 var(--display); }
+.hp .faq-list { max-width: 820px; margin-top: 22px; border-top: 1px solid var(--hair-2); }
+.hp .faq-list details { border-bottom: 1px solid var(--hair-2); }
+.hp .faq-list summary { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 56px; padding: 12px 0; cursor: pointer; list-style: none; font: 500 16.5px/1.35 var(--body); color: var(--ivory); }
+.hp .faq-list summary::-webkit-details-marker { display: none; }
+.hp .faq-list summary::after { content: "+"; flex: none; font: 300 24px/1 var(--display); color: var(--brass); }
+.hp .faq-list details[open] summary::after { content: "−"; }
+.hp .faq-list details p { max-width: 66ch; padding: 0 0 18px; font-size: 15.5px; color: var(--text-2); }
+.hp .p-end { background: var(--night); padding: 96px 0 96px; }
+.hp .p-end .btn { clip-path: polygon(0 0, 100% 0, calc(100% - var(--cut-angle)) 100%, 0 100%); }
+/* pedido de e-mail antes da Kiwify */
+.hp .co-dialog { width: min(480px, calc(100% - 32px)); margin: auto; padding: 28px 28px 24px; border: 1px solid var(--hair-2); color: var(--ink); background: var(--paper); }
+.hp .co-dialog::backdrop { background: rgba(20, 19, 17, 0.72); }
+.hp .co-dialog h2 { font: 400 26px/1.2 var(--display); }
+.hp .co-dialog p { margin-top: 10px; font-size: 15px; color: var(--ink-2); }
+.hp .co-dialog .co-warn { padding: 10px 12px; border-left: 3px solid var(--warn); background: var(--paper-2); color: var(--ink); }
+.hp .co-dialog .vlabel { display: block; margin-top: 18px; color: var(--ink-3); }
+.hp .co-dialog input { width: 100%; height: 52px; margin-top: 8px; padding: 0 14px; border: 1px solid var(--hair-2); background: var(--paper-card); color: var(--ink); font: 400 16px var(--body); }
+.hp .co-dialog input:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.hp .co-dialog .co-err { color: var(--crit); }
+.hp .co-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.hp .co-actions .btn { width: auto; min-height: 48px; padding: 0 22px; }
+.hp .co-login a { text-decoration: underline; text-underline-offset: 3px; }
+/* barra fixa do celular */
+.hp .sticky-buy { display: none; }
+@media (max-width: 760px) {
+  .hp .sticky-buy { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--night); border-top: 1px solid var(--hair-2); transform: translateY(110%); transition: transform 0.35s var(--ease); }
+  .hp .sticky-buy.on { transform: none; }
+  .hp .sticky-buy p { font: 600 15px/1.2 var(--body); color: var(--ivory); }
+  .hp .sticky-buy .btn { width: auto; min-height: 44px; padding: 0 22px; }
+  .hp.pricing .site-foot { padding-bottom: 72px; }
+}
+@media (max-width: 1000px) {
+  .hp .p-bar { flex-direction: column; align-items: flex-start; }
+}
+@media (max-width: 1000px) {
+  .hp .plan-grid.four .plan.best { order: -1; }
+}
+@media (max-width: 760px) {
+  .hp .p-hero { --cut: polygon(0 0, 100% 0, 100% calc(100% - 28px), 60% calc(100% - 28px), calc(60% - 28px) 100%, 0 100%); }
+  .hp .p-hero-in { padding-top: 22px; padding-bottom: 52px; }
+  .hp .p-hero h1 { font-size: 32px; }
+  .hp .p-hero .sub { font-size: 15px; }
+  .hp .p-plans { padding-top: 8px; }
+  .hp .p-plans .wrap { display: flex; flex-direction: column; }
+  .hp .p-bar { display: contents; }
+  .hp .p-bar .cycle { order: 0; margin-bottom: 14px; align-self: center; }
+  .hp .plan-grid.four { order: 1; }
+  .hp .includes { order: 2; margin-top: 20px; }
+  .hp .p-currency { order: 3; }
+  .hp .price-box { min-height: 0; }
+  .hp .p-section { padding-top: 64px; }
+  .hp .cmp-buy .btn-plan { padding: 0 6px; font-size: 12.5px; }
+  .hp .cmp-buy .cmp-val { padding: 10px 4px; }
+  .hp .price-c .price b { font-size: 19px; }
+  .hp .p-end { padding: 72px 0; }
+}
