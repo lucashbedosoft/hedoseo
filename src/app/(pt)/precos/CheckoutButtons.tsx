@@ -102,7 +102,7 @@ export function PricingProvider({ children, text }: { children: React.ReactNode;
       {children}
       <dialog ref={dialog} className="co-dialog paper" aria-labelledby="co-title" onClose={() => setPending(null)}>
         <form onSubmit={onSubmit} noValidate>
-          <h2 id="co-title">{pending ? text.title[pending.plan] : ""}</h2>
+          <h2 id="co-title">{text.title[pending?.plan ?? "starter"]}</h2>
           <p>{text.text}</p>
           <p className="co-warn">{text.warn}</p>
           <label htmlFor="co-email" className="vlabel">
