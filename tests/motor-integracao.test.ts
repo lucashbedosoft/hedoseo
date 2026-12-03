@@ -152,3 +152,44 @@ describe("correções dos checks novos", () => {
     expect(fix?.items[0].code).toBe('<meta name="robots" content="noindex">');
   });
 });
+
+describe("falsos positivos achados na validação (16 sites)", () => {
+  it("schema-invalid-date ignora data vazia (backlinko, g1) e mostra a data errada (blogdafeira)", async () => {
+    const ld = (o: object) => `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", ...o })}</script>`;
+    const vazio = page(ld({ "@type": "Article", headline: "A", datePublished: "2017-02-28T10:53:28-05:00", dateModified: "" }));
+    expect(await issueOf("schema-invalid-date", crawl([vazio]))).toBeNull();
+    const errada = page(ld({ "@type": "Article", headline: "A", datePublished: "quarta-feira, 3 de abril de 2013" }));
+    expect((await issueOf("schema-invalid-date", crawl([errada])))?.description).toContain('datePublished: "quarta-feira, 3 de abril de 2013"');
+  });
+
+  it("noindex em página de erro servida com 200 (MDN /en-US/404) é o certo", async () => {
+    const p = page(`<!doctype html><html><head><title>Page not found | MDN</title><meta name="robots" content="noindex, nofollow"></head><body>x</body></html>`, "/en-US/404");
+    expect(await issueOf("noindex", crawl([p]))).toBeNull();
+    const q = page(`<!doctype html><html><head><title>Preços</title><meta name="robots" content="noindex"></head><body>x</body></html>`, "/precos");
+    expect((await issueOf("noindex", crawl([q])))?.affectedUrls).toEqual([`${ORIGIN}/precos`]);
+  });
+
+  it("redirecionamento de teste A/B que volta ao próprio endereço não é cadeia (Hostinger)", async () => {
+    const u = `${ORIGIN}/email`;
+    const linkStatus = new Map([
+      [u, { status: 200, finalUrl: u, redirectChain: [{ url: u, status: 302 }, { url: `${u}/2`, status: 302 }, { url: `${u}/1`, status: 302 }] }],
+      [`${ORIGIN}/velha`, { status: 200, finalUrl: `${ORIGIN}/nova`, redirectChain: [{ url: `${ORIGIN}/velha`, status: 301 }, { url: `${ORIGIN}/meio`, status: 301 }] }],
+    ]) as unknown as CrawlResult["linkStatus"];
+    expect((await issueOf("redirect-chain", crawl([page("<p>oi</p>")], { linkStatus })))?.affectedUrls).toEqual([`${ORIGIN}/velha`]);
+  });
+
+  it("página montada só por JavaScript não sai como 'sem links internos' (rocketseat /faculdade/quiz)", async () => {
+    const shell = page(`<!doctype html><html><head><title>Quiz</title><script src="/_next/a.js"></script></head><body><div id="__next"></div></body></html>`, "/quiz", {}, 1);
+    expect(shell.jsShell).toBe(true);
+    expect(await issueOf("no-internal-links", crawl([shell]))).toBeNull();
+  });
+
+  it("og:image:url vale como og:image (vercel /docs)", () => {
+    const p = page(`<!doctype html><html><head><title>T</title><meta property="og:image:url" content="https://www.site.com/og.png"></head><body>x</body></html>`);
+    expect(p.social?.["og:image"]).toBe("https://www.site.com/og.png");
+  });
+
+  it("imagem quebrada é aviso, como link quebrado", () => {
+    expect(check("img-broken").severity).toBe("warning");
+  });
+});

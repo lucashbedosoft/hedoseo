@@ -75,6 +75,8 @@ export const linkChecks = [
     title: "Páginas sem links internos",
     description: "Estas páginas não linkam para nenhuma outra página do site (beco sem saída para usuários e robôs).",
     recommendation: "Adicione navegação, breadcrumbs ou links relacionados.",
-    run: (ctx) => ({ affectedUrls: ctx.htmlPages.filter((p) => !p.links.some((l) => l.internal)).map((p) => p.url) }),
+    // página montada por JavaScript (quase sem HTML): os links só aparecem depois do JS, e o Google
+    // os vê ao renderizar. O problema de verdade já sai em ai-js-dependent.
+    run: (ctx) => ({ affectedUrls: ctx.htmlPages.filter((p) => !p.jsShell && !p.links.some((l) => l.internal)).map((p) => p.url) }),
   }),
 ];

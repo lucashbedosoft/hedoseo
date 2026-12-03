@@ -228,7 +228,7 @@ export const assetChecks = [
   v2({
     id: "img-broken",
     category: "images",
-    severity: "critical",
+    severity: "warning",
     title: "Imagens quebradas",
     description: "A página mostra imagens que não existem mais (erro 404 ou servidor fora). O visitante vê um ícone de imagem quebrada.",
     recommendation: "Suba a imagem de novo, corrija o endereço ou remova a tag <img>.",

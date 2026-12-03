@@ -192,6 +192,8 @@ function extractExtras(
       if (k && !(k in social)) social[k] = v;
     },
   );
+  // og:image:url é o mesmo que og:image no protocolo Open Graph (Vercel usa só ele)
+  if (!social["og:image"] && social["og:image:url"]) social["og:image"] = social["og:image:url"];
   base.social = social;
   base.publishedTime = social["article:published_time"] ?? null;
   base.modifiedTime = social["article:modified_time"] ?? null;
