@@ -247,3 +247,16 @@ describe("teste A/B por redirecionamento sem cookie (Hostinger /ai-builder)", ()
     expect(await issueOf("canonical-broken", crawl([variante, original]))).toBeNull();
   });
 });
+
+it("variante de teste A/B com noindex não sai como noindex (Hostinger /ai-builder/1)", async () => {
+  const base = `${ORIGIN}/ai-builder`;
+  const original = page(`<!doctype html><html><head><title>V</title><meta name="robots" content="noindex"></head><body>x</body></html>`, "/ai-builder/1", {
+    url: base,
+    redirectChain: [
+      { url: base, status: 302 },
+      { url: `${base}/1`, status: 302 },
+      { url: base, status: 302 },
+    ],
+  }, 1);
+  expect(await issueOf("noindex", crawl([page("<p>oi</p>"), original]))).toBeNull();
+});

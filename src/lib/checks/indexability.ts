@@ -32,8 +32,16 @@ export const indexabilityChecks = [
     title: "Páginas marcadas como noindex",
     description: "Estas páginas pedem para não aparecer no Google (meta robots ou cabeçalho X-Robots-Tag).",
     recommendation: "Confirme que é intencional. Se a página deve ranquear, remova o noindex.",
-    run: (ctx) =>
-      pagesWhere(ctx, (p) => (isNoindex(p.metaRobots) || isNoindex(p.xRobotsTag)) && !PRIVATE_PATH.test(new URL(p.url).pathname) && !ERROR_PAGE(p)),
+    run: (ctx) => {
+      // variantes de teste A/B (sorteadas por redirecionamento de ida e volta) costumam ter noindex de propósito
+      const abVariants = new Set<string>();
+      for (const q of ctx.crawl.pages) if (isRoundTripRedirect(q.fetch)) for (const u of [...q.fetch.redirectChain.map((h) => h.url), q.fetch.finalUrl]) abVariants.add(u);
+      return pagesWhere(
+        ctx,
+        (p) =>
+          (isNoindex(p.metaRobots) || isNoindex(p.xRobotsTag)) && !PRIVATE_PATH.test(new URL(p.url).pathname) && !ERROR_PAGE(p) && !abVariants.has(p.url) && !isRoundTripRedirect(p.fetch),
+      );
+    },
   }),
   defineCheck({
     id: "noindex-in-sitemap",
