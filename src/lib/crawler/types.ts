@@ -57,6 +57,23 @@ export interface ImageRef {
   inLink?: boolean;
   /** está no cabeçalho, menu ou rodapé (logo, ícones) */
   inChrome?: boolean;
+  // ---- etapa 1: imagem que o navegador baixa de verdade e sinais para os checks de imagem ----
+  /**
+   * O arquivo que um navegador de computador (1366 px, densidade 1) baixa: o candidato do srcset/sizes
+   * ou o primeiro <source> compatível do <picture>. Igual ao src quando não há alternativas.
+   */
+  effectiveSrc?: string;
+  /** atributo src presente e vazio (src=""), sem srcset nem data-src de lazy-load */
+  emptySrc?: boolean;
+  /** decorativa para leitores de tela: aria-hidden, role=presentation/none ou pixel 1x1 */
+  decorative?: boolean;
+  /** fetchpriority declarado ("high" = o site marcou como imagem principal) */
+  fetchPriority?: string;
+  /**
+   * Pode ser o banner/imagem principal: vem antes da segunda seção (antes do primeiro H2 depois do H1),
+   * fora de menu, rodapé, tabela e depoimento, e não é ícone, avatar, logo ou selo (≤ 128 px).
+   */
+  heroCandidate?: boolean;
 }
 
 export interface ScriptRef {
@@ -197,6 +214,9 @@ export interface PageData {
   jsFramework?: string | null;
   /** contêineres vazios (div, section, li sem texto nem filhos): esqueleto que o JavaScript preenche */
   emptyContainers?: number;
+  // ---- etapa 1: imagens ----
+  /** imagens com <link rel="preload" as="image"> (o arquivo escolhido para computador), sem SVG */
+  preloadImages?: string[];
 }
 
 export interface RobotsInfo {
