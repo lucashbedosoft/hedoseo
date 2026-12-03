@@ -49,8 +49,10 @@ describe("Conserta pra mim", () => {
     expect(xml).not.toContain("/produtos"); // noindex
   });
 
-  it("página 404: sugere 301 para a página mais parecida ou para a inicial", () => {
-    expect(issue("page-4xx").fix!.items[0].code).toMatch(/^Redirect 301 \/nao-existe /);
+  it("página 404 sem página parecida: deixa o 404 em vez de mandar tudo para a inicial (o Google trata como soft 404)", () => {
+    const item = issue("page-4xx").fix!.items[0];
+    expect(item.kind).toBe("text");
+    expect(item.code).toMatch(/^Deixe \/nao-existe responder 404/);
   });
 
   it("cadeia de redirecionamento: 301 direto para o destino final", () => {

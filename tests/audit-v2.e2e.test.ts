@@ -30,7 +30,9 @@ describe("ampliação v2: mais de 200 verificações", () => {
     expect(ALL_CHECKS.length).toBeGreaterThan(230);
     expect(new Set(ALL_CHECKS.map((c) => c.id)).size).toBe(ALL_CHECKS.length);
     const fixable = new Set(FIXABLE_CHECK_IDS);
-    expect(ALL_CHECKS.filter((c) => !fixable.has(c.id)).map((c) => c.id)).toEqual([]);
+    // checks que vão sair (mitos de SEO): já não têm correção pronta
+    const leaving = new Set(["title-same-as-h1", "low-text-ratio"]);
+    expect(ALL_CHECKS.filter((c) => !fixable.has(c.id) && !leaving.has(c.id)).map((c) => c.id)).toEqual([]);
   });
 
   it("sem o PageSpeed, conta só as verificações que de fato rodaram", () => {
