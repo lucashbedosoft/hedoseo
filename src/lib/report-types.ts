@@ -4,6 +4,12 @@
  */
 export type Severity = "critical" | "warning" | "notice";
 
+/**
+ * Quanto um problema pesa no tráfego, em três níveis. Substitui o valor em R$ quando o usuário não
+ * informou os números do negócio: sem tráfego real, um valor em reais seria chute.
+ */
+export type Impact = "high" | "medium" | "low";
+
 export type Category =
   | "crawlability"
   | "indexability"
@@ -32,8 +38,18 @@ export interface Issue {
    * Ausente = ainda não há gerador para este check (a `recommendation` continua valendo).
    */
   fix?: IssueFix;
-  /** Quanto este problema pode estar custando por mês (estimativa). */
+  /**
+   * Quanto este problema pode estar custando por mês (estimativa). Só existe quando o usuário
+   * informou os números do negócio (visitas, conversão, ticket); sem eles, use `impact`.
+   */
   loss?: LossRange;
+  /** Peso do problema no tráfego (alto/médio/baixo), sempre presente em relatórios novos. */
+  impact?: Impact;
+  /**
+   * Dica: boa prática sem efeito comprovado no ranking. Aparece no relatório, mas não tira
+   * pontos da nota, não entra na perda estimada e não conta como "problema" nos totais.
+   */
+  advisory?: boolean;
 }
 
 /** Um trecho pronto para colar, ligado (ou não) a uma página específica. */
@@ -108,6 +124,15 @@ export interface ReportLoss extends LossRange {
   headline: string;
 }
 
+export interface CrawlCoverage {
+  /** páginas HTML rastreadas */
+  crawled: number;
+  /** URLs únicas encontradas nos sitemaps (0 = sem sitemap legível) */
+  sitemapUrls: number;
+  /** máximo de páginas que o plano permitia nesta auditoria */
+  limit: number;
+}
+
 export interface CategoryScore {
   category: Category;
   /** 0-100 */
@@ -123,8 +148,13 @@ export interface AuditReport {
   score: number;
   categories: CategoryScore[];
   issues: Issue[];
-  /** perda total estimada somando os problemas (sem contar duas vezes a mesma página) */
+  /**
+   * Perda total estimada somando os problemas (sem contar duas vezes a mesma página).
+   * Só existe quando o usuário informou os números do negócio.
+   */
   loss?: ReportLoss;
+  /** Quanto do site foi analisado: páginas rastreadas, URLs conhecidas (sitemap) e o limite do plano. */
+  coverage?: CrawlCoverage;
   /** quantas verificações rodaram nesta auditoria (para a tela: "verificamos N pontos") */
   checksRun?: number;
   /** versão do conjunto de verificações (ver ENGINE_VERSION em checks/types.ts) */
@@ -190,6 +220,8 @@ export interface PreviewIssue {
   affectedCount: number;
   /** Uma URL de exemplo, para o usuário reconhecer o problema no próprio site. */
   exampleUrl: string | null;
+  impact?: Impact;
+  advisory?: boolean;
 }
 
 /**
@@ -206,7 +238,7 @@ export interface FreeAuditPreview {
   /** Os problemas mais urgentes, já em ordem de prioridade. */
   topIssues: PreviewIssue[];
   /** Os demais problemas encontrados: só nome e gravidade (detalhes ficam para a conta). */
-  otherIssues: { severity: Severity; category: Category; title: string }[];
+  otherIssues: { severity: Severity; category: Category; title: string; impact?: Impact; advisory?: boolean }[];
   /** Perda estimada por mês, somando todos os problemas. */
   loss?: { minBRL: number; maxBRL: number; headline: string };
   /** Preparo do site para as IAs (GEO). */
