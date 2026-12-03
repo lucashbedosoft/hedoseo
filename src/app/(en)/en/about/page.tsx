@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Shell } from "@/components/site/Shell";
+import { FounderCard, founderJsonLd } from "@/components/site/FounderCard";
 import { Mail } from "@/components/site/Legal";
+import { AuditCta } from "@/app/(pt)/guia/AuditCta";
 import { href, languageAlternatesEn } from "@/lib/i18n";
 import { ogBase } from "@/lib/og";
 import { SITE_NAME, SITE_URL, organizationJsonLd } from "@/lib/site";
@@ -11,7 +13,7 @@ const PATH = href("en", "about");
 export const metadata: Metadata = {
   title: "About Hedoseo: how the audit works",
   description:
-    "Who makes Hedoseo, what the audit checks, how it works under the hood and what the tool doesn't promise. Contact and support by email.",
+    "Who makes Hedoseo, what the audit checks and what it doesn't do, how the score works and what the tool doesn't promise. Support by email.",
   alternates: { canonical: PATH, languages: languageAlternatesEn(PATH) },
   openGraph: { ...ogBase("en"), url: PATH, title: "About Hedoseo" },
 };
@@ -24,7 +26,13 @@ const jsonLd = {
       url: `${SITE_URL}${PATH}`,
       name: "About Hedoseo",
       inLanguage: "en",
-      about: { "@id": `${SITE_URL}/#org` },
+      about: {
+        "@type": "Organization",
+        "@id": `${SITE_URL}/#org`,
+        name: SITE_NAME,
+        url: `${SITE_URL}/`,
+        ...(founderJsonLd("en") && { founder: founderJsonLd("en") }),
+      },
     },
     {
       "@type": "BreadcrumbList",
@@ -52,68 +60,95 @@ export default function About() {
           </header>
           <div className="prose">
             <p>
-              Hedoseo is an SEO tool for people who run a website and don&apos;t have the time or the budget to hire an
-              agency just to find out what&apos;s wrong. It&apos;s built and run by one person in Brazil, and support is by
-              email: <Mail />.
+              Hedoseo is a technical SEO audit tool made in Brazil, for people who run a website and don&apos;t have the
+              time or the budget to hire an agency just to find out what&apos;s wrong. Right now it&apos;s built and run
+              by one person, and support is by email: <Mail />.
             </p>
+          </div>
 
-            <h2>Why it exists</h2>
-            <p>
-              The well-known SEO tools are good, but they&apos;re expensive and full of jargon. They tell you &quot;duplicate
-              title on 14 pages&quot; and stop there. If you run a shop, a practice or a service business, you&apos;re left
-              wondering whether it matters, what it costs you and how to fix it.
-            </p>
-            <p>Hedoseo tries to answer all three at once: what&apos;s wrong, what it costs and how to fix it.</p>
+          <FounderCard lang="en" />
 
-            <h2>What the audit checks</h2>
+          <div className="prose">
+            <h2>What the tool does</h2>
             <p>
-              Hedoseo visits your site&apos;s public pages the way Google&apos;s crawler would and runs more than 200
-              technical checks:
+              Hedoseo visits your site&apos;s public pages the way a search crawler does: it opens the home page, reads
+              robots.txt and the sitemap and follows internal links up to your plan&apos;s page limit. On each page it
+              runs the technical checks and puts everything into one report:
             </p>
             <ul>
               <li>whether Google can crawl and index the site (robots.txt, sitemap, noindex, canonical, page errors);</li>
               <li>titles, descriptions, headings, images, internal links and broken links;</li>
               <li>speed, page weight, mobile, HTTPS and security headers;</li>
-              <li>structured data (Schema JSON-LD) and social sharing;</li>
-              <li>readiness for AI search (GEO): llms.txt, AI crawlers and content that depends on JavaScript.</li>
+              <li>structured data (JSON-LD) and link previews on social media;</li>
+              <li>AI crawlers&apos; technical access (the GEO part).</li>
             </ul>
             <p>
-              For each problem, Hedoseo shows the affected pages and a ready-made fix: the code to paste and a prompt to
-              ask an AI, or whoever runs your site, to make the change.
+              For each issue, the report shows the affected pages and what to do. Paid plans also include a ready-made
+              fix: the code to paste and a prompt to ask an AI, or whoever runs your site, to make the change. The full
+              list of checks, by area, is on the <Link href={href("en", "audit")}>audit page</Link>.
             </p>
 
-            <h2>How we estimate what problems cost you</h2>
-            <p>
-              Hedoseo has no access to your revenue or your real traffic. The loss in dollars is an estimate built on
-              stated assumptions: visits per page, conversion rate and the average order value of a small or mid-sized
-              site. Each problem takes a share of the visits on the pages it affects, and problems are added up without
-              counting the same visit twice. The result is shown as a range, to make clear it&apos;s an order of
-              magnitude, not a promise. You can swap in your own business numbers.
-            </p>
-
-            <h2>What Hedoseo doesn&apos;t promise</h2>
+            <h2>What it doesn&apos;t do</h2>
             <ul>
-              <li>A ranking on Google, Bing or any other search engine. Nobody can honestly promise that.</li>
               <li>
-                Showing up in ChatGPT, Gemini or Perplexity. Hedoseo checks whether your site lets AI tools read the
-                content, but it doesn&apos;t query the AI tools.
+                <strong>It doesn&apos;t promise a ranking</strong> on Google, Bing or any other search engine. Nobody can
+                honestly promise that. The audit covers the technical foundation; rankings also depend on content, links
+                and competition.
               </li>
-              <li>Replacing a content or brand strategy. The audit covers the technical foundation, which comes first.</li>
+              <li>
+                <strong>It doesn&apos;t query the AI tools.</strong> The GEO part checks whether your site lets AI
+                crawlers (such as GPTBot and ClaudeBot) in to read the content. It doesn&apos;t ask ChatGPT, Gemini or
+                Perplexity anything, and it can&apos;t guarantee your site will show up in their answers.
+              </li>
+              <li>
+                <strong>It doesn&apos;t touch your site.</strong> The ready-made fix is text for you (or your AI) to
+                apply. Hedoseo never asks for a password, installs nothing and changes no page.
+              </li>
+              <li>
+                <strong>It doesn&apos;t see your real traffic.</strong> It doesn&apos;t connect to Google Search Console or
+                Analytics: everything it knows comes from your public pages.
+              </li>
+              <li>
+                <strong>It doesn&apos;t read every page of a large site.</strong> Each plan has a page limit per audit, and
+                the score only covers the pages that were crawled.
+              </li>
             </ul>
+
+            <h2>How the score works</h2>
+            <p>
+              Each area (crawling, indexing, titles, links, speed, security and the others) starts at 100 points. Each
+              issue takes points off its area: more if it&apos;s serious, and more if it affects a larger share of the
+              pages. The overall score is the average of the areas, with more weight on whatever stops Google from
+              finding and indexing the site.
+            </p>
+            <p>
+              A critical issue puts a ceiling on the overall score, even if everything else is fine: a site with a serious
+              flaw shouldn&apos;t look almost perfect. Tips, which are good practices with no proven effect on rankings,
+              show up in the report but don&apos;t cost points. The weights get adjusted as the tool improves.
+            </p>
+
+            <h2>What about the money figure?</h2>
+            <p>
+              Hedoseo has no access to your revenue or your traffic. So without your numbers, each issue shows a high,
+              medium or low impact, not a money figure based on averages. When you enter your monthly visits, conversion
+              rate and average order value, the estimate uses those numbers and shows a range, to make clear it&apos;s an
+              estimate.
+            </p>
 
             <h2>Your data</h2>
             <p>
-              The audit only reads public pages. We never ask for your site&apos;s password or admin access. The details
-              are in the <Link href={href("en", "privacy")}>privacy policy</Link> and the{" "}
+              The audit only reads public pages. Without an account, the report isn&apos;t stored on our servers. The
+              details are in the <Link href={href("en", "privacy")}>privacy policy</Link> and the{" "}
               <Link href={href("en", "terms")}>terms of use</Link>.
             </p>
 
             <h2>Get in touch</h2>
             <p>
-              Questions, ideas or a result that looked wrong: write to <Mail />. To see the tool in action, the{" "}
-              <Link href={href("en", "audit")}>free audit</Link> takes about a minute and needs no sign-up.
+              Questions, ideas or a result that looked wrong: write to <Mail />. Reports of wrong results are the emails
+              that help the most.
             </p>
           </div>
+          <AuditCta lang="en" />
         </div>
       </main>
     </Shell>
