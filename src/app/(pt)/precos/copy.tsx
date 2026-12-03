@@ -13,7 +13,11 @@ import type { Lang } from "@/lib/lang";
 export type Cell = boolean | string;
 export type Row = [Cell, Cell, Cell, Cell];
 
-export const CHECKS = ALL_CHECKS.length;
+/**
+ * Verificações que rodam numa auditoria normal: as do PageSpeed só entram quando a API do Google responde,
+ * então o número que mostramos é "mais de" o piso arredondado para baixo (nunca o total do código).
+ */
+export const CHECKS = Math.floor(ALL_CHECKS.length / 100) * 100;
 const { free, starter, pro, agency } = PLANS;
 const L = (id: PlanId) => PLANS[id].limits;
 
@@ -111,7 +115,7 @@ export function getCopy(lang: Lang) {
       plansLabel: "Planos",
       includesTitle: "Todos os planos incluem",
       includes: [
-        `${CHECKS} verificações`,
+        `mais de ${CHECKS} verificações`,
         "Nota de 0 a 100",
         "Acesso técnico das IAs",
         "Histórico da nota",
@@ -332,7 +336,7 @@ export function getCopy(lang: Lang) {
       plansLabel: "Plans",
       includesTitle: "Every plan includes",
       includes: [
-        `${CHECKS} checks`,
+        `over ${CHECKS} checks`,
         "Score from 0 to 100",
         "Technical AI access",
         "Score history",

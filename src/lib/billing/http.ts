@@ -17,5 +17,16 @@ export function billingErrorResponse(err: unknown, lang: Lang = "pt") {
     );
   }
   console.error("[billing]", err);
+  // Falta de configuração (variável de ambiente): o visitante vê que o serviço está indisponível, não "erro interno".
+  if (err instanceof Error && /obrigat[oó]ri[oa] em produ[cç][aã]o/i.test(err.message)) {
+    return NextResponse.json(
+      {
+        error: en
+          ? "Accounts and full audits are temporarily unavailable. The free audit on the home page still works."
+          : "Contas e auditorias completas estão temporariamente indisponíveis. A auditoria grátis da home continua funcionando.",
+      },
+      { status: 503 },
+    );
+  }
   return NextResponse.json({ error: en ? "Internal error" : "Erro interno" }, { status: 500 });
 }
