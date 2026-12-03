@@ -1,12 +1,20 @@
 import type { Metadata } from "next";
 import { LoginView } from "@/components/auth/LoginView";
+import { languageAlternates } from "@/lib/i18n";
+import { ogBase } from "@/lib/og";
 
 export const dynamic = "force-dynamic";
 
+/*
+ * Indexável, com canonical sem parâmetros: quem procura "hedoseo login" acha a página, e as variantes
+ * (?next=, ?modo=, ?erro=) contam como a mesma. Com noindex, o Lighthouse dava SEO 63 aqui.
+ */
 export const metadata: Metadata = {
   title: "Entrar ou criar conta",
-  description: "Entre na sua conta Hedoseo ou crie uma grátis, sem cartão, para salvar as auditorias de SEO e comparar o antes e o depois.",
-  robots: { index: false, follow: true },
+  description:
+    "Entre na sua conta da Hedoseo ou crie uma conta grátis, sem cartão, para salvar as auditorias do seu site e comparar o antes e o depois.",
+  alternates: { canonical: "/entrar", languages: languageAlternates("/entrar") },
+  openGraph: { ...ogBase("pt"), url: "/entrar", title: "Entrar ou criar conta | Hedoseo" },
 };
 
 export default async function Entrar({

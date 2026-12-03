@@ -1,0 +1,10 @@
+/* Página do robô (/bot e /en/bot): trechos de código (User-Agent e robots.txt). */
+.hp .bot .prose code { padding: 0.1em 0.35em; background: var(--raise); border: 1px solid var(--hair); font: 400 0.86em/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--ivory); word-break: break-word; }
+.hp .bot .prose pre { padding: 18px 20px; background: var(--surface); border: 1px solid var(--hair-2); overflow-x: auto; }
+.hp .bot .prose pre code { padding: 0; background: none; border: 0; font-size: 15px; line-height: 1.7; word-break: normal; white-space: pre; }
+/* o reset do Tailwind tira o marcador das listas; aqui ele volta (só nesta página) */
+.hp .bot .prose ul { list-style: disc; }
+/* no celular o cabeçalho (64 px) cobria o "Robô" acima do título */
+@media (max-width: 760px) {
+  .hp .g-main.bot { padding-top: 96px; }
+}

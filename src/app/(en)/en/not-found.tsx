@@ -22,9 +22,9 @@ export default function NotFound() {
             <Link className="btn btn-solid" href={href("en", "audit")}>
               Audit my site for free <Arrow />
             </Link>
-            <Link className="btn btn-ghost" href={href("en", "home")}>
+            <a className="btn btn-ghost" href={href("en", "home")}>
               Go to the home page
-            </Link>
+            </a>
           </div>
           <ul className="links" aria-label="SEO guides">
             {GUIDES_EN.map((g) => (

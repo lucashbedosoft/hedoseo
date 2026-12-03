@@ -1,0 +1,6 @@
+# Encontrou uma falha de segurança na Hedoseo? Escreva para o e-mail abaixo. Respondemos em português ou inglês.
+# Found a security issue in Hedoseo? Email the address below. We answer in Portuguese or English.
+Contact: mailto:suporte@hedoseo.com.br
+Expires: 2027-11-30T23:59:59.000Z
+Preferred-Languages: pt, en
+Canonical: https://hedoseo.com.br/.well-known/security.txt

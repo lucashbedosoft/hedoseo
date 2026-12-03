@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Legal, Mail } from "@/components/site/Legal";
 import { href, languageAlternates } from "@/lib/i18n";
+import { ogBase } from "@/lib/og";
 
 export const metadata: Metadata = {
   title: "Termos de uso",
   description: "Regras de uso da Hedoseo: auditoria de SEO, planos, pagamento, cancelamento e responsabilidades.",
   alternates: { canonical: "/termos", languages: languageAlternates("/termos") },
+  openGraph: { ...ogBase("pt"), url: "/termos", title: "Termos de uso | Hedoseo" },
 };
 
 export default function Termos() {
