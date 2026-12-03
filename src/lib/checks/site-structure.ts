@@ -1,11 +1,56 @@
 /**
  * Ampliação v2: rastreamento, robots.txt, sitemap, endereços (URLs) e arquitetura de links.
  */
-import { hasOwnGroup, isAllowedByRobots, rulesFor } from "../crawler/robots";
-import { isSameSite } from "../crawler/url";
+import { decidingRule, hasOwnGroup, isAllowedByRobots, rulesFor } from "../crawler/robots";
+import { decodePath, isLocaleRedirect, isPrivatePath, isSameSite, normalizeUrl } from "../crawler/url";
+import { isUtilityPage, sampleCoverage } from "./crawl-helpers";
 import { clickDepths, inlinkCounts, isIndexable, pagesWhere, v2, type CheckContext } from "./types";
 
-const KNOWN_ROBOTS_KEYS = /^(user-agent|allow|disallow|sitemap|crawl-delay|host|clean-param|noindex|request-rate|visit-time)$/i;
+/**
+ * Campos de robots.txt que os buscadores conhecem, inclusive os não padrão mas usados de propósito:
+ * Crawl-delay, Host e Clean-param (Yandex), Request-rate, Content-Signal (bloco gerenciado da
+ * Cloudflare) e Content-Usage (proposta do IETF para uso por IA). Nenhum deles é erro.
+ */
+const KNOWN_ROBOTS_KEYS =
+  /^(user-agent|allow|disallow|sitemap|crawl-delay|host|clean-param|noindex|request-rate|visit-time|content-signal|content-usage)$/i;
+
+/** Os campos que valem para o Google: um nome parecido com eles é erro de digitação. */
+const CORE_ROBOTS_KEYS = ["user-agent", "allow", "disallow", "sitemap"];
+
+/** Distância de edição (quantas letras trocar, tirar ou pôr) entre dois nomes curtos. */
+function editDistance(a: string, b: string): number {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array<number>(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+  }
+  return d[a.length][b.length];
+}
+
+/**
+ * Linha do robots.txt que o Google ignora sem querer: fora do formato "Campo: valor", ou com um
+ * campo que parece erro de digitação de User-agent, Allow, Disallow ou Sitemap ("Dissalow",
+ * "Useragent"). Campos desconhecidos bem escritos (ex.: "Agentmap: ...") são extensões de
+ * propósito, ignoradas sem prejuízo.
+ */
+function isBrokenRobotsLine(line: string): boolean {
+  const m = line.match(/^([a-z_-]+)\s*:/i);
+  if (!m) return true;
+  const key = m[1].toLowerCase();
+  if (KNOWN_ROBOTS_KEYS.test(key)) return false;
+  const bare = key.replace(/[-_]/g, "");
+  return CORE_ROBOTS_KEYS.some((k) => bare === k.replace(/-/g, "") || editDistance(key, k) <= 2);
+}
+
+/**
+ * Arquivos que não montam a página: scripts internos da Cloudflare (/cdn-cgi/), pixels da Shopify
+ * (/cdn/wpm/), pré-carga do checkout e scripts de análise ou anúncio. Bloqueados, não mudam o que
+ * o Google vê.
+ */
+const NOT_FOR_RENDERING =
+  /\/cdn-cgi\/|\/cdn\/wpm\/|\/wpm@|\/checkouts?\/|\/(cart|carrinho)\/|google-?analytics|googletagmanager|gtag|\bgtm\b|fbevents|facebook|hotjar|clarity|pixel|tracking|tracker|beacon|analytics|\/stats?\b|adsbygoogle|doubleclick/i;
 
 /** Páginas rastreadas cuja URL (a pedida e a final) satisfaz o predicado. */
 function urlsWhere(ctx: CheckContext, pred: (u: URL) => boolean) {
@@ -71,7 +116,35 @@ export const siteStructureChecks = [
     recommendation: "Configure o site para responder com status 404 quando a página não existe (a página de erro pode continuar bonita).",
     run: ({ crawl }) => {
       const nf = crawl.probes?.notFound;
-      return { affectedUrls: nf && nf.status === 200 ? [nf.url] : [] };
+      // redirecionamento (para a home, o login...) tem texto próprio em soft-404-redirect
+      const direct = !!nf && (nf.redirects === 0 || isLocaleRedirect(nf.redirectChain ?? [], nf.finalUrl));
+      return { affectedUrls: nf && nf.status === 200 && direct ? [nf.url] : [] };
+    },
+  }),
+  v2({
+    id: "soft-404-redirect",
+    category: "crawlability",
+    severity: "notice",
+    title: "Página inexistente redireciona em vez de dar 404",
+    description: "Abrimos um endereço inventado do site e ele redirecionou para outra página em vez de responder 404. O Google costuma tratar isso como 404 falso (soft 404), e o visitante não fica sabendo que a página não existe.",
+    recommendation: "Faça endereços que não existem responderem 404 (a página de erro pode ter links para a home e a busca). Redirecione só endereços antigos que têm uma página equivalente.",
+    run: ({ crawl }) => {
+      const nf = crawl.probes?.notFound;
+      if (!nf || nf.status !== 200 || !nf.redirects || isLocaleRedirect(nf.redirectChain ?? [], nf.finalUrl)) return { affectedUrls: [] };
+      const final = new URL(nf.finalUrl);
+      const toHome = isSameSite(nf.finalUrl, crawl.origin) && (final.pathname === "/" || nf.finalUrl === crawl.pages[0]?.url);
+      const toLogin = isPrivatePath(nf.finalUrl) || /\/(login|signin|sign-in|entrar|auth)/i.test(final.pathname + final.search);
+      const pt = toHome ? "redirecionou para a página inicial" : toLogin ? `redirecionou para a tela de login (${nf.finalUrl})` : `redirecionou para ${nf.finalUrl}`;
+      const en = toHome ? "redirected to the home page" : toLogin ? `redirected to the login screen (${nf.finalUrl})` : `redirected to ${nf.finalUrl}`;
+      const loginPt = toLogin ? " Se o endereço é de uma área só para quem tem conta, o redirecionamento é normal; para páginas que não existem, o certo é 404." : "";
+      const loginEn = toLogin ? " If the address belongs to a members-only area, the redirect is normal; for pages that don't exist, the right answer is 404." : "";
+      return {
+        affectedUrls: [nf.url],
+        description: {
+          pt: `Abrimos um endereço inventado (${nf.url}) e ele ${pt} em vez de responder 404. O Google costuma tratar isso como 404 falso (soft 404).${loginPt}`,
+          en: `We opened a made-up address (${nf.url}) and it ${en} instead of responding 404. Google usually treats this as a soft 404.${loginEn}`,
+        },
+      };
     },
   }),
   v2({
@@ -141,14 +214,34 @@ export const siteStructureChecks = [
     category: "crawlability",
     severity: "warning",
     title: "robots.txt bloqueia arquivos CSS ou JavaScript",
-    description: "O Google precisa baixar o CSS e o JavaScript para ver a página como o visitante. Bloqueados, ele pode achar que o site não funciona no celular.",
-    recommendation: "Libere no robots.txt as pastas de CSS e JS (ex: remova \"Disallow: /wp-includes/\" ou \"Disallow: /assets/\").",
-    run: (ctx) =>
-      pagesWhere(ctx, (p) =>
-        [...(p.scripts ?? []).map((s) => s.src), ...(p.stylesheets ?? []).map((s) => s.href)].some(
-          (u) => isSameSite(u, ctx.crawl.origin) && !isAllowedByRobots(ctx.crawl.robots, u),
-        ),
-      ),
+    description: "O Google precisa baixar o CSS e o JavaScript do site para ver a página como o visitante. Com eles bloqueados, ele pode ver a página sem estilo ou sem parte do conteúdo.",
+    recommendation: "Libere no robots.txt só os arquivos listados (a regra que os bloqueia aparece na descrição), sem mexer nas outras regras.",
+    run: (ctx) => {
+      const { robots, origin } = ctx.crawl;
+      const blockedFiles = new Map<string, string>(); // arquivo -> regra que bloqueia
+      const pages = ctx.htmlPages.filter((p) => {
+        let hit = false;
+        for (const u of [...(p.scripts ?? []).map((s) => s.src), ...(p.stylesheets ?? []).map((s) => s.href)]) {
+          // só arquivos do próprio site que montam a página (fora pixels, análise e scripts internos de CDN)
+          if (!isSameSite(u, origin) || NOT_FOR_RENDERING.test(u)) continue;
+          const rule = decidingRule(robots, u);
+          if (!rule || rule.allow) continue;
+          hit = true;
+          if (!blockedFiles.has(u)) blockedFiles.set(u, `Disallow: ${rule.path}`);
+        }
+        return hit;
+      });
+      if (!pages.length) return { affectedUrls: [] };
+      const rules = [...new Set(blockedFiles.values())].map((r) => `"${r}"`).join(", ");
+      const files = [...blockedFiles.keys()].slice(0, 5).join(", ");
+      return {
+        affectedUrls: pages.map((p) => p.url),
+        description: {
+          pt: `A regra ${rules} do robots.txt bloqueia para o Google arquivos CSS ou JavaScript que as páginas usam: ${files}. Sem eles, o Google pode ver a página sem estilo ou sem parte do conteúdo.`,
+          en: `The robots.txt rule ${rules} blocks Google from CSS or JavaScript files the pages use: ${files}. Without them, Google may see the page unstyled or missing content.`,
+        },
+      };
+    },
   }),
   v2({
     id: "robots-too-large",
@@ -164,14 +257,15 @@ export const siteStructureChecks = [
     category: "crawlability",
     severity: "notice",
     title: "robots.txt com linhas que os buscadores não entendem",
-    description: "Algumas linhas do robots.txt não seguem o formato \"Campo: valor\" ou usam campos desconhecidos. Elas são ignoradas e a regra que você queria pode não valer.",
-    recommendation: "Corrija ou remova as linhas listadas. Os campos válidos são User-agent, Allow, Disallow e Sitemap.",
+    description: "Algumas linhas do robots.txt não seguem o formato \"Campo: valor\" ou têm o nome do campo escrito errado. Elas são ignoradas e a regra que você queria pode não valer.",
+    recommendation: "Corrija as linhas listadas. Os campos que o Google usa são User-agent, Allow, Disallow e Sitemap.",
     run: ({ crawl }) => {
       if (!crawl.robots.exists) return { affectedUrls: [] };
       const bad = crawl.robots.body
+        .replace(/^\uFEFF/, "")
         .split(/\r?\n/)
         .map((l) => l.replace(/#.*$/, "").trim())
-        .filter((l) => l && (!/^[a-z-]+\s*:/i.test(l) || !KNOWN_ROBOTS_KEYS.test(l.split(":")[0].trim())));
+        .filter((l) => l && isBrokenRobotsLine(l));
       return {
         affectedUrls: bad.length ? [crawl.robots.url] : [],
         description: bad.length
@@ -232,8 +326,10 @@ export const siteStructureChecks = [
     recommendation: "Inclua no sitemap todas as páginas que devem aparecer no Google.",
     run: (ctx) => {
       if (!ctx.crawl.sitemap.urls.length || ctx.crawl.sitemap.truncated) return { affectedUrls: [] };
+      // o sitemap já vem normalizado (acentos em %XX, home com barra); a URL da página também
       const inSitemap = new Set(ctx.crawl.sitemap.urls);
-      return pagesWhere(ctx, (p) => isIndexable(p) && !inSitemap.has(p.url) && !inSitemap.has(p.fetch.url));
+      const has = (u: string) => inSitemap.has(u) || inSitemap.has(normalizeUrl(u) ?? u);
+      return pagesWhere(ctx, (p) => isIndexable(p) && !isUtilityPage(p.url) && !has(p.url) && !has(p.fetch.url));
     },
   }),
   v2({
@@ -266,6 +362,31 @@ export const siteStructureChecks = [
     },
   }),
   v2({
+    id: "sitemap-lastmod-generated",
+    category: "crawlability",
+    severity: "notice",
+    title: "Todas as datas do sitemap são iguais e recentes",
+    description: "Quase todas as URLs do sitemap têm a mesma data de atualização (<lastmod>), de poucas horas atrás: é a hora em que o sitemap foi gerado, não a de quando cada página mudou. O Google deixa de usar datas que não batem com a realidade.",
+    recommendation: "Faça o <lastmod> de cada URL ser a data da última mudança real daquela página (ou tire o <lastmod>, se não tiver essa informação).",
+    run: ({ crawl }) => {
+      const values = Object.values(crawl.sitemap.lastmod ?? {});
+      if (values.length < 10) return { affectedUrls: [] };
+      const freq = new Map<string, number>();
+      for (const v of values) freq.set(v, (freq.get(v) ?? 0) + 1);
+      const [top, n] = [...freq].sort((a, b) => b[1] - a[1])[0];
+      const t = Date.parse(top);
+      // 90% ou mais com a mesma data, e essa data é de agora (até 36 h): gerada a cada pedido
+      if (n / values.length < 0.9 || Number.isNaN(t) || Math.abs(Date.now() - t) > 36 * 3_600_000) return { affectedUrls: [] };
+      return {
+        affectedUrls: crawl.sitemap.sources.filter((s) => s.urlCount > 0).map((s) => s.url),
+        description: {
+          pt: `${n} de ${values.length} URLs do sitemap têm o mesmo <lastmod> (${top}), de menos de um dia e meio atrás. É a hora em que o sitemap foi gerado, não a de quando cada página mudou; quando as datas não batem com a realidade, o Google deixa de usá-las.`,
+          en: `${n} of ${values.length} sitemap URLs have the same <lastmod> (${top}), less than a day and a half ago. That's when the sitemap was generated, not when each page changed; when dates don't match reality, Google stops using them.`,
+        },
+      };
+    },
+  }),
+  v2({
     id: "sitemap-non-canonical",
     category: "crawlability",
     severity: "warning",
@@ -292,12 +413,24 @@ export const siteStructureChecks = [
     category: "links",
     severity: "warning",
     title: "Páginas órfãs (nenhum link interno aponta para elas)",
-    description: "Estas páginas estão no sitemap, mas nenhuma outra página do site linka para elas. O Google dá pouca importância a páginas sem links internos.",
+    description: "Estas páginas estão no sitemap, mas nenhuma das páginas analisadas tem link para elas no HTML. O Google dá pouca importância a páginas sem links internos.",
     recommendation: "Linke cada página órfã a partir do menu, de categorias ou de páginas relacionadas.",
     run: (ctx) => {
+      // com uma amostra pequena do site, "ninguém linka" seria chute: só afirma se cobriu a maior parte
+      const cov = sampleCoverage(ctx);
+      if (!cov.complete) return { affectedUrls: [] };
       const counts = inlinkCounts(ctx);
       const home = ctx.htmlPages.find((p) => p.depth === 0)?.url;
-      return { affectedUrls: sitemapPages(ctx).filter((p) => p.url !== home && !counts.get(p.url)).map((p) => p.url) };
+      const orphans = sitemapPages(ctx).filter((p) => p.url !== home && !counts.get(p.url) && !isUtilityPage(p.url));
+      return {
+        affectedUrls: orphans.map((p) => p.url),
+        description: orphans.length
+          ? {
+              pt: `Estas páginas estão no sitemap, mas nenhuma das ${cov.analyzed} páginas que analisamos tem link para elas no HTML (links montados só com JavaScript não contam). O Google dá pouca importância a páginas sem links internos.`,
+              en: `These pages are in the sitemap, but none of the ${cov.analyzed} pages we analyzed links to them in the HTML (links built only with JavaScript don't count). Google gives little weight to pages without internal links.`,
+            }
+          : undefined,
+      };
     },
   }),
   v2({
@@ -317,11 +450,22 @@ export const siteStructureChecks = [
     category: "links",
     severity: "notice",
     title: "Páginas com só um link interno apontando para elas",
-    description: "Só uma página do site linka para estas. Mais links internos ajudam o Google a entender que elas são importantes.",
+    description: "Entre as páginas analisadas, só uma linka para estas. Mais links internos ajudam o Google a entender que elas são importantes.",
     recommendation: "Adicione links para estas páginas em conteúdos relacionados.",
     run: (ctx) => {
+      const cov = sampleCoverage(ctx);
+      if (!cov.complete) return { affectedUrls: [] };
       const counts = inlinkCounts(ctx);
-      return pagesWhere(ctx, (p) => p.depth > 0 && counts.get(p.url) === 1 && isIndexable(p));
+      const found = pagesWhere(ctx, (p) => p.depth > 0 && counts.get(p.url) === 1 && isIndexable(p));
+      return {
+        ...found,
+        description: found.affectedUrls.length
+          ? {
+              pt: `Entre as ${cov.analyzed} páginas analisadas, só uma linka para estas. Mais links internos ajudam o Google a entender que elas são importantes.`,
+              en: `Among the ${cov.analyzed} pages analyzed, only one links to these. More internal links help Google understand that they matter.`,
+            }
+          : undefined,
+      };
     },
   }),
 
@@ -330,6 +474,7 @@ export const siteStructureChecks = [
     id: "url-too-long",
     category: "crawlability",
     severity: "notice",
+    advisory: true,
     title: "Endereços (URLs) longos demais",
     description: "URLs com mais de 115 caracteres são difíceis de ler, compartilhar e aparecem cortadas no Google.",
     recommendation: "Use endereços curtos e descritivos, com 3 a 5 palavras.",
@@ -339,15 +484,33 @@ export const siteStructureChecks = [
     id: "url-uppercase",
     category: "crawlability",
     severity: "notice",
+    advisory: true,
     title: "URLs com letras maiúsculas",
-    description: "Para o servidor, /Pagina e /pagina podem ser endereços diferentes, o que gera cópias e links quebrados.",
-    recommendation: "Use só letras minúsculas nas URLs e redirecione as versões com maiúsculas.",
-    run: (ctx) => urlsWhere(ctx, (u) => /[A-Z]/.test(u.pathname)),
+    description: "Para o servidor, /Pagina e /pagina podem ser endereços diferentes: quem digita ou linka o endereço em minúsculas pode cair numa cópia ou num erro.",
+    recommendation: "Prefira letras minúsculas nas URLs novas e faça a versão em minúsculas redirecionar (301) para o endereço certo.",
+    run: (ctx) => {
+      // o caminho decodificado: "%C3%A3" (o "ã" codificado) não é letra maiúscula
+      const found = urlsWhere(ctx, (u) => /[A-Z]/.test(decodePath(u.pathname)));
+      if (!found.affectedUrls.length) return found;
+      const variants = [...(ctx.crawl.caseVariants ?? [])];
+      const same = (a: string, b: string) => (normalizeUrl(a) ?? a).replace(/\/$/, "") === (normalizeUrl(b) ?? b).replace(/\/$/, "");
+      // a versão em minúsculas redireciona para a página: o site já trata maiúsculas, nada a corrigir
+      if (variants.some(([url, v]) => v.status >= 200 && v.status < 300 && same(v.finalUrl, url) && !same(v.variant, url))) return { affectedUrls: [] };
+      const ex = variants.find(([, v]) => v.status >= 400 || (v.status >= 200 && v.status < 300));
+      if (!ex) return found;
+      const [url, v] = ex;
+      const brokenPt = `A versão em minúsculas de ${url} (${v.variant}) responde ${v.status}: quem digitar ou linkar o endereço sem as maiúsculas cai num erro.`;
+      const brokenEn = `The lowercase version of ${url} (${v.variant}) responds ${v.status}: anyone who types or links the address without the capitals hits an error.`;
+      const dupPt = `A versão em minúsculas de ${url} (${v.variant}) abre a mesma página sem redirecionar: são dois endereços para o mesmo conteúdo.`;
+      const dupEn = `The lowercase version of ${url} (${v.variant}) opens the same page without redirecting: two addresses for the same content.`;
+      return { ...found, description: v.status >= 400 ? { pt: brokenPt, en: brokenEn } : { pt: dupPt, en: dupEn } };
+    },
   }),
   v2({
     id: "url-underscores",
     category: "crawlability",
     severity: "notice",
+    advisory: true,
     title: "URLs com sublinhado (_)",
     description: "O Google entende hífen como separador de palavras, mas sublinhado não.",
     recommendation: "Troque _ por - nos endereços novos (e redirecione os antigos com 301).",
@@ -366,6 +529,7 @@ export const siteStructureChecks = [
     id: "url-special-chars",
     category: "crawlability",
     severity: "notice",
+    advisory: true,
     title: "URLs com espaço, acento ou caractere especial",
     description: "Espaços e acentos viram códigos como %20 e %C3%A7, que ficam feios e às vezes quebram ao compartilhar.",
     recommendation: "Use só letras sem acento, números e hífen nas URLs.",

@@ -21,6 +21,19 @@ export interface FetchResult {
   error?: string;
   /** código técnico do erro de rede (TIMEOUT, ENOTFOUND, CERT_HAS_EXPIRED...), quando status = 0 */
   errorCode?: string;
+  // ---- motor v3 (crawler) ----
+  /**
+   * Bytes transferidos (comprimidos), quando o servidor informa content-length junto com
+   * content-encoding. Ausente quando não dá para saber (sem content-length ou sem compressão).
+   */
+  transferBytes?: number;
+  /**
+   * Medições de TTFB (ms) desta URL, feitas do nosso servidor. Páginas lentas são medidas de novo
+   * em sequência (até 3 amostras) e ttfbMs/totalMs passam a ser a mediana delas.
+   */
+  ttfbSamples?: number[];
+  /** Medições do tempo total (ms) correspondentes a ttfbSamples. */
+  totalSamples?: number[];
 }
 
 export interface LinkRef {
@@ -169,9 +182,27 @@ export interface RobotsInfo {
   groups?: { agents: string[]; rules: { allow: boolean; path: string }[] }[];
 }
 
+/** De onde veio o endereço do sitemap: robots.txt, endereço padrão que tentamos, ou filho de um índice. */
+export type SitemapOrigin = "robots" | "guess" | "child";
+
 export interface SitemapInfo {
   /** sitemaps tentados e seu status */
-  sources: { url: string; status: number; urlCount: number; error?: string; bytes?: number }[];
+  sources: {
+    url: string;
+    status: number;
+    urlCount: number;
+    error?: string;
+    bytes?: number;
+    // ---- motor v3 (crawler) ----
+    /** declarado no robots.txt, endereço padrão tentado ou filho de um sitemap index */
+    origin?: SitemapOrigin;
+    /** sitemap index que listou este (só para origin = "child") */
+    parent?: string;
+    /** é um sitemap index válido (lista outros sitemaps) */
+    isIndex?: boolean;
+    /** endereço padrão que tentamos e que respondeu uma página comum (HTML), não um sitemap */
+    notSitemap?: boolean;
+  }[];
   urls: string[];
   /** URLs com <lastmod>, por URL */
   lastmod?: Record<string, string>;
@@ -188,7 +219,7 @@ export interface CrawlResult {
   robots: RobotsInfo;
   sitemap: SitemapInfo;
   /** status de links verificados (internos não rastreados + externos) */
-  linkStatus: Map<string, { status: number; error?: string }>;
+  linkStatus: Map<string, LinkCheck>;
   /** de onde cada URL foi linkada (para reportar origem de link quebrado) */
   inlinks: Map<string, Set<string>>;
   /** URLs que o robots.txt impediu de rastrear */
@@ -200,6 +231,37 @@ export interface CrawlResult {
   probes?: SiteProbes;
   /** métricas do Google PageSpeed Insights da página inicial (null = indisponível) */
   pageSpeed?: PageSpeedResult | null;
+  // ---- motor v3 (crawler) ----
+  /** máximo de páginas que esta auditoria podia rastrear (para a cobertura no relatório) */
+  maxPages?: number;
+  /**
+   * Teste da versão em minúsculas de URLs com maiúsculas: URL pedida -> resposta da variante.
+   * Se a variante redireciona para a página, o site já trata maiúsculas e não há problema.
+   */
+  caseVariants?: Map<string, { variant: string; status: number; finalUrl: string }>;
+}
+
+/** Resultado da checagem de um link (HEAD e, se preciso, GET; só vale o GET). */
+export interface LinkCheck {
+  status: number;
+  error?: string;
+  // ---- motor v3 (crawler) ----
+  /** código técnico do erro de rede (TIMEOUT, ENOTFOUND...) quando status = 0 */
+  errorCode?: string;
+  /** endereço final depois dos redirecionamentos */
+  finalUrl?: string;
+  /** quantos redirecionamentos houve até o endereço final */
+  redirects?: number;
+  /** os saltos (URL e status de cada redirecionamento), quando houve */
+  redirectChain?: RedirectHop[];
+  /** a cadeia era só negociação de idioma (?hl=pt-br, /en-US/) */
+  localeRedirect?: boolean;
+  /** o endereço é do site, mas leva para outro domínio (ex.: /help -> helpdesk.site.com) */
+  offsite?: boolean;
+  /** é uma página rastreada (o status veio do rastreio, não de HEAD/GET) */
+  crawled?: boolean;
+  /** resposta de bloqueio anti-robô (Cloudflare challenge, 999 do LinkedIn): não dá para saber se existe */
+  botBlocked?: boolean;
 }
 
 export interface ResourceStatus {
@@ -219,6 +281,11 @@ export interface ProbeResult {
   finalUrl: string;
   redirects: number;
   body?: string;
+  // ---- motor v3 (crawler) ----
+  /** cadeia de redirecionamentos da sonda (URL e status de cada salto) */
+  redirectChain?: RedirectHop[];
+  /** canonical declarada na resposta (só na sonda http://, para saber se aponta para https) */
+  canonical?: string | null;
 }
 
 export interface SiteProbes {
@@ -235,6 +302,9 @@ export interface SiteProbes {
   tlsVersion?: string | null;
   /** motivo do navegador não confiar no certificado (null = confiável ou não testado) */
   certError?: string | null;
+  // ---- motor v3 (crawler) ----
+  /** a raiz do domínio (https://site/), testada quando a auditoria começou num caminho (/blog/) */
+  root?: ProbeResult;
 }
 
 export interface PageSpeedMetric {
@@ -276,6 +346,12 @@ export interface CrawlOptions {
   probes: boolean;
   /** quantos sitemaps ler no máximo (sitemap index conta) */
   maxSitemaps?: number;
+  // ---- motor v3 (crawler) ----
+  /**
+   * Accept-Language das páginas. Padrão: conforme o idioma do relatório (pageSpeedLocale):
+   * "pt-BR,pt;q=0.9,en;q=0.8" ou "en-US,en;q=0.9". Nunca "*" (o fetch do Node manda "*" se faltar).
+   */
+  acceptLanguage?: string;
 }
 
 export const DEFAULT_CRAWL_OPTIONS: CrawlOptions = {

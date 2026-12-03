@@ -54,6 +54,11 @@ export function buildReport(crawl: CrawlResult, rawIssues: Issue[], business: Bu
     url: crawl.startUrl,
     scannedAt: new Date().toISOString(),
     pagesCrawled: crawl.pages.length,
+    coverage: {
+      crawled: crawl.pages.filter((p) => p.isHtml && p.fetch.status >= 200 && p.fetch.status < 300).length,
+      sitemapUrls: new Set(crawl.sitemap.urls).size,
+      limit: crawl.maxPages ?? crawl.pages.length,
+    },
     score,
     categories,
     issues,
