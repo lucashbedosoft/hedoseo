@@ -268,3 +268,11 @@ it("variante A/B cuja canonical redireciona para ela mesma não sai como canonic
   const c = crawl([page("<p>oi</p>"), original, variante]);
   for (const id of ["canonical-broken", "canonical-to-noindex", "canonical-chain", "noindex"]) expect(await issueOf(id, c)).toBeNull();
 });
+
+it("sorteio A/B entre variantes numeradas não é cadeia de redirecionamento", async () => {
+  const u = `${ORIGIN}/email`;
+  const linkStatus = new Map([
+    [u, { status: 200, finalUrl: `${u}/1`, redirectChain: [{ url: u, status: 302 }, { url: `${u}/2`, status: 302 }] }],
+  ]) as unknown as CrawlResult["linkStatus"];
+  expect(await issueOf("redirect-chain", crawl([page("<p>oi</p>")], { linkStatus }))).toBeNull();
+});

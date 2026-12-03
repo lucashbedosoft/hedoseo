@@ -1,5 +1,5 @@
 import type { CrawlResult, PageData } from "../crawler/types";
-import { isLocaleRedirect, isPrivatePath, isSameSite, realRedirectHops } from "../crawler/url";
+import { isAbShuffle, isLocaleRedirect, isPrivatePath, isSameSite, realRedirectHops } from "../crawler/url";
 import { examples, isBlockStatus, isLinked, linkSources, rootDown, rootUrl } from "./crawl-helpers";
 import { defineCheck } from "./types";
 
@@ -27,7 +27,7 @@ function internalRedirects(crawl: CrawlResult) {
     // volta ao próprio endereço (Hostinger: /email-profissional -> /2 -> /1 -> /email-profissional):
     // é teste A/B ou cookie de sessão, que o Google manda fazer com 302. Não é cadeia de verdade.
     const same = (a: string) => a.replace(/\/+$/, "") === url.replace(/\/+$/, "");
-    if (same(s.finalUrl) || s.redirectChain.slice(1).some((h) => same(h.url))) continue;
+    if (same(s.finalUrl) || s.redirectChain.slice(1).some((h) => same(h.url)) || isAbShuffle(url, s.redirectChain, s.finalUrl)) continue;
     out.push({ url, hops: realRedirectHops(s.redirectChain, s.finalUrl) });
   }
   return out;

@@ -185,6 +185,19 @@ export function isAbVariant(pageUrl: string, target: { finalUrl: string; status:
   return key(target.finalUrl) === me || target.redirectChain.some((h) => key(h.url) === me);
 }
 
+/**
+ * Sorteio de teste A/B entre variantes numeradas do mesmo endereço (Hostinger:
+ * /email-profissional -> /email-profissional/2 -> /email-profissional/1), só com 302/307.
+ */
+export function isAbShuffle(start: string, chain: { url: string; status: number }[], finalUrl: string): boolean {
+  if (!chain.length || chain.some((h) => h.status !== 302 && h.status !== 307)) return false;
+  const base = start.replace(/\/+$/, "");
+  return [...chain.map((h) => h.url), finalUrl].every((u) => {
+    const k = u.replace(/\/+$/, "");
+    return k === base || (k.startsWith(`${base}/`) && /^\d{1,2}$/.test(k.slice(base.length + 1)));
+  });
+}
+
 /** Saltos da cadeia que não são negociação de idioma. */
 export function realRedirectHops(chain: { url: string; status: number }[], finalUrl: string) {
   const stops = [...chain.map((h) => h.url), finalUrl];
