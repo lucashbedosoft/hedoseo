@@ -1,9 +1,27 @@
-import { defineCheck, isNoindexPage, pagesWhere } from "./types";
+import { defineCheck, isIndexable, isNoindexPage, pagesWhere } from "./types";
 
 const isNoindex = (v: string | null) => !!v && /noindex|none/i.test(v);
 
 /** Páginas que devem mesmo ficar fora do Google (login, conta, carrinho): noindex nelas é o certo. */
 export const PRIVATE_PATH = /\/(entrar|login|logout|sair|signin|sign-in|cadastro|registr|conta|minha-conta|my-account|account|painel|dashboard|admin|wp-admin|wp-login|carrinho|cart|checkout|finalizar|obrigado|thank-you|senha|password)(\/|$|\?|-)/i;
+
+/**
+ * Página de agradecimento depois de um formulário ou compra (/obrigado/, /obrigada-pelo-contato/,
+ * /thank-you, /sucesso). Lista local da frente de conteúdo; quando o crawler exportar a lista de
+ * caminhos privados (src/lib/crawler/url.ts), trocar por ela.
+ */
+const THANK_YOU_PATH = /\/(obrigad[oa](-[\w-]+)?|agradecimento(-[\w-]+)?|thank-?you(-[\w-]+)?|thanks|sucesso|success)(\/|$|\.html?$)/i;
+
+/** Mesma página (protocolo, host e caminho), só com parâmetros diferentes ou sem eles na canonical. */
+function sameWithoutQuery(url: string, canonical: string): boolean {
+  try {
+    const a = new URL(url);
+    const b = new URL(canonical);
+    return !!a.search && !b.search && a.origin === b.origin && a.pathname === b.pathname;
+  } catch {
+    return false;
+  }
+}
 
 export const indexabilityChecks = [
   defineCheck({
@@ -52,7 +70,18 @@ export const indexabilityChecks = [
     title: "Canonical aponta para outra URL",
     description: "Estas páginas dizem que a versão oficial é outra URL, então não serão indexadas elas mesmas.",
     recommendation: "Confirme que a canonical está certa. Erros comuns: canonical fixa para a home ou para http://.",
-    run: (ctx) => pagesWhere(ctx, (p) => !!p.canonical && p.canonical !== p.url),
+    run: (ctx) => {
+      const byUrl = new Map(ctx.crawl.pages.flatMap((p) => [[p.url, p], [p.fetch.url, p]] as const));
+      return pagesWhere(ctx, (p) => {
+        if (!p.canonical || p.canonical === p.url) return false;
+        // ?ciclo=anual, ?utm_source=... com canonical para a mesma página sem parâmetros: é o uso certo
+        if (sameWithoutQuery(p.url, p.canonical)) {
+          const target = byUrl.get(p.canonical);
+          return !!target && !isIndexable(target);
+        }
+        return true;
+      });
+    },
   }),
   defineCheck({
     id: "canonical-broken",
@@ -83,5 +112,29 @@ export const indexabilityChecks = [
         if (!p.canonical) return false;
         return new URL(p.canonical).hostname.replace(/^www\./, "") !== new URL(p.url).hostname.replace(/^www\./, "");
       }),
+  }),
+  defineCheck({
+    id: "thank-you-indexable",
+    category: "indexability",
+    severity: "notice",
+    since: 3,
+    title: "Página de agradecimento aberta para o Google",
+    description:
+      "A página que aparece depois de um formulário ou compra (\"obrigado\") pode ser indexada. Ela não tem nada para quem pesquisa e, se a conversão é medida pela visita a ela, quem chega pelo Google vira conversão falsa nas métricas.",
+    recommendation: "Coloque <meta name=\"robots\" content=\"noindex\"> nessa página e tire-a do sitemap.",
+    run: (ctx) => {
+      const inSitemap = new Set(ctx.crawl.sitemap.urls);
+      const pages = ctx.htmlPages.filter((p) => THANK_YOU_PATH.test(new URL(p.url).pathname) && isIndexable(p));
+      const listed = pages.filter((p) => inSitemap.has(p.url) || inSitemap.has(p.fetch.url));
+      return {
+        affectedUrls: pages.map((p) => p.url),
+        description: listed.length
+          ? {
+              pt: `A página que aparece depois de um formulário ou compra ("obrigado") pode ser indexada e ainda está no sitemap (${listed.length === 1 ? "1 página" : `${listed.length} páginas`}). Ela não tem nada para quem pesquisa e, se a conversão é medida pela visita a ela, quem chega pelo Google vira conversão falsa nas métricas.`,
+              en: `The page shown after a form or purchase ("thank you") can be indexed and is even listed in the sitemap (${listed.length === 1 ? "1 page" : `${listed.length} pages`}). It offers nothing to searchers and, if conversions are measured by visits to it, people arriving from Google show up as fake conversions.`,
+            }
+          : undefined,
+      };
+    },
   }),
 ];

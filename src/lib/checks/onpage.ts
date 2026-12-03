@@ -4,6 +4,11 @@ import { defineCheck, isIndexable, pagesWhere, type CheckContext } from "./types
 
 export { LIMITS };
 
+export const hasH1 = (p: PageData) => p.headings.some((h) => h.level === 1 && !!h.text);
+
+/** Página montada por um framework de JavaScript ou quase vazia sem ele (o conteúdo vem depois). */
+export const builtByJs = (p: PageData) => !!p.jsFramework || !!p.jsShell;
+
 function duplicates(ctx: CheckContext, key: (p: PageData) => string | null) {
   const groups = new Map<string, string[]>();
   // Só páginas indexáveis: login com noindex ou ?filtro com canonical para a original não competem no Google.
@@ -30,10 +35,11 @@ export const onpageChecks = [
   defineCheck({
     id: "title-too-long",
     category: "onpage",
-    severity: "warning",
-    title: `Títulos longos demais (> ${LIMITS.titleMax} caracteres)`,
-    description: "Títulos longos são cortados com \"...\" no resultado de busca.",
-    recommendation: `Reduza para até ${LIMITS.titleMax} caracteres mantendo a informação principal no começo.`,
+    severity: "notice",
+    title: `Títulos longos (> ${LIMITS.titleMax} caracteres)`,
+    description:
+      "O Google corta o título no resultado pela largura (cerca de 600 pixels, uns 60 caracteres) e às vezes o reescreve. O que passar disso pode não aparecer. Não é erro: só garanta que o começo do título diga o essencial.",
+    recommendation: `Deixe o mais importante nos primeiros ${LIMITS.titleMax} caracteres. Se o resto for só o nome do site, tudo bem.`,
     run: (ctx) => pagesWhere(ctx, (p) => !!p.title && p.title.length > LIMITS.titleMax),
   }),
   defineCheck({
@@ -76,9 +82,9 @@ export const onpageChecks = [
     id: "meta-description-length",
     category: "onpage",
     severity: "notice",
-    title: "Meta description com tamanho fora do ideal",
-    description: `Descrições abaixo de ${LIMITS.descMin} ou acima de ${LIMITS.descMax} caracteres tendem a ser ignoradas ou cortadas.`,
-    recommendation: `Ajuste para ${LIMITS.descMin}-${LIMITS.descMax} caracteres.`,
+    title: "Meta description curta ou longa",
+    description: `A descrição tem menos de ${LIMITS.descMin} ou mais de ${LIMITS.descMax} caracteres. O Google corta o trecho pela largura da tela e muitas vezes escreve o próprio a partir do texto da página; descrições curtas demais costumam ser trocadas.`,
+    recommendation: `Se quiser controlar o trecho, escreva entre ${LIMITS.descMin} e ${LIMITS.descMax} caracteres com o essencial no começo.`,
     run: (ctx) =>
       pagesWhere(
         ctx,
@@ -101,23 +107,40 @@ export const onpageChecks = [
     title: "Páginas sem H1",
     description: "O H1 diz ao usuário e ao Google qual é o assunto principal da página.",
     recommendation: "Adicione um único H1 que resuma o conteúdo da página.",
-    run: (ctx) => pagesWhere(ctx, (p) => !p.headings.some((h) => h.level === 1 && h.text)),
+    // páginas montadas por JavaScript (Next.js, Nuxt...) podem ter o H1 só depois que o JS roda:
+    // essas saem em h1-js-only, com o texto certo, e não como "sem H1"
+    run: (ctx) => {
+      const pages = ctx.htmlPages.filter((p) => !hasH1(p) && !builtByJs(p));
+      // H1 que existe mas não tem texto (só um ícone ou logo sem descrição) é diferente de não ter H1
+      const empty = pages.filter((p) => p.headings.some((h) => h.level === 1)).length;
+      return {
+        affectedUrls: pages.map((p) => p.url),
+        description: empty
+          ? {
+              pt: `O H1 diz ao usuário e ao Google qual é o assunto principal da página. Em ${empty === 1 ? "1 destas páginas" : `${empty} destas páginas`} a tag H1 existe, mas não tem texto (só um ícone ou um logo sem descrição).`,
+              en: `The H1 tells visitors and Google what the page is mainly about. On ${empty === 1 ? "1 of these pages" : `${empty} of these pages`} the H1 tag exists but has no text (only an icon or a logo with no description).`,
+            }
+          : undefined,
+      };
+    },
   }),
   defineCheck({
     id: "h1-multiple",
     category: "onpage",
     severity: "notice",
+    advisory: true,
     title: "Mais de um H1 na página",
-    description: "Vários H1 diluem qual é o tema principal da página.",
-    recommendation: "Use um H1 e organize os subtítulos com H2/H3.",
+    description: "A página tem mais de um H1. O Google já disse (John Mueller) que isso não é problema: ele entende páginas com vários H1. Fica só como dica de organização.",
+    recommendation: "Se quiser, use um H1 para o assunto principal e H2/H3 para as seções. Não precisa mudar só por causa do Google.",
     run: (ctx) => pagesWhere(ctx, (p) => p.headings.filter((h) => h.level === 1).length > 1),
   }),
   defineCheck({
     id: "heading-level-skip",
     category: "onpage",
     severity: "notice",
+    advisory: true,
     title: "Hierarquia de headings pula níveis",
-    description: "A página pula níveis de heading (ex: H1 direto para H3), o que prejudica a estrutura e a acessibilidade.",
+    description: "A página pula níveis de heading (ex: H1 direto para H3). Não afeta o Google; é uma boa prática de acessibilidade, para quem navega com leitor de tela.",
     recommendation: "Siga a ordem H1 > H2 > H3 sem pular níveis.",
     run: (ctx) =>
       pagesWhere(ctx, (p) => p.headings.some((h, i) => i > 0 && h.level > p.headings[i - 1].level + 1)),
@@ -126,10 +149,13 @@ export const onpageChecks = [
     id: "thin-content",
     category: "onpage",
     severity: "notice",
-    title: `Conteúdo raso (< ${LIMITS.thinWords} palavras)`,
-    description: "Páginas com pouco texto têm dificuldade de ranquear. Pode ser normal em páginas de contato ou login.",
-    recommendation: "Aprofunde o conteúdo das páginas que deveriam ranquear.",
-    run: (ctx) => pagesWhere(ctx, (p) => isIndexable(p) && p.wordCount < LIMITS.thinWords),
+    advisory: true,
+    title: `Pouco texto (< ${LIMITS.thinWords} palavras)`,
+    description:
+      "Estas páginas têm pouco texto no HTML. O Google diz que número de palavras não é fator de ranqueamento, então não é erro: vale conferir se a página responde o que o visitante procura. É normal em contato, login e galerias.",
+    recommendation: "Nas páginas que deveriam aparecer no Google, confira se o texto explica bem o assunto (o que é, para quem, preço, dúvidas comuns).",
+    // página montada por JavaScript (pouco texto no HTML, muito na tela) sai em ai-js-dependent, não aqui
+    run: (ctx) => pagesWhere(ctx, (p) => isIndexable(p) && p.wordCount < LIMITS.thinWords && !p.jsShell),
   }),
   defineCheck({
     id: "img-missing-alt",

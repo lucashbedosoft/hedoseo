@@ -1,4 +1,5 @@
 import * as cheerio from "cheerio";
+import type { Element } from "domhandler";
 import type { FetchResult, PageData, SchemaNode } from "./types";
 import { isSameSite, resolveHref } from "./url";
 
@@ -62,7 +63,12 @@ export function parsePage(fetch: FetchResult, origin: string, depth: number): Pa
   base.viewport = $('meta[name="viewport" i]').attr("content")?.trim() || null;
 
   $("h1, h2, h3, h4, h5, h6").each((_, el) => {
-    base.headings.push({ level: Number(el.tagName.slice(1)), text: $(el).text().replace(/\s+/g, " ").trim() });
+    // título feito só de imagem (logo) vale pelo alt, como o Google lê; svg vale pelo <title> ou aria-label
+    const text =
+      $(el).text().replace(/\s+/g, " ").trim() ||
+      ($(el).find("img[alt]").first().attr("alt") ?? "").trim() ||
+      ($(el).attr("aria-label") ?? $(el).find("[aria-label]").first().attr("aria-label") ?? "").trim();
+    base.headings.push({ level: Number(el.tagName.slice(1)), text });
   });
 
   const seenLinks = new Set<string>();
@@ -108,8 +114,11 @@ export function parsePage(fetch: FetchResult, origin: string, depth: number): Pa
         }
       };
       walk(data);
-      base.jsonLd.push({ raw, valid: true, types: [...types] });
+      const before = schema.length;
       collectSchema(data, schema, false);
+      // tipos escritos com o apelido "type" (ver collectSchema) também contam
+      schema.slice(before).forEach((n) => types.add(n.type));
+      base.jsonLd.push({ raw, valid: true, types: [...types] });
     } catch {
       base.jsonLd.push({ raw, valid: false, types: [] });
     }
@@ -138,7 +147,6 @@ export function parsePage(fetch: FetchResult, origin: string, depth: number): Pa
   // dados embutidos em <script> (JSON do framework, analytics) não contam como "código de layout"
   const markupBytes = Math.max(1, fetch.bytes - (base.inlineScriptBytes ?? 0));
   base.textRatio = fetch.bytes ? Math.min(1, Buffer.byteLength(text) / markupBytes) : 0;
-  base.loremIpsum = /lorem ipsum|dolor sit amet/i.test(text);
   const lower = text.toLowerCase();
   base.textHash = base.wordCount >= 30 ? fnv(lower, 0x811c9dc5).toString(16) : undefined;
   base.simhash = base.wordCount >= 50 ? simhash(lower) : undefined;
@@ -149,6 +157,8 @@ export function parsePage(fetch: FetchResult, origin: string, depth: number): Pa
   base.longestUnbrokenText = longestRun($);
   const years = [...text.matchAll(/\b(20[0-3]\d)\b/g)].map((m) => Number(m[1]));
   base.yearsMentioned = [...new Set(years)].slice(0, 20);
+  // por último: este passo remove código e cabeçalho/menu/rodapé do $ (nada depois dele lê o $)
+  extractContentSignals($, base, fetch, text);
   return base;
 }
 
@@ -310,20 +320,28 @@ function extractExtras(
   base.insecureFormAction =
     pageUrl.startsWith("https:") && $("form[action]").filter((_, el) => /^http:\/\//i.test($(el).attr("action") ?? "")).length > 0;
   base.hasMain = $("main, [role=main]").length > 0;
-  base.hasNoscript = $("noscript").text().replace(/\s+/g, " ").trim().length > 40;
+  // o conteúdo do <noscript> chega como texto cru: tira as tags (pixel do Google Tag Manager,
+  // iframe de rastreio) para contar só o texto que um visitante sem JavaScript leria
+  base.hasNoscript = $("noscript").text().replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().length > 40;
 }
 
-/** Achata um JSON-LD em nós com @type (inclui @graph e objetos aninhados). */
-function collectSchema(n: unknown, out: SchemaNode[], ctx: boolean) {
-  if (Array.isArray(n)) return n.forEach((x) => collectSchema(x, out, ctx));
+/**
+ * Achata um JSON-LD em nós com @type (inclui @graph e objetos aninhados).
+ * `parentKey` guarda em que propriedade o nó estava (ausente = nó de topo ou item de @graph).
+ */
+function collectSchema(n: unknown, out: SchemaNode[], ctx: boolean, parentKey?: string) {
+  if (Array.isArray(n)) return n.forEach((x) => collectSchema(x, out, ctx, parentKey));
   if (!n || typeof n !== "object") return;
   const o = n as Record<string, unknown>;
   const c = o["@context"];
   const hasCtx = ctx || (typeof c === "string" && /schema\.org/i.test(c)) || (typeof c === "object" && c !== null);
-  const t = o["@type"];
+  // O contexto oficial do schema.org define "type" como apelido de "@type" (e o validador do
+  // schema.org aceita): com esse contexto, {"type": "WebPage"} vale o mesmo que {"@type": "WebPage"}.
+  const t = o["@type"] ?? (hasCtx ? o.type : undefined);
   const types = typeof t === "string" ? [t] : Array.isArray(t) ? t.filter((x): x is string => typeof x === "string") : [];
-  for (const type of types) out.push({ type: type.replace(/^https?:\/\/schema\.org\//, ""), props: o, hasContext: hasCtx });
-  for (const [k, v] of Object.entries(o)) if (k !== "@context") collectSchema(v, out, hasCtx);
+  for (const type of types)
+    out.push({ type: type.replace(/^https?:\/\/schema\.org\//, ""), props: o, hasContext: hasCtx, source: "json-ld", ...(parentKey && { parentKey }) });
+  for (const [k, v] of Object.entries(o)) if (k !== "@context") collectSchema(v, out, hasCtx, k === "@graph" ? parentKey : k);
 }
 
 /** Maior sequência de palavras em parágrafos sem um subtítulo no meio. */
@@ -386,4 +404,208 @@ export function hamming(a: [number, number], b: [number, number]): number {
     return c;
   };
   return pop((a[0] ^ b[0]) >>> 0) + pop((a[1] ^ b[1]) >>> 0);
+}
+
+// =====================================================================================
+// Frente conteúdo/schema/IA (etapa 1): sinais para os checks de artigo, schema, conteúdo
+// quase duplicado, lorem ipsum e dependência de JavaScript. Tudo aqui é aditivo.
+// =====================================================================================
+
+const MONTHS = "jan|fev|feb|mar|abr|apr|mai|may|jun|jul|ago|aug|set|sep|out|oct|nov|dez|dec";
+/** "Publicado em 10/05/2024", "Atualizado em 3 de dezembro", "Published: Aug 10, 2026", "Last updated 2023-07-27". */
+const DATE_IN_TEXT = new RegExp(
+  `(publicad[oa]|atualizad[oa]|postad[oa]|published|updated|posted)( em| on| in|:)?\\s*` +
+    `(\\d{1,2}[/.-]\\d{1,2}[/.-]\\d{2,4}|\\d{4}-\\d{2}-\\d{2}|\\d{1,2}\\s+de\\s+[a-zç]{3,9}|(${MONTHS})[a-z]*\\.?\\s+\\d{1,2},?\\s+\\d{4}|\\d{1,2}\\s+(${MONTHS})[a-z]*\\.?\\s+\\d{4})`,
+  "i",
+);
+/** Caminhos de página de autor: /autor/fulano, /autores/fulano, /authors/name, /equipe/fulano. */
+const AUTHOR_PATH = /\/(autor|autores|author|authors|equipe|colunistas?|perfil|profile|team|people)\/[^/?#]+/i;
+
+/**
+ * Sinais extras da página. Roda no fim do parsePage porque remove do $ os blocos de código e o
+ * "chrome" (cabeçalho, menu, rodapé) para medir só o conteúdo principal.
+ */
+function extractContentSignals($: cheerio.CheerioAPI, base: PageData, fetch: FetchResult, bodyText: string) {
+  const html = fetch.body;
+  base.wpTemplate = wordpressTemplate($("body").attr("class") ?? "");
+  base.articleElements = $("article").length;
+  base.jsFramework = jsFramework($, html);
+
+  // microdata (itemscope/itemtype): o Google lê igual ao JSON-LD
+  const micro = collectMicrodata($);
+  if (micro.length) base.schema = [...(base.schema ?? []), ...micro].slice(0, 100);
+  base.jsonLdUntyped = untypedJsonLd(base.jsonLd);
+
+  base.authorSignal = hasAuthorSignal($, base);
+  base.dateSignal =
+    $("time[datetime], [itemprop~='datePublished'], [itemprop~='dateModified']").length > 0 || DATE_IN_TEXT.test(bodyText.slice(0, 100_000));
+
+  // Esqueleto de app: pouco texto no HTML (menos de 200 palavras), um framework de JavaScript,
+  // muitos scripts e muitos contêineres vazios que o JavaScript preenche depois (vitrines, listas).
+  // Um site com renderização no servidor (SSR) entrega o texto pronto e não cai aqui.
+  const bodyEls = $("body *").length;
+  base.emptyContainers = $("body div, body section, body ul, body li, body article").filter(
+    (_, el) => $(el).children().length === 0 && !$(el).text().trim(),
+  ).length;
+  const skeleton =
+    base.wordCount < 200 &&
+    !!base.jsFramework &&
+    (base.scripts?.length ?? 0) >= 8 &&
+    base.emptyContainers >= 40 &&
+    base.emptyContainers >= bodyEls * 0.15;
+  base.jsShell = !!base.jsShell || skeleton;
+
+  // lorem ipsum só conta no texto visível, fora de exemplos de código (tutoriais citam o texto)
+  $("pre, code, kbd, samp, textarea").remove();
+  base.loremIpsum = /lorem ipsum|dolor sit amet/i.test($("body").text());
+
+  // conteúdo principal: sem cabeçalho, menu, rodapé, barra lateral e blocos que são só links
+  const main = mainContentText($);
+  base.mainWordCount = main ? main.split(" ").length : 0;
+  base.mainSimhash = base.mainWordCount >= 150 ? simhash(main.toLowerCase()) : undefined;
+}
+
+/** Tipo de página pelas classes que o WordPress põe no <body> (só quando o site é WordPress). */
+function wordpressTemplate(cls: string): PageData["wpTemplate"] {
+  if (!/\b(postid-\d+|page-id-\d+|wp-theme-[\w-]+|wp-singular|wp-custom-logo)\b/.test(cls)) return null;
+  if (/\bsingle-post\b/.test(cls)) return "post";
+  if (/\b(archive|category|tag|author|search|blog|date|paged)\b/.test(cls)) return "listing";
+  if (/\b(page|page-id-\d+)\b/.test(cls)) return "page";
+  return null;
+}
+
+/** Framework que monta a página no navegador, pelo rastro que ele deixa no HTML. */
+function jsFramework($: cheerio.CheerioAPI, html: string): string | null {
+  if (/self\.__next_f|id=["']?__NEXT_DATA__/.test(html)) return "Next.js";
+  if (/window\.__NUXT__|id=["']?__NUXT_DATA__/.test(html)) return "Nuxt";
+  if (/\bng-version=/.test(html)) return "Angular";
+  if (/id=["']?___gatsby/.test(html)) return "Gatsby";
+  if (/__sveltekit/.test(html)) return "SvelteKit";
+  if (/window\.__remixContext/.test(html)) return "Remix";
+  if ($("#root, #app, [data-reactroot], [data-v-app], app-root").length) return "React/Vue";
+  return null;
+}
+
+/** Itens de microdata do schema.org, no mesmo formato dos nós de JSON-LD. */
+function collectMicrodata($: cheerio.CheerioAPI): SchemaNode[] {
+  const out: SchemaNode[] = [];
+  $("[itemscope][itemtype]")
+    .slice(0, 60)
+    .each((_, el) => {
+      const $el = $(el);
+      const types = schemaTypes($el.attr("itemtype"));
+      if (!types.length) return;
+      const props = microdataProps($, el, 0);
+      const prop = $el.attr("itemprop")?.trim().split(/\s+/)[0];
+      const parentKey = prop && $el.parent().closest("[itemscope]").length ? prop : undefined;
+      for (const type of types) out.push({ type, props, hasContext: true, source: "microdata", ...(parentKey && { parentKey }) });
+    });
+  return out;
+}
+
+const schemaTypes = (itemtype: string | undefined) =>
+  (itemtype ?? "")
+    .split(/\s+/)
+    .filter((t) => /^https?:\/\/schema\.org\/\w/i.test(t))
+    .map((t) => t.replace(/^https?:\/\/schema\.org\//i, "").replace(/\/$/, ""));
+
+/** Propriedades de um item de microdata: só as que pertencem a ele (não a um item aninhado). */
+function microdataProps($: cheerio.CheerioAPI, scope: Element, depth: number): Record<string, unknown> {
+  const props: Record<string, unknown> = {};
+  $(scope)
+    .find("[itemprop]")
+    .each((_, child) => {
+      const $c = $(child);
+      if ($c.parent().closest("[itemscope]")[0] !== scope) return;
+      const value = $c.is("[itemscope]")
+        ? { "@type": schemaTypes($c.attr("itemtype"))[0] ?? "", ...(depth < 3 ? microdataProps($, child, depth + 1) : {}) }
+        : microdataValue($c, child.tagName.toLowerCase());
+      for (const name of ($c.attr("itemprop") ?? "").split(/\s+/).filter(Boolean)) {
+        const prev = props[name];
+        props[name] = prev === undefined ? value : Array.isArray(prev) ? [...prev, value] : [prev, value];
+      }
+    });
+  return props;
+}
+
+/** Valor de uma propriedade de microdata, pelas regras do HTML (meta → content, a → href, time → datetime...). */
+function microdataValue($c: cheerio.Cheerio<Element>, tag: string): string {
+  const attr = (a: string) => ($c.attr(a) ?? "").trim();
+  if (tag === "meta") return attr("content");
+  if (["audio", "embed", "iframe", "img", "source", "track", "video"].includes(tag)) return attr("src");
+  if (["a", "area", "link"].includes(tag)) return attr("href");
+  if (tag === "object") return attr("data");
+  if (tag === "data" || tag === "meter") return attr("value");
+  if (tag === "time") return attr("datetime") || $c.text().trim();
+  return attr("content") || $c.text().replace(/\s+/g, " ").trim().slice(0, 500);
+}
+
+/**
+ * Nós de JSON-LD com "type" e sem "@type" fora do contexto do schema.org: aí ninguém reconhece o
+ * tipo. (Com "@context": "https://schema.org", "type" é apelido válido de "@type".)
+ */
+function untypedJsonLd(blocks: PageData["jsonLd"]): string[] {
+  const out: string[] = [];
+  const schemaCtx = (c: unknown) => (typeof c === "string" && /schema\.org/i.test(c)) || (typeof c === "object" && c !== null);
+  const visit = (n: unknown, ctx: boolean) => {
+    if (Array.isArray(n)) return n.forEach((x) => visit(x, ctx));
+    if (!n || typeof n !== "object") return;
+    const o = n as Record<string, unknown>;
+    const hasCtx = ctx || schemaCtx(o["@context"]);
+    if (o["@type"] === undefined && typeof o.type === "string" && !hasCtx) out.push(o.type);
+    if (Array.isArray(o["@graph"])) visit(o["@graph"], hasCtx);
+  };
+  for (const b of blocks) {
+    if (!b.valid || !/"type"\s*:/.test(b.raw)) continue;
+    try {
+      visit(JSON.parse(b.raw), false);
+    } catch {
+      // bloco já marcado como válido; não deve acontecer
+    }
+  }
+  return [...new Set(out)].slice(0, 10);
+}
+
+/** Autor indicado no HTML: rel=author, itemprop=author, link para página de autor, bloco de autor ou "Por Fulano". */
+function hasAuthorSignal($: cheerio.CheerioAPI, base: PageData): boolean {
+  if ($('[rel~="author" i], [itemprop~="author"], [itemprop~="creator"]').length) return true;
+  if (base.links.some((l) => l.internal && AUTHOR_PATH.test(new URL(l.url).pathname))) return true;
+  const block = $('[class*="author" i], [class*="byline" i], [id*="author" i]').filter((_, el) => {
+    const t = $(el).text().replace(/\s+/g, " ").trim();
+    return t.length >= 3 && t.length <= 200;
+  });
+  if (block.length) return true;
+  // só elementos de texto curto (div e li podem embrulhar a página inteira e custam caro)
+  return (
+    $("p, span, address, small")
+      .slice(0, 1500)
+      .filter((_, el) => {
+        if ($(el).children().length > 3) return false;
+        const t = $(el).text().replace(/\s+/g, " ").trim();
+        return t.length <= 120 && /^([Pp]or|[Bb]y|[Ee]scrito por|[Tt]exto de|[Ww]ritten by)\s+\p{Lu}\p{L}+/u.test(t);
+      }).length > 0
+  );
+}
+
+/** Texto do conteúdo principal: <main> (se houver um só) ou o corpo, sem cabeçalho, menu, rodapé e barras. */
+function mainContentText($: cheerio.CheerioAPI): string {
+  const mains = $("main, [role=main]");
+  const scope = mains.length === 1 ? mains.first() : $("body");
+  scope
+    .find(
+      "header, nav, footer, aside, dialog, [role=navigation], [role=banner], [role=contentinfo], [role=complementary], [role=search], [role=dialog], [aria-hidden=true], [hidden]",
+    )
+    .remove();
+  // menus sem tag semântica (megamenu em <div class="menu">): só sai se for quase só links
+  scope
+    .find('[class*="menu" i], [id*="menu" i], [class*="navbar" i], [class*="sidebar" i], [class*="breadcrumb" i], [class*="cookie" i]')
+    .slice(0, 150)
+    .each((_, el) => {
+      const $el = $(el);
+      const total = $el.text().replace(/\s+/g, "").length;
+      if (!total || total > 50_000) return;
+      const inLinks = $el.find("a").text().replace(/\s+/g, "").length;
+      if (inLinks / total >= 0.5) $el.remove();
+    });
+  return scope.text().replace(/\s+/g, " ").trim();
 }

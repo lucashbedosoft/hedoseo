@@ -54,12 +54,21 @@ export interface ScriptRef {
   inHead: boolean;
 }
 
-/** Objeto schema.org achatado de um bloco JSON-LD (um por @type encontrado). */
+/** Objeto schema.org achatado de um bloco JSON-LD ou de microdata (um por @type encontrado). */
 export interface SchemaNode {
   type: string;
   props: Record<string, unknown>;
   /** o bloco tinha @context de schema.org */
   hasContext: boolean;
+  // ---- frente conteúdo/schema (etapa 1): de onde veio o nó ----
+  /** formato em que o nó foi escrito (ausente em dados antigos = JSON-LD) */
+  source?: "json-ld" | "microdata";
+  /**
+   * Propriedade do nó pai que contém este nó (ex.: "itemOffered", "author", "publisher").
+   * Ausente = nó de topo (raiz do bloco ou item de @graph). Serve para não validar como
+   * "produto da página" um Product que só é citado dentro de uma oferta.
+   */
+  parentKey?: string;
 }
 
 export interface PageData {
@@ -155,6 +164,26 @@ export interface PageData {
   videos?: number;
   /** tem <main> ou role=main */
   hasMain?: boolean;
+
+  // ---- frente conteúdo/schema/IA (etapa 1): sinais para não acusar o que não é verdade ----
+  /** tipo de página pelo <body class> do WordPress: post, página estática ou listagem (categoria, tag, arquivo) */
+  wpTemplate?: "post" | "page" | "listing" | null;
+  /** quantos elementos <article> a página tem (listagens costumam ter vários) */
+  articleElements?: number;
+  /** autor indicado fora do schema: rel=author, itemprop=author, link para /autor(es)/, bloco "author"/"byline" */
+  authorSignal?: boolean;
+  /** data indicada fora do schema: <time datetime>, itemprop=datePublished ou "Publicado em ..." no texto */
+  dateSignal?: boolean;
+  /** palavras do conteúdo principal (sem cabeçalho, menu, rodapé e barra lateral) */
+  mainWordCount?: number;
+  /** simhash do conteúdo principal; só existe com 150 palavras principais ou mais */
+  mainSimhash?: [number, number];
+  /** blocos JSON-LD que usam "type" no lugar de "@type" (o Google ignora o bloco): o valor de "type" */
+  jsonLdUntyped?: string[];
+  /** framework de JavaScript que monta a página no navegador (Next.js, Nuxt, React...) */
+  jsFramework?: string | null;
+  /** contêineres vazios (div, section, li sem texto nem filhos): esqueleto que o JavaScript preenche */
+  emptyContainers?: number;
 }
 
 export interface RobotsInfo {

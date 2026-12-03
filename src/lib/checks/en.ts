@@ -174,6 +174,12 @@ const BASE: Record<string, CheckText> = {
     description: "The canonical points to a different domain: this page will no longer be indexed on your site.",
     recommendation: "Only use cross-domain canonicals for content you syndicate on purpose.",
   },
+  "thank-you-indexable": {
+    title: "Thank-you page open to Google",
+    description:
+      "The page shown after a form or purchase (\"thank you\") can be indexed. It offers nothing to searchers and, if conversions are measured by visits to it, people arriving from Google show up as fake conversions.",
+    recommendation: "Add <meta name=\"robots\" content=\"noindex\"> to that page and remove it from the sitemap.",
+  },
 
   // ---------- on-page ----------
   "title-missing": {
@@ -182,9 +188,10 @@ const BASE: Record<string, CheckText> = {
     recommendation: "Write a unique, descriptive title of 30 to 60 characters, with the main keyword near the start.",
   },
   "title-too-long": {
-    title: `Titles too long (> ${LIMITS.titleMax} characters)`,
-    description: "Long titles get cut off with \"...\" in search results.",
-    recommendation: `Shorten to ${LIMITS.titleMax} characters or less, keeping the key information at the start.`,
+    title: `Long titles (> ${LIMITS.titleMax} characters)`,
+    description:
+      "Google cuts the title in results by width (about 600 pixels, roughly 60 characters) and sometimes rewrites it. Anything past that may not show. It isn't an error: just make sure the start of the title says what matters.",
+    recommendation: `Keep the most important part in the first ${LIMITS.titleMax} characters. If the rest is just the site name, that's fine.`,
   },
   "title-too-short": {
     title: `Titles too short (< ${LIMITS.titleMin} characters)`,
@@ -207,9 +214,9 @@ const BASE: Record<string, CheckText> = {
     recommendation: `Write a unique description of ${LIMITS.descMin} to ${LIMITS.descMax} characters with a call to action.`,
   },
   "meta-description-length": {
-    title: "Meta description length outside the ideal range",
-    description: `Descriptions under ${LIMITS.descMin} or over ${LIMITS.descMax} characters tend to be ignored or cut off.`,
-    recommendation: `Adjust to ${LIMITS.descMin}-${LIMITS.descMax} characters.`,
+    title: "Meta description too short or too long",
+    description: `The description has fewer than ${LIMITS.descMin} or more than ${LIMITS.descMax} characters. Google cuts the snippet by screen width and often writes its own from the page text; very short descriptions are usually replaced.`,
+    recommendation: `If you want to control the snippet, write ${LIMITS.descMin} to ${LIMITS.descMax} characters with the key point first.`,
   },
   "meta-description-duplicate": {
     title: "Duplicate meta descriptions",
@@ -223,18 +230,19 @@ const BASE: Record<string, CheckText> = {
   },
   "h1-multiple": {
     title: "More than one H1 on the page",
-    description: "Several H1s blur what the page's main topic is.",
-    recommendation: "Use one H1 and organize subheadings with H2/H3.",
+    description: "The page has more than one H1. Google (John Mueller) has said this isn't a problem: it understands pages with several H1s. It's only an organization tip.",
+    recommendation: "If you like, use one H1 for the main topic and H2/H3 for sections. No need to change it just for Google.",
   },
   "heading-level-skip": {
     title: "Heading hierarchy skips levels",
-    description: "The page skips heading levels (e.g. H1 straight to H3), which hurts structure and accessibility.",
+    description: "The page skips heading levels (e.g. H1 straight to H3). It doesn't affect Google; it's an accessibility good practice for people using screen readers.",
     recommendation: "Follow the H1 > H2 > H3 order without skipping levels.",
   },
   "thin-content": {
-    title: `Thin content (< ${LIMITS.thinWords} words)`,
-    description: "Pages with little text have a hard time ranking. This can be normal for contact or login pages.",
-    recommendation: "Expand the content of the pages that are supposed to rank.",
+    title: `Little text (< ${LIMITS.thinWords} words)`,
+    description:
+      "These pages have little text in the HTML. Google says word count isn't a ranking factor, so it isn't an error: check whether the page answers what visitors are looking for. It's normal on contact, login and gallery pages.",
+    recommendation: "On the pages that should show up on Google, check that the text explains the topic well (what it is, who it's for, price, common questions).",
   },
   "img-missing-alt": {
     title: "Images without an alt attribute",
@@ -294,8 +302,8 @@ const BASE: Record<string, CheckText> = {
   },
   "structured-data-missing": {
     title: "Pages without structured data",
-    description: "Without schema.org, the page misses out on rich results (stars, FAQ, breadcrumbs, product).",
-    recommendation: "Add JSON-LD of the right type: Organization/WebSite on the home page, Article, Product, BreadcrumbList, FAQPage...",
+    description: "Without schema.org (JSON-LD, or microdata that describes the content), the page misses out on rich results (stars, breadcrumbs, product).",
+    recommendation: "Add JSON-LD of the right type: Organization/WebSite on the home page, Article, Product, BreadcrumbList...",
   },
   "structured-data-no-organization": {
     title: "Home page without Organization/WebSite",
@@ -531,9 +539,10 @@ const BASE: Record<string, CheckText> = {
     recommendation: "Keep a single, clear instruction per page.",
   },
   "noindex-linked-internally": {
-    title: "Noindex pages receiving many internal links",
-    description: "These pages ask to stay out of Google, but the site links to them a lot. That's strength that could go to pages that rank.",
-    recommendation: "Make sure the noindex is intentional. If it is, link to them less; if not, remove the noindex.",
+    title: "Noindex pages linked a lot across the site",
+    description:
+      "These pages ask to stay out of Google, but the site links to them a lot (5 or more pages). If they're important pages, the noindex may be a mistake. If the noindex is on purpose, everything is fine.",
+    recommendation: "Make sure the noindex is intentional. If it isn't, remove the noindex.",
   },
   "hreflang-invalid-code": {
     title: "hreflang with an invalid language code",
@@ -557,8 +566,14 @@ const BASE: Record<string, CheckText> = {
   },
   "hreflang-broken-target": {
     title: "hreflang points to a page with an error or redirect",
-    description: "One of the listed language versions responds with an error or redirects. Google discards that pair.",
+    description: "One of the listed language versions responds with an error (404, 410 or 5xx) or redirects. Google discards that pair.",
     recommendation: "Point each hreflang to the final URL, which responds with 200.",
+  },
+  "hreflang-to-noindex": {
+    title: "hreflang points to a noindex page",
+    description:
+      "The page lists, as its version in another language, a page that asks not to be indexed (noindex). Google doesn't show noindex pages, so that language pair doesn't work.",
+    recommendation: "Point hreflang only to indexable versions, or remove the noindex from the translated version if it should show up on Google.",
   },
   "hreflang-relative": {
     title: "hreflang with a relative address",
@@ -577,16 +592,11 @@ const BASE: Record<string, CheckText> = {
   },
   "html-lang-invalid": {
     title: "lang attribute with an invalid code",
-    description: "<html lang> uses a code that doesn't exist (e.g. \"uk\" for English, \"english\"). Translators and screen readers get the language wrong.",
+    description: "<html lang> uses a code that doesn't exist (e.g. \"en_US\", \"english\"). Translators and screen readers get the language wrong.",
     recommendation: "Use \"en\" or \"en-US\" for English (or the correct ISO code).",
   },
 
   // ---------- content ----------
-  "title-same-as-h1": {
-    title: "Title identical to the H1",
-    description: "The <title> and the H1 are identical. That's a missed chance to use keyword variations (one for Google, another for people already on the page).",
-    recommendation: "Keep the same topic, but word the title and the H1 differently.",
-  },
   "description-same-as-title": {
     title: "Meta description identical to the title",
     description: "The description repeats the title. Google shows two identical lines, wasting the space that convinces people to click.",
@@ -598,9 +608,9 @@ const BASE: Record<string, CheckText> = {
     recommendation: "Use the main word once and round it out with benefits or the brand.",
   },
   "h1-too-long": {
-    title: "H1 too long (> 70 characters)",
-    description: "Very long main headings lose punch and are hard to read, especially on phones.",
-    recommendation: "Sum up the H1 in 70 characters or less with the page's main idea.",
+    title: "Long H1 (> 70 characters)",
+    description: "The page's main heading is over 70 characters. Google has no length limit for H1; this is only a readability tip, especially on phones.",
+    recommendation: "If it reads awkwardly, sum up the H1 with the page's main idea. If it's clear, you can leave it.",
   },
   "h1-duplicate": {
     title: "Same H1 on several pages",
@@ -614,7 +624,7 @@ const BASE: Record<string, CheckText> = {
   },
   "h2-missing": {
     title: "Long text without any H2 subheading",
-    description: "The page has more than 300 words and no H2. Subheadings help readers, Google and AI tools find each part of the content.",
+    description: "The page has more than 300 words and no H2. It isn't a Google rule, but subheadings help readers and AI tools find each part of the content.",
     recommendation: "Split the text into sections with H2s that say what each part is about.",
   },
   "duplicate-content": {
@@ -624,17 +634,13 @@ const BASE: Record<string, CheckText> = {
   },
   "near-duplicate-content": {
     title: "Nearly identical pages",
-    description: "These pages share more than 90% of their text (little changes beyond the product or city name). Google tends to show only one.",
+    description:
+      "The main content of these pages (not counting menu, header and footer) shares more than 90% of its text: little changes beyond the product or city name. Google tends to show only one.",
     recommendation: "Add original content to each page (details, photos, FAQs) or merge the pages.",
-  },
-  "low-text-ratio": {
-    title: "Little text compared to code (< 10%)",
-    description: "Almost all of the page's weight is code, not content. This usually means a heavy page with little useful text.",
-    recommendation: "Remove unnecessary code and add more useful content to the page.",
   },
   "lorem-ipsum": {
     title: "Placeholder text (lorem ipsum) live on the site",
-    description: "The published page still has the fake \"lorem ipsum\" text from the site template.",
+    description: "The page's visible text still has the fake \"lorem ipsum\" text from the site template (examples inside code blocks don't count).",
     recommendation: "Replace the placeholder text with real content.",
   },
   "doctype-missing": {
@@ -654,27 +660,31 @@ const BASE: Record<string, CheckText> = {
   },
   "article-no-author": {
     title: "Articles without an identified author",
-    description: "Google and AI tools value content with a real author (experience and authority). These articles don't say who wrote them.",
+    description:
+      "These articles don't say who wrote them: we found no author in the schema (JSON-LD or microdata), in meta name=\"author\", in an author link or in a byline (\"By Name\"). Google recommends making it clear who created the content.",
     recommendation: "Show the author's name with a link to a page about them, and declare \"author\" in the Article schema.",
   },
   "article-no-date": {
     title: "Articles without a publish date",
-    description: "Without a date, readers and Google can't tell whether the information is up to date.",
+    description:
+      "We found no date on these articles: not in the schema (datePublished or dateModified), not in article:published_time, not in a <time> tag or a \"Published on\" in the text. Without a date, readers can't tell whether the information is up to date.",
     recommendation: "Show the publish date (and update date) and declare datePublished in the Article schema.",
   },
   "no-about-page": {
     title: "No linked \"About\" page",
-    description: "We couldn't find a link to a page that tells who is behind the site. It's one of the trust signals Google asks its quality raters to look for.",
+    description:
+      "In the pages we analyzed, we couldn't find a link to a page that tells who is behind the site. It isn't a ranking factor, but it's a trust signal for visitors (and Google asks its quality raters to look for it).",
     recommendation: "Create an About page (story, team, address, company registration) and link it from the menu or footer.",
   },
   "no-contact-page": {
     title: "No linked contact page",
-    description: "We couldn't find a contact link. Sites without a clear way to get in touch earn less trust from visitors and from Google.",
+    description: "In the pages we analyzed, we couldn't find a contact link (page, email, phone or chat). Without a clear way to get in touch, visitors trust the site less.",
     recommendation: "Create a contact page (phone, email, address, chat) and link it from the menu or footer.",
   },
   "no-privacy-policy": {
     title: "No linked privacy policy",
-    description: "Privacy laws require you to explain how personal data is used, and a missing policy lowers trust from Google and visitors.",
+    description:
+      "In the pages we analyzed, we couldn't find a link to a privacy policy (on the site itself or on another company domain). Privacy laws require you to explain how visitors' personal data is used.",
     recommendation: "Publish a Privacy Policy and link it in the footer of every page.",
   },
 
@@ -998,7 +1008,8 @@ const BASE: Record<string, CheckText> = {
   },
   "schema-article-missing": {
     title: "Posts without Article schema",
-    description: "Pages that look like blog articles don't have Article schema. It helps Google and AI tools understand the author, date and topic.",
+    description:
+      "These pages are articles (og:type=article, a WordPress post or a publish date in the code), but they have no Article schema in JSON-LD or microdata. It helps Google and AI tools understand the author, date and topic.",
     recommendation: "Add BlogPosting JSON-LD with headline, image, datePublished and author.",
   },
   "schema-product-missing": {
@@ -1007,19 +1018,33 @@ const BASE: Record<string, CheckText> = {
     recommendation: "Add Product JSON-LD with name, image, offers (price, priceCurrency, availability).",
   },
   "schema-deprecated": {
-    title: "Structured data Google no longer shows",
-    description: "Google stopped showing HowTo and now shows FAQ only for government and health sites. The code doesn't hurt, but it no longer brings the rich result.",
-    recommendation: "Keep it if you like (AI tools still read it), but don't count on the visual highlight on Google.",
+    title: "Structured data Google no longer highlights",
+    description:
+      "Since 2023 Google shows the FAQ highlight only for government and health sites, and it stopped showing HowTo. The markup does no harm and is still valid; it just no longer brings the visual highlight on Google.",
+    recommendation: "You can keep it (other search engines and AI tools still read it). Just don't count on the FAQ or how-to highlight on Google.",
   },
   "schema-org-no-sameas": {
     title: "Company without social profile links in the schema (sameAs)",
-    description: "The Organization schema doesn't list the official profiles (Instagram, LinkedIn...). Google and AI tools use them to confirm who the company is.",
+    description:
+      "No company schema (Organization or similar) on the home page lists the official profiles (Instagram, LinkedIn...). It's optional; it helps Google and AI tools connect the site to the brand's profiles.",
     recommendation: "Add \"sameAs\": [\"https://instagram.com/...\", \"https://linkedin.com/company/...\"] to the Organization schema.",
   },
   "schema-org-no-logo": {
     title: "Company without a logo in the schema",
-    description: "Without \"logo\" in the Organization schema, Google may not show the brand's logo in the knowledge panel and results.",
+    description: "No Organization schema on the home page has \"logo\". Without it, Google may not show the brand's logo in results.",
     recommendation: "Add \"logo\": \"https://yoursite.com/logo.png\" (at least 112x112 px).",
+  },
+  "schema-article-wrong-type": {
+    title: "Empty Article schema on a page that isn't an article",
+    description:
+      "The page declares an Article schema with no title (empty headline), but it isn't an article (it's the home page, a listing or a section page). The type doesn't match the page, and an Article with no title isn't used for any Google result.",
+    recommendation: "Replace the Article with the right type (WebPage, CollectionPage or WebSite) or remove the block on those pages.",
+  },
+  "schema-type-missing": {
+    title: "JSON-LD with \"type\" and no schema.org context",
+    description:
+      "A JSON-LD block uses \"type\" instead of \"@type\" and doesn't declare \"@context\": \"https://schema.org\". Without the context, \"type\" is just an ordinary field: Google doesn't recognize the type and ignores the block.",
+    recommendation: "Replace \"type\" with \"@type\" and start the block with \"@context\": \"https://schema.org\".",
   },
 
   // ---------- AI search ----------
@@ -1034,13 +1059,14 @@ const BASE: Record<string, CheckText> = {
     recommendation: "Keep it if it's intentional. If you want AI tools to know your brand, allow at least GPTBot and Google-Extended.",
   },
   "llms-txt-missing": {
-    title: "No /llms.txt",
-    description: "llms.txt is a plain-text summary of the site made for AI tools: who you are, what you offer and which pages matter. It's still new, but several tools already read it.",
-    recommendation: "Create /llms.txt with the company name, one sentence on what it does and a list of the main pages.",
+    title: "No /llms.txt (optional)",
+    description:
+      "llms.txt is a proposed plain-text summary of the site for AI tools. None of the big ones (Google, OpenAI, Anthropic) has confirmed using it to fetch or cite sites, and Google has said it doesn't. It's cheap to have, but it doesn't change how the site shows up.",
+    recommendation: "If you like, create /llms.txt with the company name, one sentence on what it does and a list of the main pages. It isn't a priority.",
   },
   "llms-txt-invalid": {
     title: "/llms.txt not in the expected format",
-    description: "The file exists, but it doesn't follow the expected format (a \"# Name\" title on the first line and Markdown links).",
+    description: "The file exists, but it doesn't follow the proposed format (a \"# Name\" title on the first line and Markdown links). Since llms.txt is optional, this is only a tip.",
     recommendation: "Start with \"# Company name\", then \"> summary\" and a list of links \"- [Page](https://...)\".",
   },
   "ai-nosnippet": {
@@ -1050,18 +1076,27 @@ const BASE: Record<string, CheckText> = {
   },
   "ai-js-dependent": {
     title: "Content only appears with JavaScript",
-    description: "The HTML the server sends is nearly empty: the text only appears after JavaScript runs. AI bots (ChatGPT, Perplexity, Claude) don't run JavaScript and see a blank page; Google sees it late.",
+    description:
+      "The HTML the server sends has little or no text, and the page is assembled by JavaScript (there's an empty skeleton waiting for the content). AI crawlers (ChatGPT, Perplexity, Claude) generally don't run JavaScript and only see that little text; Google sees it, but later.",
     recommendation: "Turn on server-side rendering (SSR) or static generation (SSG) in the site's framework, or use a prerendering service.",
+  },
+  "h1-js-only": {
+    title: "Main heading (H1) only appears after JavaScript",
+    description:
+      "The HTML the server sends has no H1, and the page is assembled by JavaScript. If the main heading shows up in the browser, it only appears after JavaScript runs: Google usually sees it, but AI crawlers that don't run JavaScript don't.",
+    recommendation:
+      "Open the page in a browser and check whether there's a main heading. If there is, make it come in the server's HTML (server-side rendering). If there isn't, add an H1 that sums up the page.",
   },
   "ai-long-blocks": {
     title: "Very long blocks of text without subheadings",
-    description: "There are passages of more than 400 words in a row without any subheading. AI tools and Google prefer short answers under a clear heading (question-and-answer style).",
+    description: "There are passages of more than 400 words in a row without any subheading. It isn't a Google rule; it's a tip: text split under clear subheadings is easier to read and for AI tools to quote.",
     recommendation: "Break the text into sections with H2/H3s that ask a question and answer it right below, in 2 to 4 sentences.",
   },
   "ai-outdated-content": {
-    title: "Content not updated in more than 2 years",
-    description: "Going by the declared date, these articles haven't been updated in more than 2 years. AI tools and Google favor recent information.",
-    recommendation: "Review the data, update the text and the modification date (dateModified).",
+    title: "Articles not updated in more than 2 years",
+    description:
+      "Going by the declared date, these articles haven't been updated in more than 2 years. Content that doesn't change (history, concepts) doesn't need a new date; on topics that change (prices, laws, technology), old information loses ground to recent information.",
+    recommendation: "If the topic changed, review the data, update the text and the modification date (dateModified). Don't change just the date.",
   },
   "ai-no-entity-schema": {
     title: "Site doesn't tell AI tools who the company is",
@@ -1069,8 +1104,8 @@ const BASE: Record<string, CheckText> = {
     recommendation: "Add Organization (or LocalBusiness) JSON-LD to the home page, with name, url, logo and sameAs.",
   },
   "ai-thin-indexable": {
-    title: "Few pages with enough content to be cited",
-    description: "Less than a third of indexable pages have 300 words or more. AI tools cite pages that fully answer the question.",
+    title: "Few pages with long text",
+    description: "Less than a third of the indexable pages we analyzed have 300 words or more. Length isn't a rule; it's a tip: AI tools tend to cite pages that fully answer the question.",
     recommendation: "Create pages that answer your customers' questions, with 300+ words and clear subheadings.",
   },
 
@@ -1252,4 +1287,10 @@ export const CHECK_EN: Record<string, CheckText> = {
       },
     ]),
   ),
+  // Article não tem campo obrigatório no Google, só recomendados (ver ARTICLE_RULE_TEXT em schema.ts)
+  "schema-article-incomplete": {
+    title: "Article schema missing recommended fields",
+    description: `Google has no required field for Article, but recommends ${SCHEMA_EN.article.example}: they're what shows in the result (title, image, date and author).`,
+    recommendation: `Complete the JSON-LD with: ${SCHEMA_EN.article.example}. Test it at search.google.com/test/rich-results.`,
+  },
 };

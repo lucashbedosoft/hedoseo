@@ -1,34 +1,43 @@
 /** Ampliação v2: conteúdo, títulos, duplicidade, HTML básico e sinais de confiança (E-E-A-T). */
 import type { PageData } from "../crawler/types";
 import { hamming } from "../crawler/parse";
+import { isArticle, pageArticleNodes, present } from "./article";
 import { homePage, isIndexable, pagesWhere, v2, type CheckContext } from "./types";
 
 const norm = (t: string | null | undefined) => (t ?? "").replace(/\s+/g, " ").trim().toLowerCase();
 const h1Of = (p: PageData) => p.headings.find((h) => h.level === 1 && h.text.trim())?.text ?? null;
 
-const ARTICLE_TYPES = /^(Article|BlogPosting|NewsArticle|TechArticle|Report|ScholarlyArticle|LiveBlogPosting)$/;
-export const isArticle = (p: PageData) =>
-  !!p.publishedTime ||
-  (p.schema ?? []).some((s) => ARTICLE_TYPES.test(s.type)) ||
-  /\/(blog|artigos?|noticias?|posts?|news)\/[^/]+/i.test(new URL(p.url).pathname);
+export { isArticle };
 
 /** Algum link do site leva a uma página cujo endereço ou texto casa com o padrão. */
-function siteLinksTo(ctx: CheckContext, re: RegExp): boolean {
+function siteLinksTo(ctx: CheckContext, re: RegExp, opts: { external?: boolean } = {}): boolean {
   return ctx.htmlPages.some((p) =>
-    p.links.some((l) => l.internal && (re.test(decodeURIComponent(new URL(l.url).pathname)) || re.test(l.text))),
+    p.links.some((l) => {
+      if (!l.internal && !opts.external) return false;
+      let path = "";
+      try {
+        path = decodeURIComponent(new URL(l.url).pathname);
+      } catch {
+        path = l.url;
+      }
+      // para fora do site, só o texto do link ou um caminho bem claro contam (privacidade.globo.com, semrush.com/.../privacy-policy)
+      return re.test(path) || re.test(l.text) || (!l.internal && re.test(new URL(l.url).hostname));
+    }),
   );
 }
 
+/** A home depende de JavaScript para montar menu e rodapé: não dá para afirmar que um link não existe. */
+const homeIsJsApp = (ctx: CheckContext) => !!homePage(ctx)?.jsShell;
+
+/**
+ * Checks retirados na etapa 1 porque o Google desmentiu publicamente que importem:
+ * - low-text-ratio: John Mueller (r/SEO, 2023) mandou ignorar relatórios de razão texto/HTML.
+ * - title-same-as-h1: título igual ao H1 é normal e não atrapalha nada.
+ * Relatórios antigos ainda podem trazer esses ids.
+ */
+export const RETIRED_CONTENT_CHECKS = ["low-text-ratio", "title-same-as-h1"];
+
 export const contentChecks = [
-  v2({
-    id: "title-same-as-h1",
-    category: "onpage",
-    severity: "notice",
-    title: "Título igual ao H1",
-    description: "O <title> e o H1 são idênticos. É uma chance perdida de usar variações da palavra-chave (um para o Google, outro para quem já está na página).",
-    recommendation: "Mantenha o mesmo assunto, mas escreva o título e o H1 de jeitos diferentes.",
-    run: (ctx) => pagesWhere(ctx, (p) => !!p.title && norm(p.title) === norm(h1Of(p))),
-  }),
   v2({
     id: "description-same-as-title",
     category: "onpage",
@@ -57,9 +66,10 @@ export const contentChecks = [
     id: "h1-too-long",
     category: "onpage",
     severity: "notice",
-    title: "H1 longo demais (> 70 caracteres)",
-    description: "Títulos principais muito longos perdem força e ficam difíceis de ler, principalmente no celular.",
-    recommendation: "Resuma o H1 em até 70 caracteres com a ideia principal da página.",
+    advisory: true,
+    title: "H1 longo (> 70 caracteres)",
+    description: "O título principal da página passa de 70 caracteres. Não há limite de tamanho para H1 no Google; é só uma dica de leitura, principalmente no celular.",
+    recommendation: "Se ficar confuso de ler, resuma o H1 com a ideia principal da página. Se estiver claro, pode deixar como está.",
     run: (ctx) => pagesWhere(ctx, (p) => (h1Of(p)?.length ?? 0) > 70),
   }),
   v2({
@@ -92,8 +102,9 @@ export const contentChecks = [
     id: "h2-missing",
     category: "onpage",
     severity: "notice",
+    advisory: true,
     title: "Texto longo sem nenhum subtítulo H2",
-    description: "A página tem mais de 300 palavras e nenhum H2. Subtítulos ajudam o leitor, o Google e as IAs a achar cada parte do conteúdo.",
+    description: "A página tem mais de 300 palavras e nenhum H2. Não é regra do Google, mas subtítulos ajudam o leitor e as IAs a achar cada parte do conteúdo.",
     recommendation: "Divida o texto em seções com H2 que digam do que cada parte trata.",
     run: (ctx) => pagesWhere(ctx, (p) => p.wordCount > 300 && !p.headings.some((h) => h.level === 2)),
   }),
@@ -115,15 +126,18 @@ export const contentChecks = [
     category: "onpage",
     severity: "notice",
     title: "Páginas quase iguais",
-    description: "Estas páginas têm mais de 90% do texto em comum (muda pouco além do nome do produto ou da cidade). O Google tende a mostrar só uma.",
+    description: "O conteúdo principal destas páginas (sem contar menu, cabeçalho e rodapé) tem mais de 90% do texto em comum: muda pouco além do nome do produto ou da cidade. O Google tende a mostrar só uma.",
     recommendation: "Acrescente conteúdo próprio em cada página (detalhes, fotos, perguntas frequentes) ou junte as páginas.",
     run: (ctx) => {
-      const pages = ctx.htmlPages.filter((p) => p.simhash && isIndexable(p)).slice(0, 1500);
+      // Só o conteúdo principal conta: menus grandes (megamenu de portal) deixam páginas
+      // diferentes parecidas se o texto do site inteiro entrar na conta. E só com 150+ palavras
+      // principais, para não comparar páginas quase vazias.
+      const pages = ctx.htmlPages.filter((p) => p.mainSimhash && isIndexable(p)).slice(0, 1500);
       const hit = new Set<string>();
       for (let i = 0; i < pages.length; i++) {
         for (let j = i + 1; j < pages.length; j++) {
           if (pages[i].textHash && pages[i].textHash === pages[j].textHash) continue; // já é duplicado exato
-          if (hamming(pages[i].simhash!, pages[j].simhash!) <= 3) {
+          if (hamming(pages[i].mainSimhash!, pages[j].mainSimhash!) <= 3) {
             hit.add(pages[i].url);
             hit.add(pages[j].url);
           }
@@ -133,20 +147,11 @@ export const contentChecks = [
     },
   }),
   v2({
-    id: "low-text-ratio",
-    category: "onpage",
-    severity: "notice",
-    title: "Pouco texto em relação ao código (< 10%)",
-    description: "Quase todo o peso da página é código, não conteúdo. Costuma indicar página pesada e pouco texto útil.",
-    recommendation: "Remova código desnecessário e aumente o conteúdo útil da página.",
-    run: (ctx) => pagesWhere(ctx, (p) => isIndexable(p) && p.textRatio !== undefined && p.fetch.bytes > 20_000 && p.textRatio < 0.1),
-  }),
-  v2({
     id: "lorem-ipsum",
     category: "onpage",
     severity: "warning",
     title: "Texto de exemplo (lorem ipsum) no ar",
-    description: "A página publicada ainda tem o texto falso \"lorem ipsum\" do modelo do site.",
+    description: "O texto visível da página ainda tem o texto falso \"lorem ipsum\" do modelo do site (exemplos dentro de blocos de código não contam).",
     recommendation: "Troque o texto de exemplo pelo conteúdo real.",
     run: (ctx) => pagesWhere(ctx, (p) => !!p.loremIpsum),
   }),
@@ -196,7 +201,7 @@ export const contentChecks = [
     category: "onpage",
     severity: "notice",
     title: "Artigos sem autor identificado",
-    description: "O Google e as IAs valorizam conteúdo com autor real (experiência e autoridade). Estes artigos não dizem quem escreveu.",
+    description: "Estes artigos não dizem quem escreveu: não achamos autor no schema (JSON-LD ou microdata), em meta name=\"author\", em link de autor nem em linha de assinatura (\"Por Fulano\"). O Google recomenda deixar claro quem fez o conteúdo.",
     recommendation: "Mostre o nome do autor com link para uma página sobre ele e declare \"author\" no schema Article.",
     run: (ctx) =>
       pagesWhere(
@@ -204,8 +209,8 @@ export const contentChecks = [
         (p) =>
           isArticle(p) &&
           !p.author &&
-          !(p.schema ?? []).some((s) => ARTICLE_TYPES.test(s.type) && s.props.author) &&
-          !p.links.some((l) => /\/(autor|author|equipe)\//i.test(l.url)),
+          !p.authorSignal &&
+          !pageArticleNodes(p).some((s) => present(s.props.author) || present(s.props.creator)),
       ),
   }),
   v2({
@@ -213,37 +218,47 @@ export const contentChecks = [
     category: "onpage",
     severity: "notice",
     title: "Artigos sem data de publicação",
-    description: "Sem data, o leitor e o Google não sabem se a informação está atualizada.",
+    description: "Não achamos data nestes artigos: nem no schema (datePublished ou dateModified), nem em article:published_time, nem numa tag <time> ou num \"Publicado em\" no texto. Sem data, o leitor não sabe se a informação está atualizada.",
     recommendation: "Mostre a data de publicação (e de atualização) e declare datePublished no schema Article.",
     run: (ctx) =>
       pagesWhere(
         ctx,
-        (p) => isArticle(p) && !p.publishedTime && !(p.schema ?? []).some((s) => s.props.datePublished) && !/<time[\s>]/i.test(p.fetch.body),
+        (p) =>
+          isArticle(p) &&
+          !p.publishedTime &&
+          !p.modifiedTime &&
+          !p.dateSignal &&
+          !(p.schema ?? []).some((s) => present(s.props.datePublished) || present(s.props.dateModified) || present(s.props.dateCreated)),
       ),
   }),
   v2({
     id: "no-about-page",
     category: "onpage",
     severity: "notice",
+    advisory: true,
     title: "Sem página \"Sobre\" ou \"Quem somos\" linkada",
-    description: "Não achamos link para uma página que conte quem está por trás do site. É um dos sinais de confiança que o Google pede aos avaliadores.",
+    description: "Não achamos, nas páginas analisadas, link para uma página que conte quem está por trás do site. Não é fator de ranqueamento, mas é um sinal de confiança para o visitante (e o Google pede que os avaliadores olhem isso).",
     recommendation: "Crie uma página Sobre (história, equipe, endereço, CNPJ) e linke no menu ou no rodapé.",
     run: (ctx) => {
       const home = homePage(ctx);
-      return { affectedUrls: home && !siteLinksTo(ctx, /sobre|quem[- ]somos|about|empresa|institucional|nossa[- ]hist/i) ? [home.url] : [] };
+      if (!home || homeIsJsApp(ctx)) return { affectedUrls: [] };
+      const about = /sobre|quem[- ]somos|about|empresa|institucional|nossa[- ]hist|hist[oó]ria|a[- ]marca|nossa[- ]marca|conhe[cç]a|manifesto|nosso[- ]time|equipe/i;
+      return { affectedUrls: siteLinksTo(ctx, about) ? [] : [home.url] };
     },
   }),
   v2({
     id: "no-contact-page",
     category: "onpage",
     severity: "notice",
+    advisory: true,
     title: "Sem página de contato linkada",
-    description: "Não achamos link para contato. Sites sem forma clara de contato passam menos confiança para o visitante e para o Google.",
+    description: "Não achamos, nas páginas analisadas, link para contato (página, e-mail, telefone ou WhatsApp). Sem forma clara de contato, o visitante confia menos no site.",
     recommendation: "Crie uma página de contato (telefone, WhatsApp, e-mail, endereço) e linke no menu ou no rodapé.",
     run: (ctx) => {
       const home = homePage(ctx);
+      if (!home || homeIsJsApp(ctx)) return { affectedUrls: [] };
       const hasMailOrTel = ctx.htmlPages.some((p) => /href=["'](mailto:|tel:|https:\/\/(wa\.me|api\.whatsapp))/i.test(p.fetch.body));
-      return { affectedUrls: home && !hasMailOrTel && !siteLinksTo(ctx, /contato|fale[- ]conosco|contact|atendimento/i) ? [home.url] : [] };
+      return { affectedUrls: !hasMailOrTel && !siteLinksTo(ctx, /contato|fale[- ]conosco|contact|atendimento/i) ? [home.url] : [] };
     },
   }),
   v2({
@@ -251,11 +266,14 @@ export const contentChecks = [
     category: "onpage",
     severity: "notice",
     title: "Sem política de privacidade linkada",
-    description: "A LGPD exige informar como os dados são usados, e a falta da política reduz a confiança do Google e do visitante.",
+    description: "Não achamos, nas páginas analisadas, link para uma política de privacidade (nem no próprio site, nem em outro domínio da empresa). A LGPD exige informar como os dados dos visitantes são usados.",
     recommendation: "Publique uma Política de Privacidade e linke no rodapé de todas as páginas.",
     run: (ctx) => {
       const home = homePage(ctx);
-      return { affectedUrls: home && !siteLinksTo(ctx, /privacidade|privacy|lgpd|prote[cç][aã]o[- ]de[- ]dados/i) ? [home.url] : [] };
+      if (!home || homeIsJsApp(ctx)) return { affectedUrls: [] };
+      // vale link para outro domínio (privacidade.globo.com, a política da empresa-mãe)
+      const found = siteLinksTo(ctx, /privacidade|privacy|lgpd|prote[cç][aã]o[- ]de[- ]dados/i, { external: true });
+      return { affectedUrls: found ? [] : [home.url] };
     },
   }),
 ];
