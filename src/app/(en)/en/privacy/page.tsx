@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Legal, Mail } from "@/components/site/Legal";
 import { href, languageAlternatesEn } from "@/lib/i18n";
+import { ogBase } from "@/lib/og";
 
 const PATH = href("en", "privacy");
 
@@ -10,7 +11,7 @@ export const metadata: Metadata = {
   description:
     "What data Hedoseo collects, why, who it is shared with and how to request access or deletion under Brazil's LGPD.",
   alternates: { canonical: PATH, languages: languageAlternatesEn(PATH) },
-  openGraph: { url: PATH, title: "Privacy policy | Hedoseo" },
+  openGraph: { ...ogBase("en"), url: PATH, title: "Privacy policy | Hedoseo" },
 };
 
 export default function Privacy() {

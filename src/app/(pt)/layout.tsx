@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { Inter, Space_Grotesk } from "next/font/google";
-import { DEFAULT_LOCALE, LOCALES } from "@/lib/i18n";
-import { OG_IMAGE, SITE_NAME, SITE_URL } from "@/lib/site";
+import { DEFAULT_LOCALE } from "@/lib/i18n";
+import { ogBase } from "@/lib/og";
+import { SITE_NAME, SITE_URL } from "@/lib/site";
 import "../globals.css";
 
 // Fontes antigas, ainda usadas por partes do app. preload: false para não baixar em páginas que não as usam
@@ -16,15 +17,11 @@ export const metadata: Metadata = {
     template: "%s | Hedoseo",
   },
   description:
-    "Analise o SEO do seu site grátis: a Hedoseo encontra erros técnicos, mostra quanto você perde em R$ e entrega a correção pronta para colar.",
+    "Analise o SEO do seu site grátis: a Hedoseo encontra os erros técnicos, explica o impacto de cada um e entrega a correção pronta para colar.",
   applicationName: SITE_NAME,
-  openGraph: {
-    type: "website",
-    siteName: SITE_NAME,
-    locale: LOCALES[DEFAULT_LOCALE].ogLocale,
-    images: [OG_IMAGE],
-  },
-  twitter: { card: "summary_large_image", images: ["/og.jpg"] },
+  openGraph: ogBase("pt"),
+  // sem `images`: o Next copia a og:image de cada página para o twitter:image (ver src/lib/og.ts)
+  twitter: { card: "summary_large_image" },
   icons: {
     icon: [
       { url: "/favicon.svg", type: "image/svg+xml" },

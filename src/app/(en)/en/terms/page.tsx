@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Legal, Mail } from "@/components/site/Legal";
 import { href, languageAlternatesEn } from "@/lib/i18n";
+import { ogBase } from "@/lib/og";
 
 const PATH = href("en", "terms");
 
@@ -9,7 +10,7 @@ export const metadata: Metadata = {
   title: "Terms of use",
   description: "The rules for using Hedoseo: SEO audits, plans, payment, cancellation and responsibilities.",
   alternates: { canonical: PATH, languages: languageAlternatesEn(PATH) },
-  openGraph: { url: PATH, title: "Terms of use | Hedoseo" },
+  openGraph: { ...ogBase("en"), url: PATH, title: "Terms of use | Hedoseo" },
 };
 
 export default function Terms() {

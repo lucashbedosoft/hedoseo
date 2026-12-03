@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Legal, Mail } from "@/components/site/Legal";
 import { href, languageAlternates } from "@/lib/i18n";
+import { ogBase } from "@/lib/og";
 
 export const metadata: Metadata = {
   title: "Política de privacidade",
   description: "Quais dados a Hedoseo coleta, para quê, com quem compartilha e como pedir acesso ou exclusão (LGPD).",
   alternates: { canonical: "/privacidade", languages: languageAlternates("/privacidade") },
+  openGraph: { ...ogBase("pt"), url: "/privacidade", title: "Política de privacidade | Hedoseo" },
 };
 
 export default function Privacidade() {

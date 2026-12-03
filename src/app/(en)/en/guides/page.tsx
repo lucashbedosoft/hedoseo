@@ -3,7 +3,8 @@ import Link from "next/link";
 import { Shell } from "@/components/site/Shell";
 import { GUIDES_EN, guidePathEn } from "@/content/guides-en";
 import { href, languageAlternatesEn } from "@/lib/i18n";
-import { SITE_NAME, SITE_URL } from "@/lib/site";
+import { ogBase } from "@/lib/og";
+import { SITE_URL, organizationJsonLd } from "@/lib/site";
 import { AuditCta } from "@/app/(pt)/guia/AuditCta";
 
 const PATH = href("en", "guides");
@@ -13,7 +14,7 @@ export const metadata: Metadata = {
   description:
     "Practical SEO guides: how to run an SEO audit, analyze a website's SEO, work through a technical SEO checklist and pick the right SEO tools.",
   alternates: { canonical: PATH, languages: languageAlternatesEn(PATH) },
-  openGraph: { url: PATH, title: "SEO guides | Hedoseo" },
+  openGraph: { ...ogBase("en"), url: PATH, title: "SEO guides | Hedoseo" },
 };
 
 export default function GuidesIndex() {
@@ -28,7 +29,7 @@ export default function GuidesIndex() {
         url,
         inLanguage: "en",
         isPartOf: { "@id": `${SITE_URL}/#site` },
-        publisher: { "@type": "Organization", name: SITE_NAME, url: SITE_URL },
+        publisher: { "@id": `${SITE_URL}/#org` },
         mainEntity: {
           "@type": "ItemList",
           itemListElement: GUIDES_EN.map((g, i) => ({
@@ -46,6 +47,7 @@ export default function GuidesIndex() {
           { "@type": "ListItem", position: 2, name: "Guides", item: url },
         ],
       },
+      organizationJsonLd(),
     ],
   };
 

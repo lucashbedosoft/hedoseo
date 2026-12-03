@@ -3,16 +3,17 @@ import Link from "next/link";
 import { Shell } from "@/components/site/Shell";
 import { Mail } from "@/components/site/Legal";
 import { href, languageAlternatesEn } from "@/lib/i18n";
-import { OG_IMAGE, SITE_NAME, SITE_URL } from "@/lib/site";
+import { ogBase } from "@/lib/og";
+import { SITE_NAME, SITE_URL, organizationJsonLd } from "@/lib/site";
 
 const PATH = href("en", "about");
 
 export const metadata: Metadata = {
   title: "About Hedoseo: how the audit works",
   description:
-    "Who makes Hedoseo, what the audit checks, how we estimate what SEO problems cost you and what the tool doesn't promise. Contact and support by email.",
+    "Who makes Hedoseo, what the audit checks, how it works under the hood and what the tool doesn't promise. Contact and support by email.",
   alternates: { canonical: PATH, languages: languageAlternatesEn(PATH) },
-  openGraph: { type: "website", url: PATH, title: "About Hedoseo", locale: "en_US", images: [OG_IMAGE] },
+  openGraph: { ...ogBase("en"), url: PATH, title: "About Hedoseo" },
 };
 
 const jsonLd = {
@@ -32,6 +33,7 @@ const jsonLd = {
         { "@type": "ListItem", position: 2, name: "About", item: `${SITE_URL}${PATH}` },
       ],
     },
+    organizationJsonLd(),
   ],
 };
 

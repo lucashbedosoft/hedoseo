@@ -3,14 +3,15 @@ import Link from "next/link";
 import { Shell } from "@/components/site/Shell";
 import { Mail } from "@/components/site/Legal";
 import { href, languageAlternates } from "@/lib/i18n";
-import { OG_IMAGE, SITE_NAME, SITE_URL } from "@/lib/site";
+import { ogBase } from "@/lib/og";
+import { SITE_NAME, SITE_URL, organizationJsonLd } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Sobre a Hedoseo: como funciona a auditoria",
   description:
-    "Quem faz a Hedoseo, o que a auditoria verifica, como calculamos a perda em R$ e o que a ferramenta não promete. Contato e suporte em português.",
+    "Quem faz a Hedoseo, o que a auditoria verifica, como ela funciona por dentro e o que a ferramenta não promete. Contato e suporte em português.",
   alternates: { canonical: "/sobre", languages: languageAlternates("/sobre") },
-  openGraph: { type: "website", url: "/sobre", title: "Sobre a Hedoseo", images: [OG_IMAGE] },
+  openGraph: { ...ogBase("pt"), url: "/sobre", title: "Sobre a Hedoseo" },
 };
 
 const jsonLd = {
@@ -30,6 +31,7 @@ const jsonLd = {
         { "@type": "ListItem", position: 2, name: "Sobre", item: `${SITE_URL}/sobre` },
       ],
     },
+    organizationJsonLd(),
   ],
 };
 
