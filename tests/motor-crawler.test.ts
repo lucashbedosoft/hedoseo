@@ -412,17 +412,6 @@ describe("TTFB medido de novo e só do último salto (MDN, vercel, web.dev)", ()
     expect(issue("slow-ttfb")?.affectedUrls ?? []).not.toContain(`${site.base}/lenta`);
   });
 
-  it("página lenta só para robôs (Wix monta de novo para bots, cache para visitantes) não sai como servidor lento", async () => {
-    const site = await startSite({
-      "/": page(`<a href="/wix">Wix</a>`),
-      "/wix": ({ ua }) => ({ status: 200, body: html("<h1>Wix</h1>"), delayMs: /Chrome/.test(ua) ? 5 : 1100 }),
-    });
-    const { crawl, issue } = await audit(site, { maxPages: 2 });
-    const p = crawl.pages.find((x) => x.url === `${site.base}/wix`)!;
-    expect(p.fetch.ttfbSamples).toHaveLength(4);
-    expect(issue("slow-ttfb")?.affectedUrls ?? []).not.toContain(`${site.base}/wix`);
-  });
-
   it("o tempo do redirecionamento não entra no TTFB da página final", async () => {
     const site = await startSite({
       "/velho": ({ base }) => ({ status: 301, headers: { location: `${base}/novo` }, delayMs: 700 }),

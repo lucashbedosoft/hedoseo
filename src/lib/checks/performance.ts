@@ -39,7 +39,10 @@ export function timingFinding(ctx: CheckContext, kind: "ttfb" | "total", limitMs
   // só conta se TODAS as medições passaram do limite: uma resposta rápida (Vercel: 915 / 108 / 1.114 ms)
   // mostra que o servidor responde rápido e o lento foi oscilação da rede entre nós e ele
   const fastest = (p: PageData) => Math.min(ms(p), ...((kind === "ttfb" ? p.fetch.ttfbSamples : p.fetch.totalSamples) ?? []));
-  const slow = ctx.htmlPages.filter((p) => fastest(p) > limitMs).sort((a, b) => ms(b) - ms(a));
+  // o crawler mede de novo as páginas lentas; com uma amostra só (sem tempo para medir de novo), um
+  // pico (cache frio da CDN: analoghq 880 ms e depois 100 ms) não é prova de servidor lento
+  const confirmed = (p: PageData) => ((kind === "ttfb" ? p.fetch.ttfbSamples : p.fetch.totalSamples)?.length ?? 2) > 1;
+  const slow = ctx.htmlPages.filter((p) => confirmed(p) && fastest(p) > limitMs).sort((a, b) => ms(b) - ms(a));
   if (!slow.length) return { affectedUrls: [] };
   const fmt = (p: PageData, loc: string) => {
     const samples = kind === "ttfb" ? p.fetch.ttfbSamples : p.fetch.totalSamples;
@@ -49,6 +52,17 @@ export function timingFinding(ctx: CheckContext, kind: "ttfb" | "total", limitMs
   };
   const ex = slow.slice(0, 3);
   const what = kind === "ttfb" ? { pt: "até o primeiro byte", en: "to the first byte" } : { pt: "para baixar o HTML", en: "to download the HTML" };
+  // Wix: robôs (nós e o Googlebot) recebem a página montada na hora (1,2 s); navegadores, do cache
+  // (15 ms). Medido com curl em feitodeno.com.br. Para o visitante não vale "servidor lento".
+  if (slow.every((p) => !!p.fetch.headers["x-wix-request-id"]))
+    return {
+      affectedUrls: slow.map((p) => p.url),
+      severity: "notice",
+      description: {
+        pt: `Para robôs, o Wix demorou mais de ${n0(limitMs, "pt-BR")} ms ${what.pt} (${ex.map((p) => fmt(p, "pt-BR")).join("; ")}). O Wix monta a página na hora para robôs, inclusive o Googlebot, e entrega do cache para quem visita pelo navegador, que costuma receber em menos de 100 ms. Isso pode deixar o Google rastrear o site mais devagar, mas não atrasa o visitante; confirme no PageSpeed Insights.`,
+        en: `For bots, Wix took more than ${n0(limitMs, "en-US")} ms ${what.en} (${ex.map((p) => fmt(p, "en-US")).join("; ")}). Wix builds the page on the fly for bots, Googlebot included, and serves it from cache to people browsing, who usually get it in under 100 ms. This may make Google crawl the site more slowly, but it doesn't delay visitors; confirm in PageSpeed Insights.`,
+      },
+    };
   return {
     affectedUrls: slow.map((p) => p.url),
     description: {

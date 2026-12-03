@@ -89,6 +89,18 @@ describe("tempo medido no texto", () => {
     expect(await issueOf("slow-ttfb", crawl([p]))).toBeNull();
   });
 
+  it("slow-ttfb não acusa medição única que o crawler não conseguiu confirmar (cache frio)", async () => {
+    const p = page("<p>oi</p>", "/fria", { ttfbMs: 883, ttfbSamples: [883] });
+    expect(await issueOf("slow-ttfb", crawl([p]))).toBeNull();
+  });
+
+  it("Wix lento só para robôs vira observação com texto honesto", async () => {
+    const p = page("<p>oi</p>", "/gift-card", { ttfbMs: 1300, ttfbSamples: [1300, 1200, 1400], headers: { "content-type": "text/html", "x-wix-request-id": "1" } });
+    const i = await issueOf("slow-ttfb", crawl([p]));
+    expect(i?.severity).toBe("notice");
+    expect(i?.description).toMatch(/cache para quem visita/);
+  });
+
   it("slow-page-download mostra o tempo total", async () => {
     const p = page("<p>oi</p>", "/lenta", { totalMs: 4321 });
     const i = await issueOf("slow-page-download", crawl([p]), "en");
