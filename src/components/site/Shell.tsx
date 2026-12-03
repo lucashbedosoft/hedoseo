@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { href } from "@/lib/i18n";
 import type { Lang } from "@/lib/lang";
+import { AccountLink } from "./AccountLink";
 import { fontVars } from "./fonts";
 import "@/components/hedo/hedo.css";
 import "./site.css";
@@ -28,6 +29,7 @@ const T = {
     guides: "Guias",
     plans: "Planos",
     login: "Entrar",
+    sites: "Meus sites",
     analyze: "Analisar grátis",
     footer: "Links do rodapé",
     freeAudit: "Auditoria de SEO grátis",
@@ -46,6 +48,7 @@ const T = {
     guides: "Guides",
     plans: "Pricing",
     login: "Log in",
+    sites: "My sites",
     analyze: "Free audit",
     footer: "Footer links",
     freeAudit: "Free SEO audit",
@@ -99,9 +102,13 @@ export function Shell({
           <Link href={href(lang, "pricing")} aria-current={here("precos")}>
             {t.plans}
           </Link>
-          <Link href={loginHref} aria-current={here("entrar")}>
-            {t.login}
-          </Link>
+          <AccountLink
+            loginHref={loginHref}
+            dashboardHref={href(lang, "dashboard")}
+            loginLabel={t.login}
+            dashboardLabel={t.sites}
+            current={here("entrar")}
+          />
           <a className="lang-switch" href={altHref ?? t.other.path} hrefLang={t.other.lang} lang={t.other.lang}>
             {lang === "en" ? "PT" : "EN"}
             <span className="sr-only"> ({t.other.label})</span>

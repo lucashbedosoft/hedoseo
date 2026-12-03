@@ -58,16 +58,60 @@
 .hp .aud-gets p:last-child { margin-top: 10px; font-size: 14.5px; color: var(--stone); }
 .hp .aud-gets a { color: var(--ivory); border-bottom: 1px solid rgba(var(--brass-rgb), 0.6); }
 
-/* auditoria: progresso */
+/* auditoria: espera (cronômetro real e barra sem porcentagem: só indica que está trabalhando) */
 .hp .scan { max-width: 520px; padding: 24px 26px; border: 1px solid rgba(var(--brass-rgb), 0.45); background: var(--bg); }
-.hp .scan-host { margin-top: 10px; font: 400 26px/1.2 var(--display); overflow-wrap: anywhere; }
-.hp .scan-bar { margin: 18px 0 16px; }
-.hp .scan-bar i { width: 8%; animation: hp-scan 45s cubic-bezier(0.1, 0.6, 0.2, 1) forwards; }
-@keyframes hp-scan { to { width: 94%; } }
-.hp .scan ul { display: grid; gap: 8px; margin-bottom: 16px; list-style: none; font-size: 14.5px; }
-.hp .scan li { display: flex; align-items: center; gap: 10px; color: rgba(var(--ivory-rgb), 0.3); animation: hp-step 0.6s ease forwards; animation-delay: calc(var(--i) * 3.2s); }
-.hp .scan li::before { content: ""; width: 6px; height: 6px; background: currentColor; flex: none; }
-@keyframes hp-step { to { color: var(--text-2); } }
+.hp .scan:focus { outline: none; }
+.hp .scan:focus-visible { outline: 2px solid var(--brass); outline-offset: 3px; }
+.hp .scan-host { font: 400 26px/1.2 var(--display); overflow-wrap: anywhere; }
+.hp .scan-status { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-top: 10px; font-size: 15px; color: var(--text-2); }
+.hp .scan-clock { font-variant-numeric: tabular-nums; color: var(--ivory); font-weight: 600; }
+.hp .scan-bar { position: relative; height: 3px; margin: 16px 0 20px; background: var(--hair); overflow: hidden; }
+.hp .scan-bar i { position: absolute; top: 0; bottom: 0; left: 0; width: 30%; background: var(--brass); animation: hp-scan 1.8s ease-in-out infinite alternate; }
+@keyframes hp-scan { from { transform: translateX(-10%); } to { transform: translateX(245%); } }
+.hp .scan-steps { display: grid; gap: 8px; margin: 10px 0 16px; padding-left: 1.3em; list-style: decimal; font-size: 14.5px; color: var(--text-2); }
+.hp .scan-steps li::marker { color: var(--brass); }
+
+/* auditoria: cartão de erro (conexão, cota, site fora do ar, espera) */
+.hp .fail-card { max-width: 560px; padding: 24px 26px; border: 1px solid rgba(var(--brass-rgb), 0.55); background: linear-gradient(170deg, var(--raise), var(--bg)); }
+.hp .fail-card h2 { margin-top: 10px; font: 400 clamp(22px, 2.2vw, 28px)/1.2 var(--display); letter-spacing: -0.01em; }
+.hp .fail-card h2:focus { outline: none; }
+.hp .fail-body { display: grid; gap: 10px; margin-top: 12px; font-size: 15px; color: var(--text-2); }
+.hp .fail-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
+.hp .fail-actions .btn { min-height: 48px; }
+.hp .fail-card + .aud-form { margin-top: 28px; }
+.hp .fail-edit { margin: 22px 0 12px; }
+.hp .fail-edit + .aud-form { margin-top: 0; }
+.hp .restored-note { margin-bottom: 18px; font-size: 14px; color: var(--stone); }
+
+/* auditoria: conteúdo abaixo do formulário */
+.hp .aud-info { padding: 24px 0 120px; }
+.hp .aud-info .wrap { max-width: 860px; }
+.hp .aud-info section > p, .hp .aud-list { max-width: 66ch; color: var(--text-2); font-size: 16.5px; line-height: 1.7; }
+.hp .aud-info section > p + p { margin-top: 14px; }
+.hp .aud-info a { color: var(--ivory); text-decoration: underline; text-decoration-color: rgba(var(--brass-rgb), 0.7); text-underline-offset: 3px; }
+.hp .aud-info a:hover { text-decoration-color: var(--ivory); }
+.hp .aud-list { display: grid; gap: 8px; padding-left: 1.3em; list-style: disc; }
+.hp .aud-list li::marker { color: var(--brass); }
+.hp .aud-areas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; margin-top: 24px; border: 1px solid var(--hair); background: var(--hair); }
+.hp .aud-areas > div { padding: 18px 20px; background: var(--bg); }
+.hp .aud-areas dt { display: flex; justify-content: space-between; gap: 12px; font-weight: 600; color: var(--ivory); }
+.hp .aud-areas dt span { font-variant-numeric: tabular-nums; color: var(--brass); }
+.hp .aud-areas dd { margin-top: 6px; font-size: 14.5px; color: var(--stone); }
+.hp .aud-table { margin-top: 24px; border-top: 1px solid var(--hair); font-size: 15px; }
+.hp .aud-tr { display: grid; grid-template-columns: 1fr 1fr 1fr 1.3fr; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--hair); color: var(--text-2); font-variant-numeric: tabular-nums; }
+.hp .aud-tr.head { font: 600 11px/1.3 var(--body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--stone); }
+.hp .aud-tr [role="rowheader"] { font-weight: 600; color: var(--ivory); }
+.hp .aud-info .faq { margin-top: 72px; padding-top: 40px; border-top: 1px solid var(--hair); }
+.hp .aud-info .faq h2 { font: 400 clamp(26px, 2.6vw, 32px)/1.2 var(--display); }
+.hp .aud-info .faq dl { display: grid; gap: 28px; margin-top: 28px; }
+.hp .aud-info .faq dt { font-weight: 600; font-size: 17px; }
+.hp .aud-info .faq dd { max-width: 66ch; margin-top: 8px; color: var(--stone); }
+@media (max-width: 760px) {
+  .hp .aud-areas { grid-template-columns: 1fr; }
+  .hp .aud-tr { grid-template-columns: 1.1fr 1fr 1fr 1fr; gap: 8px; font-size: 14px; }
+  .hp .aud-tr.head { font-size: 10px; letter-spacing: 0.08em; }
+  .hp .fail-actions .btn { width: 100%; }
+}
 
 /* ---------- Relatório ---------- */
 .hp .report { position: relative; }
@@ -215,8 +259,7 @@
   .hp .site-arrow { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hp .scan-bar i { animation: none; width: 60%; }
-  .hp .scan li { animation: none; color: var(--text-2); }
+  .hp .scan-bar i { animation: none; width: 100%; opacity: 0.5; }
 }
 @media (max-width: 760px) {
   .hp .field input { flex: none; height: 54px; }
