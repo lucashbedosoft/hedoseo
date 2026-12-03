@@ -90,9 +90,12 @@ describe("GEO block in English", () => {
       expect(en.score).toBe(pt.score);
     }
     // o padrão continua em português
-    expect(geos[0].pt.items[0].label).toBe("Arquivo /llms.txt");
-    expect(geos[0].en.items[0].label).toBe("/llms.txt file");
-    expect(geos[1].en.items.find((i) => i.id === "robots-gptbot")?.status).toBe("fail");
+    const llms = (g: (typeof geos)[number]["pt"]) => g.items.find((i) => i.id === "llms-txt")!;
+    expect(llms(geos[0].pt).label).toBe("Arquivo /llms.txt (opcional)");
+    expect(llms(geos[0].en).label).toBe("/llms.txt file (optional)");
+    // o app de exemplo bloqueia GPTBot e ClaudeBot (treino) e chega vazio no HTML
+    expect(geos[1].en.items.find((i) => i.id === "robots-ai-training")?.status).toBe("warn");
+    expect(geos[1].en.items.find((i) => i.id === "js-content")?.status).toBe("fail");
   });
 });
 

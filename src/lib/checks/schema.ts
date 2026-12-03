@@ -4,8 +4,11 @@
  * Fonte: developers.google.com/search/docs/appearance/structured-data/search-gallery.
  */
 import type { PageData, SchemaNode } from "../crawler/types";
+import { ARTICLE_TYPES, headlineOf, isArticle, pageArticleNodes, present } from "./article";
 import { SCHEMA_EN } from "./en";
-import { isIndexable, pagesWhere, v2, type Check, type CheckContext } from "./types";
+import { homePage, isIndexable, pagesWhere, v2, type Check, type CheckContext } from "./types";
+
+export { present };
 
 type Rule = {
   id: string;
@@ -16,14 +19,45 @@ type Rule = {
   example: string;
 };
 
-/** Valor preenchido de verdade (não vazio, não objeto vazio). */
-export function present(v: unknown): boolean {
-  if (v === undefined || v === null) return false;
-  if (typeof v === "string") return v.trim().length > 0;
-  if (Array.isArray(v)) return v.some(present);
-  if (typeof v === "object") return Object.keys(v as object).some((k) => k !== "@type" && present((v as Record<string, unknown>)[k]));
-  return true;
-}
+/**
+ * Propriedades que só citam outra coisa (quem vende, quem publica, a marca, o produto de uma
+ * oferta). O nó lá dentro é referência, não o item principal da página: não vale cobrar dele os
+ * campos de resultado enriquecido. Ex.: OfferCatalog > Offer > itemOffered: Product.
+ */
+const REFERENCE_KEYS = new Set([
+  "itemOffered",
+  "provider",
+  "publisher",
+  "brand",
+  "manufacturer",
+  "seller",
+  "creator",
+  "parentOrganization",
+  "subOrganization",
+  "isPartOf",
+  "about",
+  "mentions",
+  "sourceOrganization",
+  "worksFor",
+  "memberOf",
+  "affiliation",
+  "alumniOf",
+  "funder",
+  "sponsor",
+  "copyrightHolder",
+  "isRelatedTo",
+  "isSimilarTo",
+]);
+
+/** Nó que é só um apontamento ({"@type": "Organization", "@id": "..."}), sem dados próprios. */
+const onlyReference = (n: SchemaNode) => Object.keys(n.props).every((k) => /^@?(type|id|context)$/.test(k));
+
+/** Nós que fazem sentido validar como item principal (não citados dentro de outro nem só referência). */
+const validatable = (n: SchemaNode) => !REFERENCE_KEYS.has(n.parentKey ?? "") && !onlyReference(n);
+
+/** Empresa (Organization e subtipos, inclusive negócio local). */
+const ORG_TYPES =
+  /^(Organization|Corporation|NewsMediaOrganization|OnlineBusiness|OnlineStore|EducationalOrganization|NGO|GovernmentOrganization|MedicalOrganization|SportsOrganization|Airline|LocalBusiness|Store|Restaurant|Dentist|MedicalClinic|AutoRepair|BeautySalon|HealthAndBeautyBusiness|ProfessionalService|LegalService|RealEstateAgent|HomeAndConstructionBusiness|FoodEstablishment|Hotel|LodgingBusiness)$/;
 
 export function missingProps(node: SchemaNode, required: string[]): string[] {
   return required.filter((r) => !r.split("|").some((k) => present(node.props[k])));
@@ -54,36 +88,70 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2
 
 const nodes = (p: PageData) => p.schema ?? [];
 
+/** Alguma oferta da página aponta para este produto pelo @id (padrão @graph: Offer.itemOffered = {"@id": ...}). */
+function offeredById(p: PageData, n: SchemaNode): boolean {
+  const id = n.props["@id"];
+  if (typeof id !== "string") return false;
+  const refersTo = (v: unknown): boolean =>
+    Array.isArray(v) ? v.some(refersTo) : !!v && typeof v === "object" && (v as Record<string, unknown>)["@id"] === id;
+  return nodes(p).some((o) => /^(Offer|AggregateOffer)$/.test(o.type) && refersTo(o.props.itemOffered));
+}
+
+/**
+ * Article não tem campo obrigatório no Google (só recomendados): por isso o texto e a gravidade
+ * são diferentes dos outros tipos, que perdem o resultado enriquecido sem os campos.
+ */
+export const ARTICLE_RULE_TEXT = {
+  title: "Schema Article sem campos recomendados",
+  description: (example: string) =>
+    `O Google não tem campo obrigatório para Article, mas recomenda ${example}: são eles que aparecem no resultado (título, imagem, data e autor).`,
+};
+
 function ruleCheck(rule: Rule): Check {
+  const article = rule.id === "article";
   return v2({
     id: `schema-${rule.id}-incomplete`,
     category: "structured-data",
-    severity: rule.id === "person" || rule.id === "organization" ? "notice" : "warning",
-    title: `Schema ${rule.label} sem campos obrigatórios`,
-    description: `O Google só mostra o resultado enriquecido de ${rule.label} com todos os campos obrigatórios (${rule.example}).`,
+    severity: article || rule.id === "person" || rule.id === "organization" ? "notice" : "warning",
+    title: article ? ARTICLE_RULE_TEXT.title : `Schema ${rule.label} sem campos obrigatórios`,
+    description: article
+      ? ARTICLE_RULE_TEXT.description(rule.example)
+      : `O Google só mostra o resultado enriquecido de ${rule.label} com todos os campos obrigatórios (${rule.example}).`,
     recommendation: `Complete o JSON-LD com: ${rule.example}. Teste em search.google.com/test/rich-results.`,
     run: (ctx: CheckContext) => {
       const missing = new Set<string>();
       const missingEn = new Set<string>();
-      const found = pagesWhere(ctx, (p) =>
-        nodes(p).some((n) => {
-          if (!rule.types.test(n.type)) return false;
-          const m = missingProps(n, rule.required);
+      const found = pagesWhere(ctx, (p) => {
+        // Article só é cobrado em página que é artigo: em home, listagem ou página de seção não faz
+        // sentido pedir data e autor (o Article vazio nelas sai em schema-article-wrong-type)
+        if (article && !isArticle(p)) return false;
+        const own = article ? new Set(pageArticleNodes(p)) : null;
+        return nodes(p).some((n) => {
+          if (!rule.types.test(n.type) || !validatable(n)) return false;
+          if (own && !own.has(n)) return false; // post citado numa listagem não é o artigo da página
+          let m = missingProps(n, rule.required);
+          if (rule.id === "product" && m.length && offeredById(p, n)) m = m.filter((x) => !x.startsWith("offers"));
           m.forEach((x) => {
             missing.add(x.replace("|", " ou "));
             missingEn.add(x.replace("|", " or "));
           });
           return m.length > 0;
-        }),
-      );
+        });
+      });
+      const label = SCHEMA_EN[rule.id]?.label ?? rule.label;
       return {
         ...found,
-        description: missing.size
-          ? {
-              pt: `Faltam no schema ${rule.label}: ${[...missing].join(", ")}. Sem eles, o Google não mostra o resultado enriquecido.`,
-              en: `Missing from the ${SCHEMA_EN[rule.id]?.label ?? rule.label} schema: ${[...missingEn].join(", ")}. Without them, Google won't show the rich result.`,
-            }
-          : undefined,
+        description: !missing.size
+          ? undefined
+          : article
+            ? {
+                pt: `Campos recomendados que faltam no schema Article: ${[...missing].join(", ")}. O Google não exige nenhum campo para Article, mas usa estes para mostrar título, imagem, data e autor.`,
+                en: `Recommended fields missing from the Article schema: ${[...missingEn].join(", ")}. Google doesn't require any field for Article, but uses these to show the title, image, date and author.`,
+              }
+            : {
+                pt: `Faltam no schema ${rule.label}: ${[...missing].join(", ")}. Sem eles, o Google não mostra o resultado enriquecido.`,
+                en: `Missing from the ${label} schema: ${[...missingEn].join(", ")}. Without them, Google won't show the rich result.`,
+              },
       };
     },
   });
@@ -134,6 +202,7 @@ export const schemaChecks: Check[] = [
     id: "schema-breadcrumbs-missing",
     category: "structured-data",
     severity: "notice",
+    advisory: true,
     title: "Páginas internas sem breadcrumbs",
     description: "Páginas a 2 ou mais cliques da home sem BreadcrumbList. Com breadcrumbs, o Google mostra o caminho (Início > Categoria > Página) no resultado.",
     recommendation: "Adicione um JSON-LD BreadcrumbList com o caminho da página.",
@@ -144,15 +213,10 @@ export const schemaChecks: Check[] = [
     category: "structured-data",
     severity: "notice",
     title: "Posts sem schema Article",
-    description: "Páginas que parecem artigos de blog não têm o schema Article. Ele ajuda o Google e as IAs a entender autor, data e assunto.",
+    description: "Estas páginas são artigos (og:type=article, post do WordPress ou data de publicação no código), mas não têm o schema Article em JSON-LD nem em microdata. Ele ajuda o Google e as IAs a entender autor, data e assunto.",
     recommendation: "Adicione JSON-LD BlogPosting com headline, image, datePublished e author.",
-    run: (ctx) =>
-      pagesWhere(
-        ctx,
-        (p) =>
-          (!!p.publishedTime || /\/(blog|artigos?|posts?|noticias?)\/[^/]+/i.test(new URL(p.url).pathname)) &&
-          !nodes(p).some((n) => /Article|BlogPosting/.test(n.type)),
-      ),
+    // listagens (categoria, CollectionPage), home e páginas institucionais não são artigo: ver isArticle
+    run: (ctx) => pagesWhere(ctx, (p) => isArticle(p) && !nodes(p).some((n) => ARTICLE_TYPES.test(n.type))),
   }),
   v2({
     id: "schema-product-missing",
@@ -175,28 +239,78 @@ export const schemaChecks: Check[] = [
     id: "schema-deprecated",
     category: "structured-data",
     severity: "notice",
-    title: "Dados estruturados que o Google não mostra mais",
-    description: "O Google parou de mostrar HowTo e passou a mostrar FAQ só para sites de governo e saúde. O código não atrapalha, mas não traz mais o resultado enriquecido.",
-    recommendation: "Mantenha se quiser (as IAs ainda leem), mas não conte com o destaque visual no Google.",
+    advisory: true,
+    title: "Dados estruturados que o Google não mostra mais em destaque",
+    description:
+      "Desde 2023 o Google mostra o destaque de FAQ só para sites de governo e de saúde, e deixou de mostrar HowTo. A marcação não faz mal e continua válida; só não traz mais o destaque visual no Google.",
+    recommendation: "Pode manter (outros buscadores e as IAs ainda leem). Só não conte com o destaque de perguntas ou de passo a passo no Google.",
     run: (ctx) => pagesWhere(ctx, (p) => nodes(p).some((n) => /^(HowTo|FAQPage)$/.test(n.type))),
   }),
   v2({
     id: "schema-org-no-sameas",
     category: "structured-data",
     severity: "notice",
+    advisory: true,
     title: "Empresa sem links das redes sociais no schema (sameAs)",
-    description: "O schema Organization não lista os perfis oficiais (Instagram, LinkedIn...). O Google e as IAs usam isso para confirmar quem é a empresa.",
+    description:
+      "Nenhum schema de empresa (Organization ou parecido) da página inicial lista os perfis oficiais (Instagram, LinkedIn...). É opcional; ajuda o Google e as IAs a ligar o site às redes da marca.",
     recommendation: "Adicione \"sameAs\": [\"https://instagram.com/...\", \"https://linkedin.com/company/...\"] no schema Organization.",
-    run: (ctx) =>
-      pagesWhere(ctx, (p) => p.depth === 0 && nodes(p).some((n) => /^(Organization|Corporation|LocalBusiness)$/.test(n.type) && !present(n.props.sameAs))),
+    run: (ctx) => {
+      // basta um nó de empresa com sameAs (em qualquer bloco, @graph ou subtipo); citações aninhadas não contam
+      const home = homePage(ctx);
+      if (!home || home.depth !== 0) return { affectedUrls: [] };
+      const orgs = nodes(home).filter((n) => ORG_TYPES.test(n.type) && validatable(n));
+      return { affectedUrls: orgs.length && !orgs.some((n) => present(n.props.sameAs)) ? [home.url] : [] };
+    },
   }),
   v2({
     id: "schema-org-no-logo",
     category: "structured-data",
     severity: "notice",
     title: "Empresa sem logo no schema",
-    description: "Sem \"logo\" no schema Organization, o Google pode não mostrar o logo da marca no painel e nos resultados.",
+    description: "Nenhum schema Organization da página inicial tem \"logo\". Sem ele, o Google pode não mostrar o logo da marca nos resultados.",
     recommendation: "Adicione \"logo\": \"https://seusite.com/logo.png\" (mínimo 112x112 px).",
-    run: (ctx) => pagesWhere(ctx, (p) => p.depth === 0 && nodes(p).some((n) => /^(Organization|Corporation)$/.test(n.type) && !present(n.props.logo))),
+    run: (ctx) => {
+      const home = homePage(ctx);
+      if (!home || home.depth !== 0) return { affectedUrls: [] };
+      // negócio local usa "image"; o logo é cobrado só de Organization (e de quem não tem nenhum com logo)
+      const orgs = nodes(home).filter((n) => /^(Organization|Corporation|NewsMediaOrganization|OnlineBusiness|OnlineStore)$/.test(n.type) && validatable(n));
+      return { affectedUrls: orgs.length && !orgs.some((n) => present(n.props.logo)) ? [home.url] : [] };
+    },
   }),
+  {
+    id: "schema-article-wrong-type",
+    category: "structured-data",
+    severity: "notice",
+    since: 3,
+    title: "Schema Article vazio em página que não é artigo",
+    description:
+      "A página declara um schema Article sem título (headline vazio), mas não é um artigo (é a home, uma listagem ou uma página de seção). O tipo não combina com a página, e um Article sem título não serve para nenhum resultado no Google.",
+    recommendation: "Troque o Article pelo tipo certo (WebPage, CollectionPage ou WebSite) ou remova o bloco nessas páginas.",
+    run: (ctx) =>
+      pagesWhere(ctx, (p) => !isArticle(p) && pageArticleNodes(p).some((n) => !n.parentKey && !headlineOf(n))),
+  },
+  {
+    id: "schema-type-missing",
+    category: "structured-data",
+    severity: "warning",
+    since: 3,
+    title: "JSON-LD com \"type\" sem o contexto do schema.org",
+    description:
+      "Um bloco JSON-LD usa \"type\" no lugar de \"@type\" e não declara \"@context\": \"https://schema.org\". Sem o contexto, \"type\" é só um campo qualquer: o Google não reconhece o tipo e ignora o bloco.",
+    recommendation: "Troque \"type\" por \"@type\" e comece o bloco com \"@context\": \"https://schema.org\".",
+    run: (ctx) => {
+      const pages = ctx.htmlPages.filter((p) => (p.jsonLdUntyped ?? []).length > 0);
+      const types = [...new Set(pages.flatMap((p) => p.jsonLdUntyped ?? []))].slice(0, 5);
+      return {
+        affectedUrls: pages.map((p) => p.url),
+        description: types.length
+          ? {
+              pt: `Blocos JSON-LD com "type" (${types.map((t) => `"${t}"`).join(", ")}) e sem "@context" do schema.org. Sem o contexto, "type" é só um campo qualquer: o Google não reconhece o tipo e ignora o bloco.`,
+              en: `JSON-LD blocks with "type" (${types.map((t) => `"${t}"`).join(", ")}) and no schema.org "@context". Without the context, "type" is just an ordinary field: Google doesn't recognize the type and ignores the block.`,
+            }
+          : undefined,
+      };
+    },
+  },
 ];

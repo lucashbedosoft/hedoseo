@@ -1,6 +1,7 @@
 /** Ampliação v2: canonical, diretivas de robots e hreflang (sites em mais de um idioma ou país). */
 import type { PageData } from "../crawler/types";
-import { isNoindexPage, pagesWhere, v2, type CheckContext } from "./types";
+import { PRIVATE_PATH } from "./indexability";
+import { defineCheck, isIndexable, isNoindexPage, pagesWhere, v2, type CheckContext } from "./types";
 
 /** Código de idioma válido para hreflang: pt, pt-BR, en-us, es-419, zh-Hant, x-default. */
 const HREFLANG = /^(x-default|[a-z]{2,3}(-[a-z]{4})?(-([a-z]{2}|\d{3}))?)$/i;
@@ -37,7 +38,40 @@ function byUrl(ctx: CheckContext): Map<string, PageData> {
   return m;
 }
 
-const withHreflang = (ctx: CheckContext) => ctx.htmlPages.filter((p) => p.hreflang.length > 0);
+/**
+ * Páginas com hreflang que contam: só as canônicas e indexáveis. Uma página com canonical para
+ * outra (ex.: ?utm_source=...) não entra no grupo de idiomas, então o hreflang dela não vale nada.
+ */
+const withHreflang = (ctx: CheckContext) => ctx.htmlPages.filter((p) => p.hreflang.length > 0 && isIndexable(p));
+
+/**
+ * Alvo de hreflang quebrado de verdade: 404/410 ou erro do servidor (5xx). 403 é bloqueio para o
+ * nosso robô (firewall, geobloqueio), não prova que a página não existe; status 0 é falha de rede.
+ */
+const brokenStatus = (s: number) => s === 404 || s === 410 || (s >= 500 && s <= 599);
+
+/** Página rastreada que é o alvo, e se o próprio alvo redirecionou (não a URL que levou até ele). */
+function hreflangTarget(m: Map<string, PageData>, target: string) {
+  const t = m.get(target);
+  if (!t) return undefined;
+  // a página cuja URL FINAL é o alvo está ok; só conta redirecionamento se o alvo é a URL pedida que redirecionou
+  const redirected = t.url !== target && t.fetch.url === target && t.fetch.redirectChain.length > 0;
+  return { page: t, redirected };
+}
+
+/** Idioma válido para <html lang> (BCP 47): pt-BR, es-419, zh-Hant-TW, fr-x-mtfrom-en. */
+export function validHtmlLang(code: string): boolean {
+  if (/^br$/i.test(code)) return false; // bretão no papel, mas em site brasileiro é sempre engano no lugar de "pt-BR"
+  let canonical: string;
+  try {
+    [canonical] = Intl.getCanonicalLocales(code);
+  } catch {
+    return false; // pt_BR, "portuguese brazil" e afins
+  }
+  const primary = canonical.split("-")[0].toLowerCase();
+  // 2 letras: tem de existir na ISO 639-1; 3 letras (fil, yue, haw): a sintaxe já foi conferida
+  return primary.length === 3 || (primary.length === 2 && ISO_LANGS.has(primary));
+}
 
 export const indexingExtraChecks = [
   // ---------- canonical ----------
@@ -129,10 +163,14 @@ export const indexingExtraChecks = [
     id: "noindex-linked-internally",
     category: "indexability",
     severity: "notice",
-    title: "Páginas noindex recebendo muitos links internos",
-    description: "Estas páginas pedem para ficar fora do Google, mas o site linka bastante para elas. É força que poderia ir para páginas que ranqueiam.",
-    recommendation: "Confirme se o noindex é intencional. Se for, reduza os links para elas; se não for, remova o noindex.",
-    run: (ctx) => pagesWhere(ctx, (p) => isNoindexPage(p) && (ctx.crawl.inlinks.get(p.url)?.size ?? 0) >= 5),
+    advisory: true,
+    title: "Páginas noindex muito linkadas pelo site",
+    description:
+      "Estas páginas pedem para ficar fora do Google, mas o site linka bastante para elas (5 ou mais páginas). Se forem páginas importantes, o noindex pode ser engano. Se o noindex for de propósito, está tudo certo.",
+    recommendation: "Confirme se o noindex é intencional. Se não for, remova o noindex.",
+    // login, carrinho e conta com noindex são o certo, mesmo linkados no menu de todas as páginas
+    run: (ctx) =>
+      pagesWhere(ctx, (p) => isNoindexPage(p) && !PRIVATE_PATH.test(new URL(p.url).pathname) && (ctx.crawl.inlinks.get(p.url)?.size ?? 0) >= 5),
   }),
 
   // ---------- hreflang ----------
@@ -178,7 +216,8 @@ export const indexingExtraChecks = [
               const target = abs(h.href, p.url);
               if (!target || target === p.url) return false;
               const t = m.get(target);
-              return !!t && t.isHtml && t.fetch.status === 200 && !t.hreflang.some((x) => abs(x.href, t.url) === p.url);
+              // alvo com noindex ou canonical para outra página: o problema é outro (hreflang-to-noindex)
+              return !!t && t.isHtml && t.fetch.status === 200 && isIndexable(t) && !t.hreflang.some((x) => abs(x.href, t.url) === p.url);
             }),
           )
           .map((p) => p.url),
@@ -203,21 +242,77 @@ export const indexingExtraChecks = [
     category: "indexability",
     severity: "warning",
     title: "hreflang aponta para página com erro ou redirecionamento",
-    description: "Alguma versão de idioma listada responde com erro ou redireciona. O Google descarta esse par.",
+    description: "Alguma versão de idioma listada responde com erro (404, 410 ou 5xx) ou redireciona. O Google descarta esse par.",
     recommendation: "Aponte cada hreflang para a URL final, que responde 200.",
     run: (ctx) => {
       const m = byUrl(ctx);
+      const pairs = new Map<string, { pt: string; en: string }>();
+      const affected = withHreflang(ctx).filter((p) => {
+        const bad = p.hreflang.filter((h) => {
+          const target = abs(h.href, p.url);
+          if (!target) return false;
+          const xDefault = h.lang.toLowerCase() === "x-default";
+          const t = hreflangTarget(m, target);
+          const status = t ? t.page.fetch.status : ctx.crawl.linkStatus.get(target)?.status;
+          const pair = `${h.lang} → ${target}`;
+          if (status !== undefined && brokenStatus(status)) {
+            pairs.set(pair, { pt: `${pair} (${status})`, en: `${pair} (${status})` });
+            return true;
+          }
+          // x-default que redireciona para uma versão de idioma é o uso que o Google sugere para a
+          // home que escolhe o idioma do visitante: não é erro
+          if (t?.redirected && !xDefault) {
+            pairs.set(pair, { pt: `${pair} (redireciona para ${t.page.url})`, en: `${pair} (redirects to ${t.page.url})` });
+            return true;
+          }
+          return false;
+        });
+        return bad.length > 0;
+      });
+      const shown = [...pairs.values()].slice(0, 3);
       return {
-        affectedUrls: withHreflang(ctx)
-          .filter((p) =>
-            p.hreflang.some((h) => {
-              const target = abs(h.href, p.url);
-              const t = target ? m.get(target) : undefined;
-              const s = target ? ctx.crawl.linkStatus.get(target)?.status : undefined;
-              return (t && (t.fetch.status !== 200 || t.fetch.redirectChain.length > 0)) || (s !== undefined && s >= 400);
-            }),
-          )
-          .map((p) => p.url),
+        affectedUrls: affected.map((p) => p.url),
+        description: shown.length
+          ? {
+              pt: `Versões de idioma com erro ou redirecionamento: ${shown.map((s) => s.pt).join("; ")}. O Google descarta esses pares.`,
+              en: `Language versions with an error or redirect: ${shown.map((s) => s.en).join("; ")}. Google discards those pairs.`,
+            }
+          : undefined,
+      };
+    },
+  }),
+  defineCheck({
+    id: "hreflang-to-noindex",
+    category: "indexability",
+    severity: "warning",
+    since: 3,
+    title: "hreflang aponta para página com noindex",
+    description:
+      "A página lista como versão de outro idioma uma página que pede para não ser indexada (noindex). O Google não mostra uma página noindex, então esse par de idiomas não funciona.",
+    recommendation: "Aponte o hreflang só para versões indexáveis, ou tire o noindex da versão traduzida se ela deve aparecer no Google.",
+    run: (ctx) => {
+      const m = byUrl(ctx);
+      const pairs: string[] = [];
+      const affected = withHreflang(ctx).filter(
+        (p) =>
+          p.hreflang.filter((h) => {
+            const target = abs(h.href, p.url);
+            if (!target || target === p.url) return false;
+            const t = m.get(target);
+            if (!t || !t.isHtml || t.fetch.status !== 200 || !isNoindexPage(t)) return false;
+            pairs.push(`${h.lang} → ${target}`);
+            return true;
+          }).length > 0,
+      );
+      const shown = [...new Set(pairs)].slice(0, 3);
+      return {
+        affectedUrls: affected.map((p) => p.url),
+        description: shown.length
+          ? {
+              pt: `Versões de idioma com noindex: ${shown.join("; ")}. O Google não mostra página noindex, então esses pares de idiomas não funcionam.`,
+              en: `Language versions marked noindex: ${shown.join("; ")}. Google doesn't show noindex pages, so these language pairs don't work.`,
+            }
+          : undefined,
       };
     },
   }),
@@ -278,8 +373,9 @@ export const indexingExtraChecks = [
     category: "indexability",
     severity: "notice",
     title: "Atributo lang com código inválido",
-    description: "O <html lang> usa um código que não existe (ex: \"br\", \"portuguese\"). Tradutores e leitores de tela erram o idioma.",
+    description: "O <html lang> usa um código que não existe (ex: \"br\", \"pt_BR\", \"portuguese\"). Tradutores e leitores de tela erram o idioma.",
     recommendation: "Use \"pt-BR\" para português do Brasil (ou o código ISO correto).",
-    run: (ctx) => pagesWhere(ctx, (p) => !!p.lang && !validHreflang(p.lang)),
+    // BCP 47 completo (pt-BR, es-419, zh-Hant-TW, fr-x-mtfrom-en), não a gramática mais curta do hreflang
+    run: (ctx) => pagesWhere(ctx, (p) => !!p.lang && !validHtmlLang(p.lang)),
   }),
 ];

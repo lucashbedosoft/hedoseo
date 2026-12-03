@@ -50,8 +50,8 @@ export async function startFixtureV2() {
         body: `<h1>Post velho</h1><p>${words(520, "palavra")}</p><a href="/">Início</a>`,
       }),
     }),
-    "/copia-1": () => ({ status: 200, body: doc({ title: "Cópia um | Loja Dois", body: `<h1>Cópia um</h1><p>${words(120, "igual")}</p><a href="/">Início</a>` }) }),
-    "/copia-2": () => ({ status: 200, body: doc({ title: "Cópia dois | Loja Dois", body: `<h1>Cópia dois</h1><p>${words(120, "igual")}</p><a href="/">Início</a>` }) }),
+    "/copia-1": () => ({ status: 200, body: doc({ title: "Cópia um | Loja Dois", body: `<h1>Cópia um</h1><p>${words(160, "igual")}</p><a href="/">Início</a>` }) }),
+    "/copia-2": () => ({ status: 200, body: doc({ title: "Cópia dois | Loja Dois", body: `<h1>Cópia dois</h1><p>${words(160, "igual")}</p><a href="/">Início</a>` }) }),
     "/app": () => ({
       status: 200,
       body: doc({ title: "App | Loja Dois", body: `<div id="root"></div><script src="/static/a.js"></script><script src="/static/b.js"></script><script src="/static/c.js"></script>` }),

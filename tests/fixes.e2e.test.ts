@@ -6,6 +6,7 @@ import { estimateLoss } from "@/lib/loss";
 import { applyFixAccess, FREE_UNLOCKED_FIXES } from "@/lib/plan-features";
 import type { AuditReport } from "@/lib/report-types";
 import { ALL_CHECKS } from "@/lib/checks";
+import { RETIRED_CONTENT_CHECKS } from "@/lib/checks/content";
 import { startFixtureServer } from "./fixture-server";
 
 let server: Awaited<ReturnType<typeof startFixtureServer>>;
@@ -23,7 +24,9 @@ const issue = (id: string) => report.issues.find((i) => i.id === id)!;
 describe("Conserta pra mim", () => {
   it("só registra correções para checks que existem", () => {
     const ids = new Set(ALL_CHECKS.map((c) => c.id));
-    expect(FIXABLE_CHECK_IDS.filter((id) => !ids.has(id))).toEqual([]);
+    // checks retirados na etapa 1: a frente das correções apaga os geradores deles
+    const retired = new Set(RETIRED_CONTENT_CHECKS);
+    expect(FIXABLE_CHECK_IDS.filter((id) => !ids.has(id) && !retired.has(id))).toEqual([]);
   });
 
   it("título duplicado: sugere títulos diferentes, com a marca e até 60 caracteres", () => {

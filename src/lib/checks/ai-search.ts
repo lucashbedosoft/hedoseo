@@ -4,8 +4,9 @@
  * bem dividido, com autor, data e fonte clara.
  */
 import { hasOwnGroup, isAllowedByRobots, rulesFor } from "../crawler/robots";
-import { isArticle } from "./content";
-import { homeIf, isIndexable, pagesWhere, v2, type CheckContext } from "./types";
+import { isArticle } from "./article";
+import { hasH1 } from "./onpage";
+import { defineCheck, homeIf, isIndexable, pagesWhere, v2, type CheckContext } from "./types";
 
 /** Robôs que buscam páginas para responder perguntas em tempo real (tirar o site daqui = sumir das respostas). */
 export const AI_SEARCH_BOTS = ["OAI-SearchBot", "ChatGPT-User", "PerplexityBot", "Perplexity-User", "Claude-SearchBot", "Claude-User", "Applebot", "DuckAssistBot"];
@@ -48,6 +49,8 @@ export const aiSearchChecks = [
     id: "ai-training-bots-blocked",
     category: "ai-search",
     severity: "notice",
+    // bloquear treino é escolha legítima e não tira o site das respostas com busca: não pesa na nota
+    advisory: true,
     title: "robots.txt bloqueia robôs de treino de IA",
     description: "O site bloqueia robôs que coletam conteúdo para treinar IAs. É uma escolha válida, mas reduz as chances de a marca ser conhecida pelos modelos.",
     recommendation: "Mantenha se for intencional. Se quiser que as IAs conheçam a sua marca, libere pelo menos GPTBot e Google-Extended.",
@@ -63,9 +66,11 @@ export const aiSearchChecks = [
     id: "llms-txt-missing",
     category: "ai-search",
     severity: "notice",
-    title: "Sem /llms.txt",
-    description: "O llms.txt é um resumo do site em texto simples, feito para IAs: quem você é, o que oferece e quais páginas importam. Ainda é recente, mas já é lido por várias ferramentas.",
-    recommendation: "Crie /llms.txt com o nome da empresa, uma frase do que faz e a lista das páginas principais.",
+    advisory: true,
+    title: "Sem /llms.txt (opcional)",
+    description:
+      "O llms.txt é uma proposta de resumo do site em texto simples para IAs. Nenhuma das grandes (Google, OpenAI, Anthropic) confirmou que usa o arquivo para buscar ou citar sites, e o Google disse que não usa. É barato ter, mas não muda como o site aparece.",
+    recommendation: "Se quiser, crie /llms.txt com o nome da empresa, uma frase do que faz e a lista das páginas principais. Não é prioridade.",
     run: ({ crawl }) => {
       const l = crawl.probes?.llmsTxt;
       return { affectedUrls: l && (l.status === 404 || l.status === 410) ? [l.url] : [] };
@@ -75,8 +80,9 @@ export const aiSearchChecks = [
     id: "llms-txt-invalid",
     category: "ai-search",
     severity: "notice",
+    advisory: true,
     title: "/llms.txt fora do formato",
-    description: "O arquivo existe, mas não segue o formato esperado (um título com \"# Nome\" na primeira linha e links em Markdown).",
+    description: "O arquivo existe, mas não segue o formato da proposta (um título com \"# Nome\" na primeira linha e links em Markdown). Como o llms.txt é opcional, é só uma dica.",
     recommendation: "Comece com \"# Nome da empresa\", depois \"> resumo\" e uma lista de links \"- [Página](https://...)\".",
     run: ({ crawl }) => {
       const l = crawl.probes?.llmsTxt;
@@ -100,16 +106,43 @@ export const aiSearchChecks = [
     category: "ai-search",
     severity: "warning",
     title: "Conteúdo só aparece com JavaScript",
-    description: "O HTML que o servidor entrega está quase vazio: o texto só aparece depois que o JavaScript roda. Robôs de IA (ChatGPT, Perplexity, Claude) não rodam JavaScript e veem a página em branco; o Google vê com atraso.",
+    description:
+      "O HTML que o servidor entrega tem pouco ou nenhum texto, e a página é montada por JavaScript (há um esqueleto vazio esperando o conteúdo). Robôs de IA (ChatGPT, Perplexity, Claude) em geral não rodam JavaScript e veem só esse pouco texto; o Google vê, mas com atraso.",
     recommendation: "Ative renderização no servidor (SSR) ou geração estática (SSG) no framework do site, ou use um serviço de pré-renderização.",
-    run: (ctx) => pagesWhere(ctx, (p) => !!p.jsShell && !p.hasNoscript),
+    run: (ctx) => {
+      const pages = ctx.htmlPages.filter((p) => !!p.jsShell && !p.hasNoscript);
+      const ex = pages[0];
+      return {
+        affectedUrls: pages.map((p) => p.url),
+        description: ex
+          ? {
+              pt: `O HTML que o servidor entrega tem pouco texto (${ex.wordCount} ${ex.wordCount === 1 ? "palavra" : "palavras"} em ${ex.url})${ex.jsFramework ? ` e a página é montada por JavaScript (${ex.jsFramework})` : ""}: o resto do conteúdo só aparece depois que o JavaScript roda. Robôs de IA (ChatGPT, Perplexity, Claude) em geral não rodam JavaScript e veem só esse pouco texto; o Google vê, mas com atraso.`,
+              en: `The HTML the server sends has little text (${ex.wordCount} ${ex.wordCount === 1 ? "word" : "words"} on ${ex.url})${ex.jsFramework ? ` and the page is assembled by JavaScript (${ex.jsFramework})` : ""}: the rest of the content only shows up after JavaScript runs. AI crawlers (ChatGPT, Perplexity, Claude) generally don't run JavaScript and only see that little text; Google sees it, but later.`,
+            }
+          : undefined,
+      };
+    },
+  }),
+  defineCheck({
+    id: "h1-js-only",
+    category: "ai-search",
+    severity: "notice",
+    since: 3,
+    title: "Título principal (H1) só aparece depois do JavaScript",
+    description:
+      "O HTML que o servidor entrega não tem H1, e a página é montada por JavaScript. Se o título principal aparece no navegador, ele só surge depois que o JavaScript roda: o Google costuma ver, mas robôs de IA que não rodam JavaScript não veem.",
+    recommendation:
+      "Abra a página no navegador e confira se há um título principal. Se houver, faça ele sair já no HTML do servidor (renderização no servidor). Se não houver, adicione um H1 que resuma a página.",
+    // página quase vazia (esqueleto) já sai em ai-js-dependent, que cobre o H1 junto
+    run: (ctx: CheckContext) => pagesWhere(ctx, (p) => !hasH1(p) && !!p.jsFramework && !p.jsShell),
   }),
   v2({
     id: "ai-long-blocks",
     category: "ai-search",
     severity: "notice",
+    advisory: true,
     title: "Blocos de texto muito longos sem subtítulo",
-    description: "Há trechos com mais de 400 palavras seguidas sem nenhum subtítulo. IAs e o Google preferem respostas curtas embaixo de um título claro (estilo pergunta e resposta).",
+    description: "Há trechos com mais de 400 palavras seguidas sem nenhum subtítulo. Não é regra do Google; é uma dica: textos divididos com subtítulos claros são mais fáceis de ler e de citar por IAs.",
     recommendation: "Quebre o texto em seções com H2/H3 que façam uma pergunta e responda logo abaixo, em 2 a 4 frases.",
     run: (ctx) => pagesWhere(ctx, (p) => (p.longestUnbrokenText ?? 0) > 400),
   }),
@@ -117,9 +150,11 @@ export const aiSearchChecks = [
     id: "ai-outdated-content",
     category: "ai-search",
     severity: "notice",
-    title: "Conteúdo sem atualização há mais de 2 anos",
-    description: "Pela data declarada, estes artigos não são atualizados há mais de 2 anos. IAs e o Google favorecem informação recente.",
-    recommendation: "Revise os dados, atualize o texto e a data de modificação (dateModified).",
+    advisory: true,
+    title: "Artigos sem atualização há mais de 2 anos",
+    description:
+      "Pela data declarada, estes artigos não são atualizados há mais de 2 anos. Conteúdo que não muda (história, conceitos) não precisa de data nova; em assuntos que mudam (preços, leis, tecnologia), informação antiga perde espaço para a recente.",
+    recommendation: "Se o assunto mudou, revise os dados, atualize o texto e a data de modificação (dateModified). Não troque só a data.",
     run: (ctx) =>
       pagesWhere(ctx, (p) => {
         if (!isArticle(p)) return false;
@@ -131,6 +166,8 @@ export const aiSearchChecks = [
     id: "ai-no-entity-schema",
     category: "ai-search",
     severity: "notice",
+    // structured-data-no-organization já pesa na nota quando a home não diz quem é a empresa
+    advisory: true,
     title: "Site não diz às IAs quem é a empresa",
     description: "Nenhuma página declara Organization ou LocalBusiness com nome e site. É assim que IAs ligam o site à marca quando alguém pergunta por ela.",
     recommendation: "Adicione JSON-LD Organization (ou LocalBusiness) na home, com name, url, logo e sameAs.",
@@ -141,8 +178,9 @@ export const aiSearchChecks = [
     id: "ai-thin-indexable",
     category: "ai-search",
     severity: "notice",
-    title: "Poucas páginas com conteúdo suficiente para ser citado",
-    description: "Menos de um terço das páginas indexáveis tem 300 palavras ou mais. IAs citam páginas que respondem a pergunta por completo.",
+    advisory: true,
+    title: "Poucas páginas com texto longo",
+    description: "Menos de um terço das páginas indexáveis analisadas tem 300 palavras ou mais. Tamanho não é regra; é uma dica: IAs tendem a citar páginas que respondem a pergunta por completo.",
     recommendation: "Crie páginas que respondam às perguntas dos seus clientes, com 300+ palavras e subtítulos claros.",
     run: (ctx) => {
       const idx = ctx.htmlPages.filter(isIndexable);
