@@ -271,9 +271,9 @@ const BASE: Record<string, CheckText> = {
     recommendation: "Use page caching/a CDN, optimize database queries and check your hosting.",
   },
   "large-html": {
-    title: "HTML too heavy (> 300 KB)",
-    description: "Large HTML documents take longer to download and process, especially on phones.",
-    recommendation: "Remove excessive inline CSS/JS, embedded data and unnecessary markup.",
+    title: "HTML too large (> 300 KB compressed)",
+    description: "The page's HTML is over 300 KB even compressed (much more once uncompressed). Phones spend time reading this document and building the page before showing everything.",
+    recommendation: "Remove excessive inline CSS/JS, large JSON data embedded in the page and repeated markup; paginate long lists.",
   },
   "no-compression": {
     title: "HTML without compression (gzip/brotli)",
@@ -328,8 +328,13 @@ const BASE: Record<string, CheckText> = {
   },
   "viewport-not-responsive": {
     title: "Non-responsive viewport",
-    description: "The meta viewport exists but doesn't use width=device-width, or it blocks zooming.",
-    recommendation: "Use width=device-width, initial-scale=1 and don't use user-scalable=no / maximum-scale=1.",
+    description: "The meta viewport exists but doesn't use width=device-width (or sets a fixed width in pixels). Phones show the page at desktop width, shrunk down.",
+    recommendation: "Use <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">.",
+  },
+  "viewport-zoom-blocked": {
+    title: "Zoom blocked on phones",
+    description: "The meta viewport prevents or limits zooming (user-scalable=no or maximum-scale below 2). People with low vision can't enlarge the text on their phone.",
+    recommendation: "Remove user-scalable=no and maximum-scale from the meta viewport: <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">.",
   },
   "html-lang-missing": {
     title: "Missing lang attribute on <html>",
@@ -758,7 +763,7 @@ const BASE: Record<string, CheckText> = {
   },
   "uncompressed-assets": {
     title: "JavaScript and CSS without compression",
-    description: "These files arrive without gzip/brotli, using up to 70% more bandwidth.",
+    description: "These files from your site arrive without gzip/brotli, using up to 70% more bandwidth.",
     recommendation: "Turn on gzip or brotli on the server or CDN for .js and .css.",
   },
   "no-browser-cache": {
@@ -789,14 +794,14 @@ const BASE: Record<string, CheckText> = {
     recommendation: "Convert the images to WebP or AVIF (or turn on automatic conversion in your CDN).",
   },
   "img-no-dimensions": {
-    title: "Images without width and height set",
-    description: "Without width and height, the page \"jumps\" when the image loads (hurting CLS, one of the Core Web Vitals) and visitors click the wrong thing.",
-    recommendation: "Set width and height (the original size) on each <img>; CSS still keeps the image responsive.",
+    title: "Images without width and height in the HTML",
+    description: "These images have no width and height in the HTML and no size in the style attribute. If the site's CSS doesn't reserve their space, the page \"jumps\" when the image loads (hurting CLS).",
+    recommendation: "Set width and height (the original size) on each <img>; CSS still keeps the image responsive. If your CSS already reserves the space (aspect-ratio in a class), you can ignore this.",
   },
   "img-first-lazy": {
-    title: "First image on the page is lazy-loaded",
-    description: "The first image (usually the banner) has loading=\"lazy\". It's the biggest thing on the screen and only starts downloading after everything else, delaying LCP.",
-    recommendation: "Remove loading=\"lazy\" from the first image (and add fetchpriority=\"high\" to it).",
+    title: "Image at the top of the page is lazy-loaded",
+    description: "The image that looks like the top banner has loading=\"lazy\". If it shows on the first screen, the browser only starts downloading it after everything else, and the largest element on the screen (LCP) takes longer.",
+    recommendation: "If this image shows without scrolling, remove loading=\"lazy\" from it and add fetchpriority=\"high\". If it sits further down, you can ignore this.",
   },
   "img-not-responsive": {
     title: "Images without mobile versions (srcset)",
@@ -814,9 +819,9 @@ const BASE: Record<string, CheckText> = {
     recommendation: "Replace it with a description of what the image shows.",
   },
   "img-empty-src": {
-    title: "Images without an address (empty src)",
-    description: "<img> tags without a src make the browser request the page itself again and show a broken space.",
-    recommendation: "Fill in the src or remove the tag.",
+    title: "Images with an empty src",
+    description: "There are <img src=\"\"> tags with no address and no srcset. It's invalid HTML: if the script that should fill in the image fails, visitors see the broken-image icon.",
+    recommendation: "Fill in the src, use a placeholder (data-src for lazy loading) or remove the tag.",
   },
 
   // ---------- social ----------
@@ -941,8 +946,8 @@ const BASE: Record<string, CheckText> = {
   },
   "no-referrer-policy": {
     title: "No Referrer-Policy",
-    description: "Without this policy, the full address of your pages (with parameters) may be sent to other sites.",
-    recommendation: "Send Referrer-Policy: strict-origin-when-cross-origin.",
+    description: "The site doesn't declare a Referrer-Policy. Current browsers already use a safe default (other sites only get your domain, not the full address), so this is just an extra guarantee.",
+    recommendation: "If you want to make it explicit, send Referrer-Policy: strict-origin-when-cross-origin.",
   },
   "server-version-exposed": {
     title: "Server reveals its software version",
@@ -966,8 +971,8 @@ const BASE: Record<string, CheckText> = {
   },
   "unsafe-target-blank": {
     title: "External links in a new tab without rel=\"noopener\"",
-    description: "target=\"_blank\" links to other sites without noopener let the destination site control your tab in older browsers.",
-    recommendation: "Add rel=\"noopener\" to links that open in a new tab.",
+    description: "There are target=\"_blank\" links to other sites without rel=\"noopener\". Current browsers already protect your tab on these links by default; the risk is only in very old browsers.",
+    recommendation: "To be safe in old browsers too, add rel=\"noopener\" to links that open in a new tab.",
   },
   "plugins-used": {
     title: "Content in a plugin (Flash, <object>, <embed>)",

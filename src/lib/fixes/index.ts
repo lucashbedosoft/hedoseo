@@ -307,6 +307,20 @@ const GENERATORS: Record<string, Generator> = {
       },
     ],
   }),
+  // etapa 1 (frente imagens/a11y): check novo, separado do viewport-not-responsive
+  "viewport-zoom-blocked": (issue, ctx) => ({
+    howTo: ctx.t(
+      "Troque a linha viewport atual por esta, sem user-scalable=no nem maximum-scale. Assim quem precisa consegue ampliar o texto.",
+      "Replace the current viewport line with this one, without user-scalable=no or maximum-scale. That way people who need it can zoom in on the text.",
+    ),
+    items: [
+      {
+        label: ctx.t(`Linha viewport com zoom liberado (${issue.affectedUrls.length} páginas)`, `Viewport line with zoom allowed (${issue.affectedUrls.length} pages)`),
+        kind: "html",
+        code: `<meta name="viewport" content="width=device-width, initial-scale=1">`,
+      },
+    ],
+  }),
   "html-lang-missing": (_issue, ctx) => ({
     howTo: ctx.t(
       "Troque a primeira tag <html> do site por esta (no tema, geralmente no arquivo header.php). Assim o Google sabe que o site é em português do Brasil.",

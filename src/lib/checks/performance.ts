@@ -1,7 +1,34 @@
+import { brotliCompressSync, constants as zlibConstants, gzipSync } from "node:zlib";
+import type { PageData } from "../crawler/types";
 import { PERF_LIMITS } from "./limits";
 import { defineCheck, pagesWhere } from "./types";
 
 export { PERF_LIMITS };
+
+const gzipCache = new WeakMap<PageData, number>();
+/** Folga sobre o limite quando o tamanho comprimido é só estimado (não medido na rede). */
+const ESTIMATE_MARGIN = 1.25;
+
+/**
+ * Bytes do HTML comprimido, que é o que passa pela rede: o medido pelo crawler quando existe; se o
+ * servidor comprimiu mas o tamanho não foi medido, comprime o HTML aqui com gzip (o brotli dos
+ * servidores costuma dar ainda menos). Sem compressão no servidor, vale o tamanho aberto.
+ * Assim um HTML de 813 KB aberto e 52 KB na rede (Ahrefs) não conta como pesado.
+ */
+export function htmlWireBytes(p: PageData): number {
+  if (p.fetch.transferBytes !== undefined && p.fetch.transferBytes > 0) return p.fetch.transferBytes;
+  // comprimido nunca é maior que aberto: abaixo do limite nem precisa comprimir
+  if (!p.fetch.headers["content-encoding"] || p.fetch.bytes <= PERF_LIMITS.htmlBytes || !p.fetch.body) return p.fetch.bytes;
+  let n = gzipCache.get(p);
+  if (n === undefined) {
+    // mesmo algoritmo que o servidor usou (brotli nível 5 é o comum em CDN; gzip nível 6)
+    n = /br/i.test(p.fetch.headers["content-encoding"])
+      ? brotliCompressSync(p.fetch.body, { params: { [zlibConstants.BROTLI_PARAM_QUALITY]: 5 } }).length
+      : gzipSync(p.fetch.body).length;
+    gzipCache.set(p, n);
+  }
+  return n;
+}
 
 /**
  * Métricas de servidor medidas pelo crawler. Core Web Vitals (LCP, CLS, INP)
@@ -21,10 +48,26 @@ export const performanceChecks = [
     id: "large-html",
     category: "performance",
     severity: "warning",
-    title: "HTML muito pesado (> 300 KB)",
-    description: "Documentos HTML grandes demoram para baixar e processar, principalmente no celular.",
-    recommendation: "Remova CSS/JS inline excessivo, dados embutidos e markup desnecessário.",
-    run: (ctx) => pagesWhere(ctx, (p) => p.fetch.bytes > PERF_LIMITS.htmlBytes),
+    title: "HTML muito grande (> 300 KB comprimido)",
+    description: "O HTML da página passa de 300 KB mesmo comprimido (bem mais depois de aberto). O celular gasta tempo lendo esse documento e montando a página antes de mostrar tudo.",
+    recommendation: "Remova CSS/JS embutido em excesso, dados JSON grandes dentro da página e markup repetido; pagine listas longas.",
+    run: (ctx) => {
+      // sem a medida do crawler, o tamanho comprimido é estimado aqui: o texto diz "cerca de" e a
+      // margem é maior (a compressão de cada servidor varia ~20%; Wix: estimado 303 KB, real 296 KB)
+      const measured = (p: PageData) => !!p.fetch.transferBytes || !p.fetch.headers["content-encoding"];
+      const heavy = ctx.htmlPages.filter((p) => htmlWireBytes(p) > PERF_LIMITS.htmlBytes * (measured(p) ? 1 : ESTIMATE_MARGIN));
+      const kb = (n: number, loc: string) => Math.round(n / 1024).toLocaleString(loc);
+      const ex = heavy.slice(0, 3);
+      return {
+        affectedUrls: heavy.map((p) => p.url),
+        description: ex.length
+          ? {
+              pt: `O HTML destas páginas passa de 300 KB mesmo comprimido. O celular gasta tempo lendo esse documento e montando a página antes de mostrar tudo. Exemplos: ${ex.map((p) => `${p.url} (${measured(p) ? "" : "cerca de "}${kb(htmlWireBytes(p), "pt-BR")} KB comprimido, ${kb(p.fetch.bytes, "pt-BR")} KB aberto)`).join("; ")}`,
+              en: `The HTML of these pages is over 300 KB even compressed. Phones spend time reading this document and building the page before showing everything. Examples: ${ex.map((p) => `${p.url} (${measured(p) ? "" : "about "}${kb(htmlWireBytes(p), "en-US")} KB compressed, ${kb(p.fetch.bytes, "en-US")} KB uncompressed)`).join("; ")}`,
+            }
+          : undefined,
+      };
+    },
   }),
   defineCheck({
     id: "no-compression",
