@@ -5,7 +5,6 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = { title: "New password", robots: { index: false, follow: false } };
 
-export default async function NewPassword({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
-  const { error } = await searchParams;
-  return <PasswordView lang="en" error={error} />;
+export default async function NewPassword() {
+  return <PasswordView lang="en" />;
 }

@@ -1,8 +1,6 @@
 import { Shell as SiteShell } from "@/components/site/Shell";
 import type { Lang } from "@/lib/lang";
 
-export { Arrow } from "@/components/site/Shell";
-
 export const Check = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
     <path d="m5 12 5 5 9-10" />
@@ -16,20 +14,4 @@ export function Shell({ children, lang = "pt", altHref }: { children: React.Reac
       {children}
     </SiteShell>
   );
-}
-
-export function Notice({ erro, info }: { erro?: string; info?: string }) {
-  if (erro)
-    return (
-      <p className="notice err" role="alert">
-        {erro}
-      </p>
-    );
-  if (info)
-    return (
-      <p className="notice ok" role="status">
-        {info}
-      </p>
-    );
-  return null;
 }
