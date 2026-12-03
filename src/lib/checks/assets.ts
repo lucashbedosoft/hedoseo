@@ -135,11 +135,23 @@ export const assetChecks = [
   v2({
     id: "large-dom",
     category: "performance",
-    severity: "warning",
+    // não é fator de ranqueamento: só pesa se o INP real estiver ruim (MDN, Vercel e g1 passam no INP)
+    severity: "notice",
     title: "Página com elementos HTML demais (> 1.500)",
-    description: "Páginas com muitos elementos ficam lentas para desenhar e responder ao toque, principalmente no celular (afeta o INP).",
-    recommendation: "Simplifique o layout: menos divs aninhadas, carregue listas longas por partes.",
-    run: (ctx) => pagesWhere(ctx, (p) => (p.domElements ?? 0) > 1500),
+    description: "Páginas com muitos elementos podem demorar para desenhar e responder ao toque em celulares fracos (INP). Não é fator de ranqueamento: só vale mexer se o INP medido no PageSpeed estiver ruim.",
+    recommendation: "Se o INP estiver ruim, simplifique o layout: menos divs aninhadas, carregue listas longas por partes.",
+    run: (ctx) => {
+      const pages = ctx.htmlPages.filter((p) => (p.domElements ?? 0) > 1500).sort((a, b) => (b.domElements ?? 0) - (a.domElements ?? 0));
+      if (!pages.length) return { affectedUrls: [] };
+      const ex = pages.slice(0, 3);
+      return {
+        affectedUrls: pages.map((p) => p.url),
+        description: {
+          pt: `Páginas com mais de 1.500 elementos HTML (${ex.map((p) => `${p.url}: ${(p.domElements ?? 0).toLocaleString("pt-BR")}`).join("; ")}). Muitos elementos podem demorar para desenhar e responder ao toque em celulares fracos (INP). Não é fator de ranqueamento: só vale mexer se o INP medido no PageSpeed estiver ruim.`,
+          en: `Pages with more than 1,500 HTML elements (${ex.map((p) => `${p.url}: ${(p.domElements ?? 0).toLocaleString("en-US")}`).join("; ")}). Many elements can be slow to draw and respond to taps on low-end phones (INP). It isn't a ranking factor: only worth changing if the INP measured in PageSpeed is poor.`,
+        },
+      };
+    },
   }),
   v2({
     id: "slow-page-download",

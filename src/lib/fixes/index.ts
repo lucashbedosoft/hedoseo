@@ -76,6 +76,19 @@ function pagesOf(issue: Issue, ctx: FixContext): PageData[] {
   return issue.affectedUrls.map((u) => ctx.byUrl.get(u)).filter((p): p is PageData => !!p);
 }
 
+/**
+ * Origem e destino de cada redirecionamento apontado: da página rastreada ou, quando a URL só foi
+ * conferida como link (não virou página), do crawl.linkStatus.
+ */
+function redirectsOf(issue: Issue, ctx: FixContext): [string, string][] {
+  return issue.affectedUrls.flatMap((u): [string, string][] => {
+    const p = ctx.byUrl.get(u);
+    if (p && p.fetch.finalUrl !== p.fetch.url) return [[p.fetch.url, p.fetch.finalUrl]];
+    const s = ctx.crawl.linkStatus.get(u);
+    return s?.finalUrl && s.finalUrl !== u ? [[u, s.finalUrl]] : [];
+  });
+}
+
 /** Abertura das correções que vão no <head>, já com o caminho certo na plataforma do site. */
 const head = (ctx: FixContext) => pasteInHead(ctx.stack, ctx.t);
 
@@ -554,19 +567,21 @@ const GENERATORS: Record<string, Generator> = {
       `Cada endereço antigo deve ir direto para a página final, num pulo só. ${redirectWhere(ctx.stack, ctx.t)} Se não for você quem cuida do site, envie as regras para quem cuida.`,
       `Each old address should go straight to the final page, in a single hop. ${redirectWhere(ctx.stack, ctx.t)} If you don't manage the site yourself, send the rules to whoever does.`,
     ),
-    items: pagesOf(issue, ctx).map((p) => redirectItem(ctx, p.fetch.url, ctx.t("Redirecionamento direto", "Direct redirect"), p.fetch.url, p.fetch.finalUrl)),
+    items: redirectsOf(issue, ctx).map(([from, to]) => redirectItem(ctx, from, ctx.t("Redirecionamento direto", "Direct redirect"), from, to)),
   }),
   "temporary-redirect": (issue, ctx) => ({
     howTo: ctx.t(
       `Se a mudança de endereço é definitiva, troque o redirecionamento temporário (302) por permanente (301). Se é temporária de propósito (promoção, manutenção), ignore. ${redirectWhere(ctx.stack, ctx.t)}`,
       `If the address change is permanent, replace the temporary redirect (302) with a permanent one (301). If it is temporary on purpose (a promotion, maintenance), ignore this. ${redirectWhere(ctx.stack, ctx.t)}`,
     ),
-    items: pagesOf(issue, ctx).map((p) => redirectItem(ctx, p.fetch.url, ctx.t("Redirecionamento permanente", "Permanent redirect"), p.fetch.url, p.fetch.finalUrl)),
+    items: redirectsOf(issue, ctx).map(([from, to]) => redirectItem(ctx, from, ctx.t("Redirecionamento permanente", "Permanent redirect"), from, to)),
   }),
   "internal-links-to-redirects": (issue, ctx) => {
     const redirected = new Map(
       ctx.crawl.pages.filter((p) => p.depth > 0 && p.fetch.redirectChain.length > 0).map((p) => [p.fetch.url, p.fetch.finalUrl]),
     );
+    // links conferidos sem virar página rastreada também entram
+    for (const [u, s] of ctx.crawl.linkStatus) if (s.redirectChain?.length && s.finalUrl && !redirected.has(u)) redirected.set(u, s.finalUrl);
     return {
       howTo: ctx.t(
         "Estes links passam por um redirecionamento antes de chegar. Troque o endereço do link pelo final.",

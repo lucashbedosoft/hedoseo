@@ -783,8 +783,8 @@ const BASE: Record<string, CheckText> = {
   },
   "large-dom": {
     title: "Page with too many HTML elements (> 1,500)",
-    description: "Pages with lots of elements are slow to draw and to respond to taps, especially on phones (affects INP).",
-    recommendation: "Simplify the layout: fewer nested divs, and load long lists in chunks.",
+    description: "Pages with many elements can be slow to draw and respond to taps on low-end phones (INP). It isn't a ranking factor: only worth changing if the INP measured in PageSpeed is poor.",
+    recommendation: "If INP is poor, simplify the layout: fewer nested divs, and load long lists in chunks.",
   },
   "slow-page-download": {
     title: "Page takes more than 3 seconds to download",

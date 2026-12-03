@@ -189,7 +189,21 @@ describe("falsos positivos achados na validação (16 sites)", () => {
     expect(p.social?.["og:image"]).toBe("https://www.site.com/og.png");
   });
 
-  it("imagem quebrada é aviso, como link quebrado", () => {
+  it("imagem quebrada é aviso, como link quebrado; DOM grande é só observação (não é fator de ranqueamento)", () => {
     expect(check("img-broken").severity).toBe("warning");
+    expect(check("large-dom").severity).toBe("notice");
+  });
+});
+
+describe("correção de redirecionamento para URL que só foi conferida como link", () => {
+  it("redirect-chain usa o destino final do linkStatus", async () => {
+    const linkStatus = new Map([
+      [`${ORIGIN}/velha`, { status: 200, finalUrl: `${ORIGIN}/nova`, redirectChain: [{ url: `${ORIGIN}/velha`, status: 301 }, { url: `${ORIGIN}/meio`, status: 301 }] }],
+    ]) as unknown as CrawlResult["linkStatus"];
+    const c = crawl([page("<p>oi</p>")], { linkStatus });
+    const issue = (await issueOf("redirect-chain", c))!;
+    const fix = buildFix(issue, createFixContext(c));
+    expect(fix?.items.length).toBe(1);
+    expect(fix?.items[0].code).toContain("/nova");
   });
 });
