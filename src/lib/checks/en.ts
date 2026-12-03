@@ -71,19 +71,29 @@ export const SCHEMA_EN: Record<string, { label: string; example: string }> = {
 const BASE: Record<string, CheckText> = {
   // ---------- status ----------
   "page-4xx": {
-    title: "Pages returning 4xx errors",
-    description: "Internal pages linked from the site respond with a client error (e.g. 404). Visitors and search engines hit a dead end.",
-    recommendation: "Restore the content, redirect (301) to the equivalent page or remove the links pointing to these URLs.",
+    title: "Linked pages responding with 4xx errors",
+    description: "Links within the site lead to pages that respond with an error (e.g. 404). Visitors and search engines hit a dead end.",
+    recommendation: "Restore the content, redirect (301) to the equivalent page or fix the links pointing to these URLs.",
   },
   "page-5xx": {
     title: "Pages with server errors (5xx)",
-    description: "The server failed to respond to these pages. Recurring 5xx errors make Google crawl the site less.",
+    description: "The server failed to respond to these pages, even on a second try. Recurring 5xx errors make Google crawl the site less.",
     recommendation: "Check the server logs for these routes and fix the cause of the error.",
   },
   "page-unreachable": {
     title: "Unreachable pages",
-    description: "We couldn't get a response from these pages (timeout, DNS error or connection refused).",
+    description: "We couldn't get a response from these pages, even on a second try (timeout, DNS error or connection refused).",
     recommendation: "Make sure the server responds to these URLs in under 10 seconds and doesn't block bots.",
+  },
+  "page-blocked-bot": {
+    title: "Pages blocked for our bot (403)",
+    description: "These pages refused access to our bot (403, 401 or 429). This is usually a firewall or bot protection, not a broken page.",
+    recommendation: "Open the pages in a browser. If they load, check with URL Inspection in Google Search Console whether Google can reach them too; if it can't, allow Googlebot in the firewall or CDN.",
+  },
+  "site-root-down": {
+    title: "The domain's home page is down",
+    description: "The domain's main address responds with an error. Anyone who types the site address lands on an error page.",
+    recommendation: "Bring the domain root back online or redirect it (301) to the site's main page.",
   },
   "redirect-chain": {
     title: "Redirect chains",
@@ -107,9 +117,14 @@ const BASE: Record<string, CheckText> = {
     description: "The site has no /robots.txt. It isn't required, but it's where search engines look for crawl rules and the sitemap address.",
     recommendation: "Create /robots.txt with at least \"User-agent: *\", \"Allow: /\" and \"Sitemap: https://yoursite/sitemap.xml\".",
   },
+  "robots-4xx": {
+    title: "robots.txt responds with an error (4xx)",
+    description: "/robots.txt responds with an error instead of the file. Google treats this as if there were no robots.txt: the rules and sitemap declared in it don't apply.",
+    recommendation: "Make /robots.txt respond 200 with the file (or 404 if the site doesn't need one). Check the firewall, bot protection and hosting plan.",
+  },
   "robots-error": {
     title: "robots.txt returns a server error",
-    description: "/robots.txt responds with a 5xx error or doesn't respond. Google may treat this as blocking the whole site.",
+    description: "/robots.txt responds with a server error (5xx or 429) or doesn't respond, even on a second try. While this lasts, Google may stop crawling the site.",
     recommendation: "Make sure /robots.txt responds with 200 (or 404 if it doesn't exist).",
   },
   "robots-blocks-all": {
@@ -129,8 +144,18 @@ const BASE: Record<string, CheckText> = {
   },
   "sitemap-missing": {
     title: "XML sitemap not found",
-    description: "No valid sitemap was found (neither in robots.txt nor at /sitemap.xml).",
+    description: "No sitemap was found: robots.txt doesn't declare one and the standard addresses (/sitemap.xml, /sitemap_index.xml, /wp-sitemap.xml) don't exist.",
     recommendation: "Generate a sitemap.xml with all indexable pages and declare it in robots.txt and in Google Search Console.",
+  },
+  "sitemap-declared-broken": {
+    title: "Sitemap declared in robots.txt is broken",
+    description: "robots.txt points to a sitemap that responds with an error. Search engines that follow robots.txt can't read the list of pages.",
+    recommendation: "Fix the robots.txt \"Sitemap:\" line with the right sitemap address (with https://) or make that address respond again.",
+  },
+  "sitemap-child-error": {
+    title: "Child sitemap with an error",
+    description: "The sitemap index lists files that respond with an error. The pages in those files don't reach Google through the sitemap.",
+    recommendation: "Find out why these sitemaps fail (usually the plugin or route that generates them) and make them respond 200, or remove them from the index.",
   },
   "sitemap-bad-urls": {
     title: "Sitemap lists URLs with errors or redirects",
@@ -358,6 +383,11 @@ const BASE: Record<string, CheckText> = {
     description: "We opened a made-up address on the site and it responded 200 instead of 404. Google may index empty pages and waste time crawling junk.",
     recommendation: "Set up the site to respond with a 404 status when the page doesn't exist (the error page can still look nice).",
   },
+  "soft-404-redirect": {
+    title: "Missing page redirects instead of returning 404",
+    description: "We opened a made-up address on the site and it redirected to another page instead of responding 404. Google usually treats this as a soft 404, and visitors don't find out the page doesn't exist.",
+    recommendation: "Make addresses that don't exist respond 404 (the error page can link to the home page and search). Only redirect old addresses that have an equivalent page.",
+  },
   "www-duplicate": {
     title: "Site opens with and without www without redirecting",
     description: "The site responds on both addresses (with and without www) without sending one to the other. To Google, these are two sites with the same content.",
@@ -380,8 +410,8 @@ const BASE: Record<string, CheckText> = {
   },
   "robots-blocks-resources": {
     title: "robots.txt blocks CSS or JavaScript files",
-    description: "Google needs to download CSS and JavaScript to see the page the way visitors do. If they're blocked, it may think the site doesn't work on phones.",
-    recommendation: "Allow the CSS and JS folders in robots.txt (e.g. remove \"Disallow: /wp-includes/\" or \"Disallow: /assets/\").",
+    description: "Google needs to download the site's CSS and JavaScript to see the page the way visitors do. With them blocked, it may see the page unstyled or missing content.",
+    recommendation: "Allow only the listed files in robots.txt (the rule blocking them is shown in the description), without touching the other rules.",
   },
   "robots-too-large": {
     title: "robots.txt too large",
@@ -390,8 +420,8 @@ const BASE: Record<string, CheckText> = {
   },
   "robots-invalid-lines": {
     title: "robots.txt has lines search engines don't understand",
-    description: "Some lines in robots.txt don't follow the \"Field: value\" format or use unknown fields. They're ignored, so the rule you wanted may not apply.",
-    recommendation: "Fix or remove the listed lines. The valid fields are User-agent, Allow, Disallow and Sitemap.",
+    description: "Some lines in robots.txt don't follow the \"Field: value\" format or have a misspelled field name. They're ignored, so the rule you wanted may not apply.",
+    recommendation: "Fix the listed lines. The fields Google uses are User-agent, Allow, Disallow and Sitemap.",
   },
   "sitemap-invalid": {
     title: "Sitemap in an invalid format",
@@ -428,6 +458,11 @@ const BASE: Record<string, CheckText> = {
     description: "<lastmod> says when the page changed. Invalid or future dates make Google distrust every date in the sitemap.",
     recommendation: "Use dates in YYYY-MM-DD format and only update lastmod when the page really changes.",
   },
+  "sitemap-lastmod-generated": {
+    title: "Every sitemap date is the same and recent",
+    description: "Almost every sitemap URL has the same update date (<lastmod>), from a few hours ago: it's when the sitemap was generated, not when each page changed. Google stops using dates that don't match reality.",
+    recommendation: "Make each URL's <lastmod> the date of that page's last real change (or drop <lastmod> if you don't have that information).",
+  },
   "sitemap-non-canonical": {
     title: "Sitemap lists pages whose canonical points elsewhere",
     description: "The sitemap asks Google to index pages that declare themselves a copy of another page (canonical). A contradictory signal for Google.",
@@ -440,7 +475,7 @@ const BASE: Record<string, CheckText> = {
   },
   "orphan-pages": {
     title: "Orphan pages (no internal link points to them)",
-    description: "These pages are in the sitemap, but no other page on the site links to them. Google gives little weight to pages without internal links.",
+    description: "These pages are in the sitemap, but none of the pages analyzed links to them in the HTML. Google gives little weight to pages without internal links.",
     recommendation: "Link each orphan page from the menu, categories or related pages.",
   },
   "deep-pages": {
@@ -450,7 +485,7 @@ const BASE: Record<string, CheckText> = {
   },
   "single-inlink": {
     title: "Pages with only one internal link pointing to them",
-    description: "Only one page on the site links to these. More internal links help Google understand they're important.",
+    description: "Among the pages analyzed, only one links to these. More internal links help Google understand they're important.",
     recommendation: "Add links to these pages from related content.",
   },
   "url-too-long": {
@@ -460,8 +495,8 @@ const BASE: Record<string, CheckText> = {
   },
   "url-uppercase": {
     title: "URLs with uppercase letters",
-    description: "To the server, /Page and /page can be different addresses, which creates copies and broken links.",
-    recommendation: "Use only lowercase letters in URLs and redirect the uppercase versions.",
+    description: "To the server, /Page and /page can be different addresses: anyone who types or links the address in lowercase may land on a copy or an error.",
+    recommendation: "Prefer lowercase letters in new URLs and make the lowercase version redirect (301) to the right address.",
   },
   "url-underscores": {
     title: "URLs with underscores (_)",

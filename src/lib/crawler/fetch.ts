@@ -11,7 +11,20 @@ export interface FetchOpts {
   method?: "GET" | "HEAD";
   /** não baixa o corpo (só status/headers) */
   skipBody?: boolean;
+  /** cabeçalho Accept (padrão: o de um navegador pedindo página) */
+  accept?: string;
+  /**
+   * Accept-Language (padrão: português do Brasil). Sempre enviado: sem ele o fetch do Node manda
+   * "*", e há sites (web.dev) que respondem a "*" com redirecionamento para idiomas aleatórios.
+   */
+  acceptLanguage?: string;
 }
+
+/** Accept de navegador para páginas. */
+export const ACCEPT_HTML = "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8";
+/** Accept de navegador para imagens (com ele, CDNs entregam WebP/AVIF como para o visitante). */
+export const ACCEPT_IMAGE = "image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8";
+export const ACCEPT_LANGUAGE = { pt: "pt-BR,pt;q=0.9,en;q=0.8", en: "en-US,en;q=0.9" } as const;
 
 function headersToObject(h: Headers): Record<string, string> {
   const out: Record<string, string> = {};
@@ -52,10 +65,15 @@ function errorCodeOf(err: unknown): string {
   return typeof code === "string" ? code : "UNKNOWN";
 }
 
-/** Busca uma URL seguindo redirecionamentos manualmente para registrar a cadeia. */
+/**
+ * Busca uma URL seguindo redirecionamentos manualmente para registrar a cadeia.
+ * Tempos (ttfbMs e totalMs) são do último salto: o cronômetro começa depois da checagem de DNS
+ * (guarda anti-SSRF) e recomeça a cada redirecionamento, para medir o servidor da página final.
+ */
 export async function fetchUrl(url: string, opts: FetchOpts): Promise<FetchResult> {
   const chain: RedirectHop[] = [];
   const start = performance.now();
+  let hopStart = start;
   let current = url;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), opts.timeoutMs);
@@ -63,17 +81,19 @@ export async function fetchUrl(url: string, opts: FetchOpts): Promise<FetchResul
   try {
     for (let i = 0; i <= MAX_REDIRECTS; i++) {
       if (!opts.allowPrivateHosts) await assertPublicHost(current);
+      hopStart = performance.now();
       const res = await fetch(current, {
         method: opts.method ?? "GET",
         redirect: "manual",
         signal: controller.signal,
         headers: {
           "user-agent": opts.userAgent,
-          accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+          accept: opts.accept ?? ACCEPT_HTML,
+          "accept-language": opts.acceptLanguage ?? ACCEPT_LANGUAGE.pt,
           "accept-encoding": "gzip, deflate, br",
         },
       });
-      const ttfbMs = performance.now() - start;
+      const ttfbMs = performance.now() - hopStart;
       const location = res.headers.get("location");
 
       if (res.status >= 300 && res.status < 400 && location) {
@@ -86,6 +106,9 @@ export async function fetchUrl(url: string, opts: FetchOpts): Promise<FetchResul
       const headers = headersToObject(res.headers);
       let body = "";
       let bytes = Number(headers["content-length"] ?? 0);
+      // content-length com compressão = bytes que passaram pela rede (o fetch descomprime sozinho)
+      const wire = Number(headers["content-length"]);
+      const transferBytes = headers["content-encoding"] && Number.isFinite(wire) && wire > 0 ? wire : undefined;
       if (!opts.skipBody && opts.method !== "HEAD") {
         const r = await readBodyLimited(res);
         body = r.text;
@@ -102,7 +125,8 @@ export async function fetchUrl(url: string, opts: FetchOpts): Promise<FetchResul
         body,
         bytes,
         ttfbMs: Math.round(ttfbMs),
-        totalMs: Math.round(performance.now() - start),
+        totalMs: Math.round(performance.now() - hopStart),
+        ...(transferBytes !== undefined && { transferBytes }),
       };
     }
     throw new Error("Redirecionamentos demais (loop?)");

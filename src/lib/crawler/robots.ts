@@ -11,7 +11,8 @@ export function parseRobots(url: string, status: number, body: string, userAgent
   let current: (typeof groups)[number] | null = null;
   let lastWasAgent = false;
 
-  for (const rawLine of exists ? body.split(/\r?\n/) : []) {
+  // BOM no início do arquivo (comum em robots.txt salvo no Windows) não faz parte da primeira linha
+  for (const rawLine of exists ? body.replace(/^\uFEFF/, "").split(/\r?\n/) : []) {
     const line = rawLine.replace(/#.*$/, "").trim();
     const m = line.match(/^([a-z-]+)\s*:\s*(.*)$/i);
     if (!m) continue;
@@ -67,14 +68,26 @@ export function hasOwnGroup(robots: RobotsInfo, agent: string): boolean {
 }
 
 export function isAllowedByRobots(robots: RobotsInfo, url: string, rules = robots.rules): boolean {
+  const rule = decidingRule(robots, url, rules);
+  return rule ? rule.allow : true;
+}
+
+/**
+ * A regra do robots.txt que decide se a URL pode ser rastreada (a de maior prefixo; no empate,
+ * Allow vence), ou null se nenhuma casa. Serve para mostrar ao usuário a linha exata que bloqueia.
+ */
+export function decidingRule(
+  robots: RobotsInfo,
+  url: string,
+  rules = robots.rules,
+): { allow: boolean; path: string } | null {
   const u = new URL(url);
   const target = u.pathname + u.search;
-  let best: { allow: boolean; len: number } | null = null;
+  let best: { allow: boolean; path: string } | null = null;
   for (const r of rules) {
     if (ruleToRegex(r.path).test(target)) {
-      const len = r.path.length;
-      if (!best || len > best.len || (len === best.len && r.allow)) best = { allow: r.allow, len };
+      if (!best || r.path.length > best.path.length || (r.path.length === best.path.length && r.allow)) best = r;
     }
   }
-  return best ? best.allow : true;
+  return best;
 }
