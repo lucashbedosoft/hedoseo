@@ -1,4 +1,4 @@
-import { isRoundTripRedirect, PRIVATE_PATH } from "../crawler/url";
+import { isAbVariant, isRoundTripRedirect, PRIVATE_PATH } from "../crawler/url";
 import { defineCheck, isIndexable, isNoindexPage, pagesWhere } from "./types";
 
 const isNoindex = (v: string | null) => !!v && /noindex|none/i.test(v);
@@ -36,10 +36,11 @@ export const indexabilityChecks = [
       // variantes de teste A/B (sorteadas por redirecionamento de ida e volta) costumam ter noindex de propósito
       const abVariants = new Set<string>();
       for (const q of ctx.crawl.pages) if (isRoundTripRedirect(q.fetch)) for (const u of [...q.fetch.redirectChain.map((h) => h.url), q.fetch.finalUrl]) abVariants.add(u);
+      const fetchOf = (u: string) => ctx.crawl.pages.find((q) => q.fetch.url === u)?.fetch;
       return pagesWhere(
         ctx,
         (p) =>
-          (isNoindex(p.metaRobots) || isNoindex(p.xRobotsTag)) && !PRIVATE_PATH.test(new URL(p.url).pathname) && !ERROR_PAGE(p) && !abVariants.has(p.url) && !isRoundTripRedirect(p.fetch),
+          (isNoindex(p.metaRobots) || isNoindex(p.xRobotsTag)) && !PRIVATE_PATH.test(new URL(p.url).pathname) && !ERROR_PAGE(p) && !abVariants.has(p.url) && !isRoundTripRedirect(p.fetch) && !(p.canonical && isAbVariant(p.url, fetchOf(p.canonical))),
       );
     },
   }),
@@ -107,7 +108,7 @@ export const indexabilityChecks = [
         if (!p.canonical || p.canonical === p.url) return false;
         const f = statusOf(p.canonical);
         // canonical da variante de teste A/B para a original, que sorteia a variante: é o que o Google pede
-        return !!f && !isRoundTripRedirect(f) && (f.status !== 200 || f.redirectChain.length > 0);
+        return !!f && !isRoundTripRedirect(f) && !isAbVariant(p.url, f) && (f.status !== 200 || f.redirectChain.length > 0);
       });
     },
   }),

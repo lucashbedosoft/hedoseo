@@ -174,6 +174,17 @@ export function isRoundTripRedirect(f: { url: string; finalUrl: string; status: 
   return new Set(stops).size !== stops.length;
 }
 
+/**
+ * A página é uma variante de teste A/B: a canonical dela aponta para a original, e a original
+ * redireciona (sorteio) de volta para ela. É o formato que o Google pede para testes A/B.
+ */
+export function isAbVariant(pageUrl: string, target: { finalUrl: string; status: number; redirectChain: { url: string; status: number }[] } | null | undefined): boolean {
+  if (!target?.redirectChain.length) return false;
+  const key = (u: string) => u.replace(/\/+$/, "");
+  const me = key(pageUrl);
+  return key(target.finalUrl) === me || target.redirectChain.some((h) => key(h.url) === me);
+}
+
 /** Saltos da cadeia que não são negociação de idioma. */
 export function realRedirectHops(chain: { url: string; status: number }[], finalUrl: string) {
   const stops = [...chain.map((h) => h.url), finalUrl];

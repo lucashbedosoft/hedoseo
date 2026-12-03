@@ -260,3 +260,11 @@ it("variante de teste A/B com noindex não sai como noindex (Hostinger /ai-build
   }, 1);
   expect(await issueOf("noindex", crawl([page("<p>oi</p>"), original]))).toBeNull();
 });
+
+it("variante A/B cuja canonical redireciona para ela mesma não sai como canonical quebrada nem noindex", async () => {
+  const base = `${ORIGIN}/ai-builder`;
+  const original = page("<p>v</p>", "/ai-builder/1", { url: base, redirectChain: [{ url: base, status: 302 }] }, 1);
+  const variante = page(`<!doctype html><html><head><title>V</title><link rel="canonical" href="${base}"><meta name="robots" content="noindex"></head><body>x</body></html>`, "/ai-builder/1", {}, 1);
+  const c = crawl([page("<p>oi</p>"), original, variante]);
+  for (const id of ["canonical-broken", "canonical-to-noindex", "canonical-chain", "noindex"]) expect(await issueOf(id, c)).toBeNull();
+});
