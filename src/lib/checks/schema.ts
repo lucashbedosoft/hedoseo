@@ -213,7 +213,7 @@ export const schemaChecks: Check[] = [
     category: "structured-data",
     severity: "notice",
     title: "Posts sem schema Article",
-    description: "Estas páginas são artigos (og:type=article, post do WordPress ou data de publicação no código), mas não têm o schema Article em JSON-LD nem em microdata. Ele ajuda o Google e as IAs a entender autor, data e assunto.",
+    description: "Estas páginas são artigos (og:type=article, post de blog ou data de publicação no código), mas não têm o schema Article em JSON-LD nem em microdata. Ele ajuda o Google e as IAs a entender autor, data e assunto.",
     recommendation: "Adicione JSON-LD BlogPosting com headline, image, datePublished e author.",
     // listagens (categoria, CollectionPage), home e páginas institucionais não são artigo: ver isArticle
     run: (ctx) => pagesWhere(ctx, (p) => isArticle(p) && !nodes(p).some((n) => ARTICLE_TYPES.test(n.type))),

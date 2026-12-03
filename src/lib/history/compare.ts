@@ -59,8 +59,9 @@ export function compareAudits(previous: AuditReport, current: AuditReport): Audi
     currentScore: current.score,
     scoreDelta: current.score - previous.score,
     newIssues,
-    // só some de verdade: um problema que virou dica não foi "resolvido" pelo dono do site
-    resolvedIssues: prevProblems.filter((i) => !currIds.has(i.id)),
+    // só some de verdade: um problema que virou dica não foi "resolvido" pelo dono do site, e um
+    // check aposentado (ex.: low-text-ratio) sumiu porque deixamos de verificar, não por correção
+    resolvedIssues: prevProblems.filter((i) => !currIds.has(i.id) && CHECK_SINCE.has(i.id)),
     worsenedIssues,
     aiRegressions,
   };

@@ -735,9 +735,9 @@ const BASE: Record<string, CheckText> = {
     recommendation: "Use text that describes the destination, e.g. \"see our sofa cleaning prices\".",
   },
   "too-many-links": {
-    title: "Too many links on the page (> 250)",
-    description: "With hundreds of links, each one passes little strength and visitors get lost.",
-    recommendation: "Trim giant menus and footers; keep the links that are actually useful.",
+    title: "Many links on the page (> 250)",
+    description: "These pages have more than 250 links. Google has no per-page link limit and this is not an error; the tip is about usability: huge menus and footers make it hard to find what matters.",
+    recommendation: "If the menus and footer are hard to use, trim them and group the rest into category pages. If the page is an index or site map, you can ignore this.",
   },
   "https-links-to-http": {
     title: "Internal links to the http:// version",
@@ -831,7 +831,7 @@ const BASE: Record<string, CheckText> = {
   "img-too-heavy": {
     title: "Heavy images (> 200 KB)",
     description: "Large images are the main reason sites are slow on phones, and they hurt LCP (Core Web Vitals).",
-    recommendation: "Resize to the displayed size and compress (WebP/AVIF, quality 75-80). On WordPress, plugins like Smush or ShortPixel do this automatically.",
+    recommendation: "Resize to the displayed size and compress (WebP/AVIF, quality 75-80). Image plugins and CDNs can do this automatically.",
   },
   "img-legacy-format": {
     title: "Images in an old format (JPG/PNG/GIF)",
@@ -851,7 +851,7 @@ const BASE: Record<string, CheckText> = {
   "img-not-responsive": {
     title: "Images without mobile versions (srcset)",
     description: "Without srcset, phones download the same huge image as desktops.",
-    recommendation: "Use srcset/sizes or <picture> to serve smaller sizes on phones (WordPress already does this for images added in the editor).",
+    recommendation: "Use srcset/sizes or <picture> to serve smaller sizes on phones.",
   },
   "img-alt-too-long": {
     title: "Alt text too long (> 125 characters)",
@@ -1049,7 +1049,7 @@ const BASE: Record<string, CheckText> = {
   "schema-article-missing": {
     title: "Posts without Article schema",
     description:
-      "These pages are articles (og:type=article, a WordPress post or a publish date in the code), but they have no Article schema in JSON-LD or microdata. It helps Google and AI tools understand the author, date and topic.",
+      "These pages are articles (og:type=article, a blog post or a publish date in the code), but they have no Article schema in JSON-LD or microdata. It helps Google and AI tools understand the author, date and topic.",
     recommendation: "Add BlogPosting JSON-LD with headline, image, datePublished and author.",
   },
   "schema-product-missing": {

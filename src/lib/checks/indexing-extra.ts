@@ -1,6 +1,6 @@
 /** Ampliação v2: canonical, diretivas de robots e hreflang (sites em mais de um idioma ou país). */
 import type { PageData } from "../crawler/types";
-import { PRIVATE_PATH } from "./indexability";
+import { isPrivatePath, PRIVATE_PATH } from "../crawler/url";
 import { defineCheck, isIndexable, isNoindexPage, pagesWhere, v2, type CheckContext } from "./types";
 
 /** Código de idioma válido para hreflang: pt, pt-BR, en-us, es-419, zh-Hant, x-default. */
@@ -170,7 +170,7 @@ export const indexingExtraChecks = [
     recommendation: "Confirme se o noindex é intencional. Se não for, remova o noindex.",
     // login, carrinho e conta com noindex são o certo, mesmo linkados no menu de todas as páginas
     run: (ctx) =>
-      pagesWhere(ctx, (p) => isNoindexPage(p) && !PRIVATE_PATH.test(new URL(p.url).pathname) && (ctx.crawl.inlinks.get(p.url)?.size ?? 0) >= 5),
+      pagesWhere(ctx, (p) => isNoindexPage(p) && !PRIVATE_PATH.test(new URL(p.url).pathname) && !isPrivatePath(p.url) && (ctx.crawl.inlinks.get(p.url)?.size ?? 0) >= 5),
   }),
 
   // ---------- hreflang ----------

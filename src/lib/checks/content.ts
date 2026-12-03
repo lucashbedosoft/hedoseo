@@ -1,6 +1,6 @@
 /** Ampliação v2: conteúdo, títulos, duplicidade, HTML básico e sinais de confiança (E-E-A-T). */
 import type { PageData } from "../crawler/types";
-import { hamming } from "../crawler/parse";
+import { hamming, isAboutLink, isPrivacyLink } from "../crawler/parse";
 import { isArticle, pageArticleNodes, present } from "./article";
 import { homePage, isIndexable, pagesWhere, v2, type CheckContext } from "./types";
 
@@ -243,7 +243,8 @@ export const contentChecks = [
       const home = homePage(ctx);
       if (!home || homeIsJsApp(ctx)) return { affectedUrls: [] };
       const about = /sobre|quem[- ]somos|about|empresa|institucional|nossa[- ]hist|hist[oó]ria|a[- ]marca|nossa[- ]marca|conhe[cç]a|manifesto|nosso[- ]time|equipe/i;
-      return { affectedUrls: siteLinksTo(ctx, about) ? [] : [home.url] };
+      const found = siteLinksTo(ctx, about) || ctx.htmlPages.some((p) => p.links.some(isAboutLink));
+      return { affectedUrls: found ? [] : [home.url] };
     },
   }),
   v2({
@@ -272,7 +273,8 @@ export const contentChecks = [
       const home = homePage(ctx);
       if (!home || homeIsJsApp(ctx)) return { affectedUrls: [] };
       // vale link para outro domínio (privacidade.globo.com, a política da empresa-mãe)
-      const found = siteLinksTo(ctx, /privacidade|privacy|lgpd|prote[cç][aã]o[- ]de[- ]dados/i, { external: true });
+      const found =
+        siteLinksTo(ctx, /privacidade|privacy|lgpd|prote[cç][aã]o[- ]de[- ]dados/i, { external: true }) || ctx.htmlPages.some((p) => p.links.some(isPrivacyLink));
       return { affectedUrls: found ? [] : [home.url] };
     },
   }),

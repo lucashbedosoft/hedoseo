@@ -103,7 +103,7 @@ function baseSnippet(issueId: string, page: PageData | undefined, crawl: CrawlRe
   }
   if (issueId.startsWith("viewport-")) return page.viewport ? `<meta name="viewport" content="${page.viewport}">` : t("(sem meta viewport)", "(no meta viewport)");
   if (issueId === "html-lang-missing") return t("<html> (sem atributo lang)", "<html> (no lang attribute)");
-  if (issueId === "img-missing-alt") return list(t, page.images.filter((i) => i.alt === null).map((i) => `<img src="${i.src}">`));
+  if (issueId === "img-missing-alt") return list(t, page.images.filter((i) => i.alt === null && !i.decorative).map((i) => `<img src="${i.src}">`));
   if (issueId === "img-lazy-missing") return t(`${page.images.filter((i) => !i.lazy).length} imagens sem loading="lazy"`, `${page.images.filter((i) => !i.lazy).length} images without loading="lazy"`);
   if (issueId === "mixed-content") return list(t, page.mixedContent);
   if (issueId === "nofollow-internal-links") {

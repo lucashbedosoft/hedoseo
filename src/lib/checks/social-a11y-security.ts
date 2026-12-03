@@ -194,7 +194,20 @@ export const socialA11ySecurityChecks = [
     recommendation: "Redirecione todo acesso http:// para https:// com 301.",
     run: ({ crawl }) => {
       const h = crawl.probes?.http;
-      return { affectedUrls: h && h.status === 200 && h.finalUrl.startsWith("http:") ? [h.url] : [] };
+      if (!h || h.status !== 200 || !h.finalUrl.startsWith("http:")) return { affectedUrls: [] };
+      // http:// responde 200, mas a página aponta a canonical para https:// e o https:// manda HSTS:
+      // o Google indexa o https e o navegador que já visitou o site vai direto para ele. Falta só o 301.
+      const hsts = !!crawl.pages[0]?.fetch.headers["strict-transport-security"];
+      if (h.canonical?.startsWith("https://") && hsts)
+        return {
+          affectedUrls: [h.url],
+          severity: "warning",
+          description: {
+            pt: `A versão http:// (${h.url}) responde 200 em vez de redirecionar. O estrago é pequeno: a página aponta a canonical para https:// e o site manda HSTS, então o Google fica com a versão https e quem já visitou o site é levado a ela. Falta só o redirecionamento 301 para quem chega pela primeira vez.`,
+            en: `The http:// version (${h.url}) returns 200 instead of redirecting. The damage is small: the page's canonical points to https:// and the site sends HSTS, so Google keeps the https version and returning visitors are taken to it. Only the 301 redirect for first-time visitors is missing.`,
+          },
+        };
+      return { affectedUrls: [h.url] };
     },
   }),
   v2({

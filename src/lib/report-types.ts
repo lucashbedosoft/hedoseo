@@ -176,6 +176,8 @@ export interface GeoItem {
   status: "pass" | "warn" | "fail" | "unknown";
   /** frase pronta para a tela */
   detail: string;
+  /** item opcional (llms.txt, robôs de treino): não conta no resumo */
+  optional?: boolean;
 }
 
 /** GEO (otimização para IAs): llms.txt, JSON-LD e liberação dos robôs de IA no robots.txt. */

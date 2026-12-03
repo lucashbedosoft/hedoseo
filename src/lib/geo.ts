@@ -45,7 +45,7 @@ const okPages = (crawl: CrawlResult) => crawl.pages.filter((p) => p.isHtml && p.
 
 function llmsItem(crawl: CrawlResult, lang: Lang): GeoItem {
   const t = tr(lang);
-  const base = { id: "llms-txt", label: t("Arquivo /llms.txt (opcional)", "/llms.txt file (optional)") };
+  const base = { id: "llms-txt", label: t("Arquivo /llms.txt (opcional)", "/llms.txt file (optional)"), optional: true };
   const l = crawl.probes?.llmsTxt;
   if (!l || l.status === 0)
     return { ...base, status: "unknown", detail: t("Não conseguimos conferir o /llms.txt nesta auditoria.", "We couldn't check /llms.txt in this audit.") };
@@ -182,7 +182,7 @@ function searchBotsItem(crawl: CrawlResult, lang: Lang): GeoItem {
 
 function trainingBotsItem(crawl: CrawlResult, lang: Lang): GeoItem {
   const t = tr(lang);
-  const base = { id: "robots-ai-training", label: t("Robôs de treino de IA (opcional)", "AI training crawlers (optional)") };
+  const base = { id: "robots-ai-training", label: t("Robôs de treino de IA (opcional)", "AI training crawlers (optional)"), optional: true };
   const b = blocked(crawl, GEO_TRAINING_BOTS);
   if (!b.length) {
     return {

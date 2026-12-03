@@ -165,8 +165,8 @@ export const onpageChecks = [
     description: "Imagens sem alt são invisíveis para leitores de tela e para a busca de imagens do Google.",
     recommendation: "Adicione alt descritivo em imagens de conteúdo e alt=\"\" em imagens decorativas.",
     run: (ctx) => {
-      const pages = ctx.htmlPages.filter((p) => p.images.some((i) => i.alt === null));
-      const count = pages.reduce((n, p) => n + p.images.filter((i) => i.alt === null).length, 0);
+      const pages = ctx.htmlPages.filter((p) => p.images.some((i) => i.alt === null && !i.decorative));
+      const count = pages.reduce((n, p) => n + p.images.filter((i) => i.alt === null && !i.decorative).length, 0);
       return {
         affectedUrls: pages.map((p) => p.url),
         description: count

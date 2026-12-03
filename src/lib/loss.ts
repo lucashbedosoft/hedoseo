@@ -105,6 +105,19 @@ const IMPACT_BY_CHECK: Record<string, number> = {
   "url-underscores": 0,
   "too-many-scripts": 0.002,
   "too-many-stylesheets": 0.002,
+  // motor v3
+  "site-root-down": 0.3,
+  "robots-4xx": 0.05,
+  "sitemap-declared-broken": 0.03,
+  "sitemap-child-error": 0.03,
+  "soft-404-redirect": 0.02,
+  "sitemap-lastmod-generated": 0,
+  "thank-you-indexable": 0.002,
+  "hreflang-to-noindex": 0.03,
+  "h1-js-only": 0.01,
+  "schema-article-wrong-type": 0,
+  "schema-type-missing": 0.01,
+  "viewport-zoom-blocked": 0,
 };
 
 /**
@@ -130,6 +143,9 @@ export const SITE_WIDE = new Set([
   "ai-training-bots-blocked",
   "llms-txt-missing",
   "llms-txt-invalid",
+  "site-root-down",
+  "robots-4xx",
+  "soft-404-redirect",
 ]);
 
 export interface BusinessInput {

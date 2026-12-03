@@ -1,14 +1,11 @@
+import { PRIVATE_PATH } from "../crawler/url";
 import { defineCheck, isIndexable, isNoindexPage, pagesWhere } from "./types";
 
 const isNoindex = (v: string | null) => !!v && /noindex|none/i.test(v);
 
-/** Páginas que devem mesmo ficar fora do Google (login, conta, carrinho): noindex nelas é o certo. */
-export const PRIVATE_PATH = /\/(entrar|login|logout|sair|signin|sign-in|cadastro|registr|conta|minha-conta|my-account|account|painel|dashboard|admin|wp-admin|wp-login|carrinho|cart|checkout|finalizar|obrigado|thank-you|senha|password)(\/|$|\?|-)/i;
-
 /**
  * Página de agradecimento depois de um formulário ou compra (/obrigado/, /obrigada-pelo-contato/,
- * /thank-you, /sucesso). Lista local da frente de conteúdo; quando o crawler exportar a lista de
- * caminhos privados (src/lib/crawler/url.ts), trocar por ela.
+ * /thank-you, /sucesso). Mais larga que PRIVATE_PATH (pega /sucesso e /obrigada-pelo-contato).
  */
 const THANK_YOU_PATH = /\/(obrigad[oa](-[\w-]+)?|agradecimento(-[\w-]+)?|thank-?you(-[\w-]+)?|thanks|sucesso|success)(\/|$|\.html?$)/i;
 

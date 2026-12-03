@@ -30,22 +30,7 @@ describe("ampliação v2: mais de 200 verificações", () => {
     expect(ALL_CHECKS.length).toBeGreaterThan(230);
     expect(new Set(ALL_CHECKS.map((c) => c.id)).size).toBe(ALL_CHECKS.length);
     const fixable = new Set(FIXABLE_CHECK_IDS);
-    // Checks novos do motor v3 ainda sem gerador de correção (a recomendação do check vale até lá).
-    const awaitingFix = new Set([
-      "page-blocked-bot",
-      "site-root-down",
-      "robots-4xx",
-      "sitemap-declared-broken",
-      "sitemap-child-error",
-      "soft-404-redirect",
-      "sitemap-lastmod-generated",
-      "thank-you-indexable",
-      "hreflang-to-noindex",
-      "h1-js-only",
-      "schema-article-wrong-type",
-      "schema-type-missing",
-    ]);
-    expect(ALL_CHECKS.filter((c) => !fixable.has(c.id) && !awaitingFix.has(c.id)).map((c) => c.id)).toEqual([]);
+    expect(ALL_CHECKS.filter((c) => !fixable.has(c.id)).map((c) => c.id)).toEqual([]);
   });
 
   it("sem o PageSpeed, conta só as verificações que de fato rodaram", () => {

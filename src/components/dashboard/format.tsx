@@ -5,10 +5,8 @@ export const fmtDate = (iso: string, lang: Lang = "pt") =>
 
 export const hostOf = (url: string) => new URL(url).host;
 
-/** Classe de tom da nota no sistema visual (good, mid ou bad). */
-export function scoreTone(score: number) {
-  return score >= 85 ? "good" : score >= 60 ? "mid" : "bad";
-}
+/** Classe de tom da nota no sistema visual (good, mid ou bad): as mesmas faixas do relatório. */
+export { scoreTone } from "@/lib/report-meta";
 
 export function Delta({ value }: { value: number | null }) {
   if (value === null || value === 0) return null;

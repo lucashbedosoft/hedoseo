@@ -412,7 +412,8 @@ async function checkResources(
   };
   for (const p of pages) {
     if (!p.isHtml) continue;
-    p.images.forEach((i) => add(i.src, "image", p.url));
+    // o arquivo que o navegador baixa (candidato do srcset/<picture>), não o src de reserva
+    p.images.forEach((i) => add(i.effectiveSrc ?? i.src, "image", p.url));
     p.scripts?.forEach((s) => add(s.src, "script", p.url));
     p.stylesheets?.forEach((s) => add(s.href, "style", p.url));
   }

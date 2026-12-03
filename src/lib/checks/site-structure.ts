@@ -219,14 +219,20 @@ export const siteStructureChecks = [
     run: (ctx) => {
       const { robots, origin } = ctx.crawl;
       const blockedFiles = new Map<string, string>(); // arquivo -> regra que bloqueia
+      let allBackground = true; // todos os bloqueados são scripts async/defer
       const pages = ctx.htmlPages.filter((p) => {
         let hit = false;
-        for (const u of [...(p.scripts ?? []).map((s) => s.src), ...(p.stylesheets ?? []).map((s) => s.href)]) {
+        const files = [
+          ...(p.scripts ?? []).map((s) => ({ u: s.src, background: s.async || s.defer })),
+          ...(p.stylesheets ?? []).map((s) => ({ u: s.href, background: false })),
+        ];
+        for (const { u, background } of files) {
           // só arquivos do próprio site que montam a página (fora pixels, análise e scripts internos de CDN)
           if (!isSameSite(u, origin) || NOT_FOR_RENDERING.test(u)) continue;
           const rule = decidingRule(robots, u);
           if (!rule || rule.allow) continue;
           hit = true;
+          if (!background) allBackground = false;
           if (!blockedFiles.has(u)) blockedFiles.set(u, `Disallow: ${rule.path}`);
         }
         return hit;
@@ -234,6 +240,18 @@ export const siteStructureChecks = [
       if (!pages.length) return { affectedUrls: [] };
       const rules = [...new Set(blockedFiles.values())].map((r) => `"${r}"`).join(", ");
       const files = [...blockedFiles.keys()].slice(0, 5).join(", ");
+      // só scripts em segundo plano (preloads da Shopify, email-decode da Cloudflare): não montam o
+      // conteúdo da página, então vira dica sem peso na nota
+      if (allBackground)
+        return {
+          affectedUrls: pages.map((p) => p.url),
+          severity: "notice",
+          advisory: true,
+          description: {
+            pt: `A regra ${rules} do robots.txt bloqueia para o Google scripts que as páginas carregam em segundo plano (async/defer): ${files}. Scripts assim costumam não mudar o conteúdo que o Google vê, então o impacto tende a ser nenhum. Confira na Inspeção de URL do Search Console se a página aparece completa.`,
+            en: `The robots.txt rule ${rules} blocks Google from scripts the pages load in the background (async/defer): ${files}. Scripts like these usually don't change the content Google sees, so the impact is likely none. Check in Search Console's URL Inspection that the page renders completely.`,
+          },
+        };
       return {
         affectedUrls: pages.map((p) => p.url),
         description: {
@@ -327,8 +345,18 @@ export const siteStructureChecks = [
     run: (ctx) => {
       if (!ctx.crawl.sitemap.urls.length || ctx.crawl.sitemap.truncated) return { affectedUrls: [] };
       // o sitemap já vem normalizado (acentos em %XX, home com barra); a URL da página também
-      const inSitemap = new Set(ctx.crawl.sitemap.urls);
-      const has = (u: string) => inSitemap.has(u) || inSitemap.has(normalizeUrl(u) ?? u);
+      // e compara sem www e sem a barra final: a home do Wix vai ao sitemap como "https://site.com"
+      // e é rastreada como "https://www.site.com/"
+      const loose = (u: string) => {
+        try {
+          const x = new URL(normalizeUrl(u) ?? u);
+          return `${x.hostname.toLowerCase().replace(/^www\./, "")}${x.pathname.replace(/\/+$/, "")}${x.search}`;
+        } catch {
+          return u;
+        }
+      };
+      const inSitemap = new Set(ctx.crawl.sitemap.urls.map(loose));
+      const has = (u: string) => inSitemap.has(loose(u));
       return pagesWhere(ctx, (p) => isIndexable(p) && !isUtilityPage(p.url) && !has(p.url) && !has(p.fetch.url));
     },
   }),

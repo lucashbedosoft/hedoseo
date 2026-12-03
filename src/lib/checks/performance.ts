@@ -1,7 +1,7 @@
 import { brotliCompressSync, constants as zlibConstants, gzipSync } from "node:zlib";
 import type { PageData } from "../crawler/types";
 import { PERF_LIMITS } from "./limits";
-import { defineCheck, pagesWhere } from "./types";
+import { defineCheck, pagesWhere, type CheckContext, type CheckFinding } from "./types";
 
 export { PERF_LIMITS };
 
@@ -31,6 +31,32 @@ export function htmlWireBytes(p: PageData): number {
 }
 
 /**
+ * Achado de tempo com os números medidos: mediana e amostras de cada página (até 3 exemplos).
+ * Medido do nosso servidor, só a última resposta (sem contar redirecionamentos).
+ */
+export function timingFinding(ctx: CheckContext, kind: "ttfb" | "total", limitMs: number): CheckFinding {
+  const ms = (p: PageData) => (kind === "ttfb" ? p.fetch.ttfbMs : p.fetch.totalMs);
+  const slow = ctx.htmlPages.filter((p) => ms(p) > limitMs).sort((a, b) => ms(b) - ms(a));
+  if (!slow.length) return { affectedUrls: [] };
+  const fmt = (p: PageData, loc: string) => {
+    const samples = kind === "ttfb" ? p.fetch.ttfbSamples : p.fetch.totalSamples;
+    const n = (x: number) => Math.round(x).toLocaleString(loc);
+    const extra = samples && samples.length > 1 ? ` (${samples.map(n).join(" / ")})` : "";
+    return `${p.url}: ${n(ms(p))} ms${extra}`;
+  };
+  const ex = slow.slice(0, 3);
+  const what = kind === "ttfb" ? { pt: "até o primeiro byte", en: "to the first byte" } : { pt: "para baixar o HTML", en: "to download the HTML" };
+  return {
+    affectedUrls: slow.map((p) => p.url),
+    description: {
+      pt: `Tempo ${what.pt} acima de ${n0(limitMs, "pt-BR")} ms. Medido do nosso servidor, na última resposta (sem contar redirecionamentos); com mais de uma medição, vale a mediana: ${ex.map((p) => fmt(p, "pt-BR")).join("; ")}${slow.length > 3 ? ` e mais ${slow.length - 3}` : ""}. O tempo de quem visita depende de onde ele está; confirme no PageSpeed Insights.`,
+      en: `Time ${what.en} over ${n0(limitMs, "en-US")} ms. Measured from our server, on the final response (redirects not counted); with more than one measurement, the median counts: ${ex.map((p) => fmt(p, "en-US")).join("; ")}${slow.length > 3 ? ` and ${slow.length - 3} more` : ""}. Visitors' times depend on where they are; confirm in PageSpeed Insights.`,
+    },
+  };
+}
+const n0 = (x: number, loc: string) => x.toLocaleString(loc);
+
+/**
  * Métricas de servidor medidas pelo crawler. Core Web Vitals (LCP, CLS, INP)
  * exigem navegador real: ver docs/DECISIONS.md (próximos passos: PageSpeed API).
  */
@@ -42,7 +68,7 @@ export const performanceChecks = [
     title: `Servidor lento (TTFB > ${PERF_LIMITS.ttfbMs} ms)`,
     description: "O servidor demora para começar a responder, atrasando tudo que vem depois (LCP incluso).",
     recommendation: "Use cache de página/CDN, otimize consultas ao banco e verifique a hospedagem.",
-    run: (ctx) => pagesWhere(ctx, (p) => p.fetch.ttfbMs > PERF_LIMITS.ttfbMs),
+    run: (ctx) => timingFinding(ctx, "ttfb", PERF_LIMITS.ttfbMs),
   }),
   defineCheck({
     id: "large-html",

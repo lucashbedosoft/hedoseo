@@ -35,6 +35,11 @@ describe("compareAudits", () => {
     expect(c.worsenedIssues).toEqual([{ issue: curr.issues[0], previousCount: 2 }]);
   });
 
+  it("check aposentado não aparece como resolvido", () => {
+    const c2 = compareAudits(report(80, [issue("low-text-ratio", "notice"), issue("no-hsts", "notice")]), report(80, []));
+    expect(c2.resolvedIssues.map((i) => i.id)).toEqual(["no-hsts"]);
+  });
+
   it("alerta quando a nota cai 5+ ou surge crítico novo", () => {
     expect(shouldAlert(c)).toBe(true);
     expect(shouldAlert(compareAudits(report(80, []), report(76, [issue("x", "warning")])))).toBe(false);

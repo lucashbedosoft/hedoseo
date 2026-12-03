@@ -418,7 +418,7 @@ const GENERATORS: Record<string, Generator> = {
     ),
     items: pagesOf(issue, ctx).flatMap((p) =>
       p.images
-        .filter((i) => i.alt === null)
+        .filter((i) => i.alt === null && !i.decorative)
         .map((i) => ({
           url: p.url,
           label: ctx.t("Imagem com texto alternativo", "Image with alternative text"),

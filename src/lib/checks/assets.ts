@@ -4,6 +4,7 @@
  */
 import type { ImageRef, PageData, ResourceStatus } from "../crawler/types";
 import type { L } from "../lang";
+import { timingFinding } from "./performance";
 import { pagesWhere, v2, type CheckContext } from "./types";
 
 const KB = 1024;
@@ -147,7 +148,7 @@ export const assetChecks = [
     title: "Página demora mais de 3 segundos para baixar",
     description: "Só o HTML da página levou mais de 3 s para chegar. Somado a imagens e scripts, o visitante espera ainda mais.",
     recommendation: "Ative cache de página/CDN e reduza o tamanho do HTML.",
-    run: (ctx) => pagesWhere(ctx, (p) => p.fetch.totalMs > 3000),
+    run: (ctx) => timingFinding(ctx, "total", 3000),
   }),
   v2({
     id: "too-many-requests",
@@ -217,7 +218,7 @@ export const assetChecks = [
     recommendation: "Corrija o endereço do arquivo ou remova a referência.",
     run: (ctx) =>
       resourceFinding(
-        [...resources(ctx, "script", (r) => r.status === 404 || r.status === 410 || r.status >= 500), ...resources(ctx, "style", (r) => r.status === 404 || r.status === 410 || r.status >= 500)],
+        [...resources(ctx, "script", (r) => r.status === 404 || r.status === 410 || (r.status >= 500 && r.status <= 599)), ...resources(ctx, "style", (r) => r.status === 404 || r.status === 410 || (r.status >= 500 && r.status <= 599))],
         { pt: "Arquivos que responderam com erro.", en: "Files that responded with an error." },
         (r) => ` (${r.status})`,
       ),
@@ -235,7 +236,7 @@ export const assetChecks = [
       // só o arquivo que o navegador baixa: um src de reserva quebrado com srcset bom ninguém vê
       const used = downloadedImages(ctx);
       return resourceFinding(
-        resources(ctx, "image", (r, u) => used.has(u) && (r.status === 404 || r.status === 410 || r.status >= 500)),
+        resources(ctx, "image", (r, u) => used.has(u) && (r.status === 404 || r.status === 410 || (r.status >= 500 && r.status <= 599))),
         { pt: "Imagens que responderam com erro.", en: "Images that responded with an error." },
         (r) => ` (${r.status})`,
       );
@@ -247,7 +248,7 @@ export const assetChecks = [
     severity: "warning",
     title: "Imagens pesadas (> 200 KB)",
     description: "Imagens grandes são o principal motivo de site lento no celular e pioram o LCP (Core Web Vitals).",
-    recommendation: "Redimensione para o tamanho exibido e comprima (WebP/AVIF, qualidade 75-80). No WordPress, plugins como Smush ou ShortPixel fazem isso sozinhos.",
+    recommendation: "Redimensione para o tamanho exibido e comprima (WebP/AVIF, qualidade 75-80). Plugins e CDNs de imagem fazem isso sozinhos.",
     run: (ctx) => {
       // mede a versão que um computador baixa (candidato do srcset ou WebP/AVIF do <picture>)
       const used = downloadedImages(ctx);
@@ -331,7 +332,7 @@ export const assetChecks = [
     severity: "notice",
     title: "Imagens sem versões para celular (srcset)",
     description: "Sem srcset, o celular baixa a mesma imagem enorme do computador.",
-    recommendation: "Use srcset/sizes ou <picture> para servir tamanhos menores no celular (WordPress já faz isso nas imagens do editor).",
+    recommendation: "Use srcset/sizes ou <picture> para servir tamanhos menores no celular.",
     run: (ctx) => pagesWhere(ctx, (p) => p.images.filter((i) => RASTER.test(i.src) && i.responsive === false).length >= 3),
   }),
   v2({
