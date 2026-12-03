@@ -337,6 +337,9 @@ export async function crawlSite(input: string, options: Partial<CrawlOptions> = 
  * guarda a mediana. Uma medição só, feita enquanto o robô processa outras páginas, oscila
  * demais: a mesma URL rodada duas vezes precisa dar o mesmo resultado.
  */
+/** Navegador comum, só para a medição de velocidade de remeasureSlowPages. */
+const VISITOR_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+
 async function remeasureSlowPages(pages: PageData[], fetchOpts: FetchOpts, deadline: number): Promise<void> {
   const slow = pages
     .filter((p) => p.isHtml && p.fetch.status >= 200 && p.fetch.status < 300)
@@ -353,6 +356,17 @@ async function remeasureSlowPages(pages: PageData[], fetchOpts: FetchOpts, deadl
       if (r.status !== p.fetch.status) break;
       ttfb.push(r.ttfbMs);
       total.push(r.totalMs);
+    }
+    // uma medição como navegador: plataformas como o Wix entregam a página do cache para visitantes
+    // (20 ms) e montam de novo para robôs, inclusive o Googlebot (1,2 s). Os checks de velocidade
+    // falam do visitante, então uma resposta rápida para o navegador conta.
+    const left = deadline - Date.now();
+    if (left >= 1_500 && ttfb.every((t) => t > RECHECK_TTFB_MS)) {
+      const r = await fetchUrl(p.url, { ...fetchOpts, userAgent: VISITOR_UA, timeoutMs: Math.min(fetchOpts.timeoutMs, left) });
+      if (r.status === p.fetch.status) {
+        ttfb.push(r.ttfbMs);
+        total.push(r.totalMs);
+      }
     }
     p.fetch.ttfbSamples = ttfb;
     p.fetch.totalSamples = total;

@@ -17,7 +17,7 @@ import { isLocaleHop, isPrivatePath, isSameSite, normalizeUrl, PRIVATE_PATH } fr
 import type { Issue } from "@/lib/report-types";
 
 type Reply = { status: number; body?: string; headers?: Record<string, string>; delayMs?: number; gzip?: boolean };
-type Route = (req: { method: string; path: string; search: string; hits: number; base: string }) => Reply;
+type Route = (req: { method: string; path: string; search: string; hits: number; base: string; ua: string }) => Reply;
 
 interface Site {
   base: string;
@@ -47,7 +47,7 @@ async function startSite(routes: Record<string, Route>): Promise<Site> {
     hits.set(key, (hits.get(key) ?? 0) + 1);
     const route = routes[u.pathname] ?? routes[decodeURIComponent(u.pathname)];
     const r: Reply = route
-      ? route({ method: req.method ?? "GET", path: u.pathname, search: u.search, hits: hits.get(key)!, base })
+      ? route({ method: req.method ?? "GET", path: u.pathname, search: u.search, hits: hits.get(key)!, base, ua: String(req.headers["user-agent"] ?? "") })
       : { status: 404, body: html("<h1>Não existe</h1>") };
     const send = () => {
       let body: Buffer = Buffer.from(r.body ?? "");
@@ -410,6 +410,17 @@ describe("TTFB medido de novo e só do último salto (MDN, vercel, web.dev)", ()
     expect(p.fetch.ttfbSamples).toHaveLength(3);
     expect(p.fetch.ttfbMs).toBeLessThan(300);
     expect(issue("slow-ttfb")?.affectedUrls ?? []).not.toContain(`${site.base}/lenta`);
+  });
+
+  it("página lenta só para robôs (Wix monta de novo para bots, cache para visitantes) não sai como servidor lento", async () => {
+    const site = await startSite({
+      "/": page(`<a href="/wix">Wix</a>`),
+      "/wix": ({ ua }) => ({ status: 200, body: html("<h1>Wix</h1>"), delayMs: /Chrome/.test(ua) ? 5 : 1100 }),
+    });
+    const { crawl, issue } = await audit(site, { maxPages: 2 });
+    const p = crawl.pages.find((x) => x.url === `${site.base}/wix`)!;
+    expect(p.fetch.ttfbSamples).toHaveLength(4);
+    expect(issue("slow-ttfb")?.affectedUrls ?? []).not.toContain(`${site.base}/wix`);
   });
 
   it("o tempo do redirecionamento não entra no TTFB da página final", async () => {
