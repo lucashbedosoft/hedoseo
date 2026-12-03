@@ -69,9 +69,12 @@ export async function POST(req: Request) {
   const { supabase, user } = await getCurrentUser();
   const session = user?.email ? { id: user.id, email: user.email } : null;
 
-  const billing = getBilling();
-  let reservation: Awaited<ReturnType<typeof billing.reserveAudit>>;
+  // getBilling() lança quando falta configuração (ex.: DATABASE_URL em produção). Dentro do try, vira uma
+  // resposta com mensagem em vez de um 500 vazio; o log do servidor diz o que falta.
+  let billing: ReturnType<typeof getBilling>;
+  let reservation: Awaited<ReturnType<ReturnType<typeof getBilling>["reserveAudit"]>>;
   try {
+    billing = getBilling();
     reservation = await billing.reserveAudit(await billing.resolveSubject(req, session), target);
   } catch (err) {
     return billingErrorResponse(err, lang);
