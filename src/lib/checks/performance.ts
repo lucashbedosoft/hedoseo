@@ -36,7 +36,10 @@ export function htmlWireBytes(p: PageData): number {
  */
 export function timingFinding(ctx: CheckContext, kind: "ttfb" | "total", limitMs: number): CheckFinding {
   const ms = (p: PageData) => (kind === "ttfb" ? p.fetch.ttfbMs : p.fetch.totalMs);
-  const slow = ctx.htmlPages.filter((p) => ms(p) > limitMs).sort((a, b) => ms(b) - ms(a));
+  // só conta se TODAS as medições passaram do limite: uma resposta rápida (Vercel: 915 / 108 / 1.114 ms)
+  // mostra que o servidor responde rápido e o lento foi oscilação da rede entre nós e ele
+  const fastest = (p: PageData) => Math.min(ms(p), ...((kind === "ttfb" ? p.fetch.ttfbSamples : p.fetch.totalSamples) ?? []));
+  const slow = ctx.htmlPages.filter((p) => fastest(p) > limitMs).sort((a, b) => ms(b) - ms(a));
   if (!slow.length) return { affectedUrls: [] };
   const fmt = (p: PageData, loc: string) => {
     const samples = kind === "ttfb" ? p.fetch.ttfbSamples : p.fetch.totalSamples;

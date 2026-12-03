@@ -84,6 +84,11 @@ describe("tempo medido no texto", () => {
     expect(i?.description).toMatch(/nosso servidor/);
   });
 
+  it("slow-ttfb não acusa quando uma das medições foi rápida (vercel: 915 / 108 / 1.114 ms)", async () => {
+    const p = page("<p>oi</p>", "/ship", { ttfbMs: 915, ttfbSamples: [915, 108, 1114] });
+    expect(await issueOf("slow-ttfb", crawl([p]))).toBeNull();
+  });
+
   it("slow-page-download mostra o tempo total", async () => {
     const p = page("<p>oi</p>", "/lenta", { totalMs: 4321 });
     const i = await issueOf("slow-page-download", crawl([p]), "en");
