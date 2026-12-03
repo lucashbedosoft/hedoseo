@@ -234,16 +234,19 @@ export interface FreeAuditPreview {
   pagesCrawled: number;
   score: number;
   categories: CategoryScore[];
-  totals: { issues: number; critical: number; warning: number; notice: number };
+  /** Contagem de problemas (dicas fora). `advisory` = quantas dicas, à parte. */
+  totals: { issues: number; critical: number; warning: number; notice: number; advisory?: number };
+  /** Quantos problemas (dicas fora) há de cada impacto: o resumo quando não há perda em R$. */
+  impact?: Record<Impact, number>;
   /** Os problemas mais urgentes, já em ordem de prioridade. */
   topIssues: PreviewIssue[];
   /** Os demais problemas encontrados: só nome e gravidade (detalhes ficam para a conta). */
   otherIssues: { severity: Severity; category: Category; title: string; impact?: Impact; advisory?: boolean }[];
-  /** Perda estimada por mês, somando todos os problemas. */
+  /** Perda estimada por mês, somando todos os problemas. Só existe com os números do usuário. */
   loss?: { minBRL: number; maxBRL: number; headline: string };
   /** Preparo do site para as IAs (GEO). */
   geo?: GeoSummary;
-  /** Problemas que ficam bloqueados até o cadastro, por gravidade. */
+  /** Problemas que ficam bloqueados até o cadastro, por gravidade (dicas fora). */
   locked: { issues: number; critical: number; warning: number; notice: number };
   /** quantas verificações rodaram */
   checksRun?: number;

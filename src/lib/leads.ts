@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import type { FreeAuditPreview, Severity } from "./report-types";
+import type { FreeAuditPreview, Impact, Severity } from "./report-types";
 
 /**
  * Contatos (leads) da auditoria grátis.
@@ -14,9 +14,12 @@ export interface LeadSummary {
   url: string;
   score: number;
   lang: "pt" | "en";
-  totals: { issues: number; critical: number; warning: number; notice: number };
+  totals: { issues: number; critical: number; warning: number; notice: number; advisory?: number };
+  /** quantos problemas há de cada impacto (ausente em resumos antigos) */
+  impact?: Record<Impact, number>;
+  /** só existe quando a pessoa informou os números do negócio */
   loss?: { minBRL: number; maxBRL: number };
-  /** Até 8 problemas, os mais urgentes primeiro: só gravidade e nome. */
+  /** Até 8 problemas (dicas fora), os mais urgentes primeiro: só gravidade e nome. */
   issues: { severity: Severity; title: string }[];
   /** quando a auditoria rodou (ms desde 1970), para o resumo expirar */
   at: number;
@@ -31,8 +34,12 @@ export function leadSummaryOf(p: FreeAuditPreview, now = Date.now()): LeadSummar
     score: p.score,
     lang: p.lang ?? "pt",
     totals: p.totals,
+    ...(p.impact && { impact: p.impact }),
     loss: p.loss && p.loss.maxBRL > 0 ? { minBRL: p.loss.minBRL, maxBRL: p.loss.maxBRL } : undefined,
-    issues: [...p.topIssues.map((i) => ({ severity: i.severity, title: i.title })), ...p.otherIssues.map((i) => ({ severity: i.severity, title: i.title }))].slice(0, 8),
+    issues: [
+      ...p.topIssues.map((i) => ({ severity: i.severity, title: i.title })),
+      ...p.otherIssues.filter((i) => !i.advisory).map((i) => ({ severity: i.severity, title: i.title })),
+    ].slice(0, 8),
     at: now,
   };
 }
@@ -93,11 +100,21 @@ export function buildLeadEmail(s: LeadSummary, appUrl: string) {
   const intro = en
     ? `Here is the summary of the free SEO audit of ${host}.`
     : `Aqui está o resumo da auditoria de SEO grátis de ${host}.`;
-  const scoreLine = en ? `Score: ${s.score}/100 · ${s.totals.issues} issue(s) found` : `Nota: ${s.score}/100 · ${s.totals.issues} problema(s) encontrado(s)`;
+  const n = s.totals.issues;
+  const scoreLine = en
+    ? `Score: ${s.score}/100 · ${n} ${n === 1 ? "issue" : "issues"} found`
+    : `Nota: ${s.score}/100 · ${n} ${n === 1 ? "problema encontrado" : "problemas encontrados"}`;
+  const im = s.impact;
+  const impactLine = im
+    ? en
+      ? `Impact on traffic: ${im.high} high · ${im.medium} medium · ${im.low} low.`
+      : `Impacto no tráfego: ${im.high} alto · ${im.medium} médio · ${im.low} baixo.`
+    : "";
+  // Só existe quando a pessoa informou os números do negócio (ver loss.ts)
   const lossLine = s.loss
     ? en
-      ? `Estimated loss: between ${money(s.loss.minBRL)} and ${money(s.loss.maxBRL)} per month (an estimate based on market averages).`
-      : `Perda estimada: entre ${money(s.loss.minBRL)} e ${money(s.loss.maxBRL)} por mês (estimativa com números médios de mercado).`
+      ? `Estimated loss with the numbers you entered: between ${money(s.loss.minBRL)} and ${money(s.loss.maxBRL)} per month.`
+      : `Perda estimada com os números que você informou: entre ${money(s.loss.minBRL)} e ${money(s.loss.maxBRL)} por mês.`
     : "";
   const listTitle = en ? "Issues found" : "Problemas encontrados";
   const cta = en
@@ -115,6 +132,7 @@ export function buildLeadEmail(s: LeadSummary, appUrl: string) {
     intro,
     "",
     scoreLine,
+    ...(impactLine ? [impactLine] : []),
     ...(lossLine ? [lossLine] : []),
     "",
     `${listTitle}:`,
@@ -133,7 +151,7 @@ export function buildLeadEmail(s: LeadSummary, appUrl: string) {
 <p style="font-size:13px;letter-spacing:.18em;color:#8a7a55;margin:0 0 24px"><b>HEDOSEO</b></p>
 <p style="font-size:16px;line-height:1.5">${esc(intro)}</p>
 <p style="font-size:28px;margin:20px 0 4px"><b>${s.score}</b><span style="font-size:16px;color:#6b665c">/100</span></p>
-<p style="font-size:14px;color:#6b665c;margin:0 0 16px">${esc(scoreLine)}</p>
+<p style="font-size:14px;color:#6b665c;margin:0 0 16px">${esc(scoreLine)}${impactLine ? `<br>${esc(impactLine)}` : ""}</p>
 ${lossLine ? `<p style="font-size:15px;line-height:1.5;background:#fff;border-left:3px solid #c2a878;padding:12px 14px">${esc(lossLine)}</p>` : ""}
 <p style="font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#8a7a55;margin:28px 0 8px">${esc(listTitle)}</p>
 <ul style="padding-left:18px;font-size:15px;line-height:1.6;margin:0">${s.issues.map((i) => `<li><b>${esc(sev[i.severity])}:</b> ${esc(i.title)}</li>`).join("")}</ul>

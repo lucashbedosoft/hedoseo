@@ -34,7 +34,7 @@ describe("prévia grátis", () => {
   });
 
   it("conta o total e o que ficou bloqueado por gravidade", () => {
-    expect(p.totals).toEqual({ issues: 5, critical: 2, warning: 2, notice: 1 });
+    expect(p.totals).toEqual({ issues: 5, critical: 2, warning: 2, notice: 1, advisory: 0 });
     expect(p.locked).toEqual({ issues: 2, critical: 0, warning: 1, notice: 1 });
     expect(p.score).toBe(71);
   });

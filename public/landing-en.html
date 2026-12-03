@@ -1057,27 +1057,39 @@ Instructions:
   });
 
   function render(r) {
+    const IMPACT = { high: 'High impact', medium: 'Medium impact', low: 'Low impact' };
     const host = (() => { try { return new URL(r.url).hostname; } catch { return r.url; } })();
     const when = new Date(r.scannedAt).toLocaleString('en-US', { dateStyle: 'short', timeStyle: 'short' });
     const cats = r.categories.map(c =>
       '<div class="cat' + (c.score < 60 ? ' low' : '') + '"><p>' + esc(CAT[c.category] || c.category) + '<b>' + c.score + '</b></p>' +
       '<i style="--w:' + Math.max(2, c.score) + '%"></i></div>').join('');
     const issues = r.topIssues.map(i =>
-      '<li class="issue"><div><span class="sev ' + i.severity + '">' + SEV[i.severity] + ' · ' + esc(CAT[i.category] || i.category) + '</span>' +
+      '<li class="issue"><div><span class="sev ' + i.severity + '">' + SEV[i.severity] + ' · ' + esc(CAT[i.category] || i.category) +
+      (i.impact ? ' · ' + IMPACT[i.impact] : '') + '</span>' +
       '<h4>' + esc(i.title) + '</h4><p>' + esc(i.description) + '</p>' +
       '<p class="fix"><b>How to fix:</b> ' + esc(i.recommendation) + '</p>' +
       '<p class="where">' + plural(i.affectedCount, 'page affected', 'pages affected') +
       (i.exampleUrl ? ', for example ' + esc(i.exampleUrl) : '') + '</p></div></li>').join('');
-    const others = (r.otherIssues || []).map(i =>
-      '<li><span class="sev ' + i.severity + '">' + SEV[i.severity] + '</span><span>' + esc(i.title) + '</span>' +
-      '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></li>').join('');
+    // Tips (good practices with no proven ranking effect) get their own list and don't count toward the score
+    const row = i =>
+      '<li><span class="sev ' + i.severity + '">' + (i.advisory ? 'Tip' : SEV[i.severity]) + '</span><span>' + esc(i.title) +
+      (i.impact && !i.advisory ? ' <small style="color:var(--stone)">· ' + IMPACT[i.impact].toLowerCase() + '</small>' : '') + '</span>' +
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></li>';
+    const others = (r.otherIssues || []).filter(i => !i.advisory).map(row).join('');
+    const tips = (r.otherIssues || []).filter(i => i.advisory).map(row).join('');
     // the API returns reais; shown in dollars at the same reference rate as USD_PER_BRL in src/lib/i18n.ts
     const money = n => '$' + Math.round(n * 0.18).toLocaleString('en-US');
+    // money only with the user's own numbers; without them, how many problems of each impact
+    const im = r.impact;
     const loss = r.loss && r.loss.maxBRL > 0
       ? '<div class="rep-loss"><span class="vlabel">You may be losing</span><b>' + money((r.loss.minBRL + r.loss.maxBRL) / 2) +
-        '<small> /mo</small></b><p>Estimate: between ' + money(r.loss.minBRL) + ' and ' + money(r.loss.maxBRL) +
-        ' per month, based on average market numbers. In your account you can swap in your own business numbers.</p></div>'
-      : '';
+        '<small> /mo</small></b><p>Estimate with the numbers you entered: between ' + money(r.loss.minBRL) + ' and ' + money(r.loss.maxBRL) +
+        ' per month.</p></div>'
+      : im && r.totals.issues
+        ? '<div class="rep-loss"><span class="vlabel">Impact on traffic</span><b>' + im.high + '<small> high</small> · ' + im.medium +
+          '<small> medium</small> · ' + im.low + '<small> low</small></b><p>How many problems may cost you visits, and how much. ' +
+          'We don’t put a money figure on it without your business numbers: in your account, enter visits, conversion rate and average order value to see an estimate.</p></div>'
+        : '';
     const GEO = { pass: 'Ready', warn: 'Partial', fail: 'Fix', unknown: 'No data' };
     const geo = r.geo
       ? '<p class="rep-sub">GEO · Ready for ChatGPT, Gemini and Claude? <b>' + r.geo.passed + ' of ' + r.geo.total + ' items</b></p><ul class="geo">' +
@@ -1107,6 +1119,7 @@ Instructions:
         ? '<p class="rep-sub">Start here</p><ol class="issues">' + issues + '</ol>'
         : '<p class="empty">We didn’t find any technical problems on the pages we checked. Great work.</p>') +
       geo + (others ? '<p class="rep-sub">We also found</p><ul class="others">' + others + '</ul>' : '') +
+      (tips ? '<p class="rep-sub">Tips (don’t count toward the score)</p><ul class="others">' + tips + '</ul>' : '') +
       '<div class="lock">' + (L.issues ? '<div class="lock-rows" aria-hidden="true">' + '<div></div>'.repeat(8) + '</div>' : '') +
       '<div class="lock-in"><div><h4>' + lockTitle + '</h4><p>' + lockCopy + '</p>' +
       (r.planAdvice ? '<p style="margin-top:10px">' + esc(r.planAdvice.headline) + '</p>' : '') + '</div>' +

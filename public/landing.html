@@ -1083,26 +1083,38 @@ Instruções:
   });
 
   function render(r) {
+    const IMPACT = { high: 'Impacto alto', medium: 'Impacto médio', low: 'Impacto baixo' };
     const host = (() => { try { return new URL(r.url).hostname; } catch { return r.url; } })();
     const when = new Date(r.scannedAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
     const cats = r.categories.map(c =>
       '<div class="cat' + (c.score < 60 ? ' low' : '') + '"><p>' + esc(CAT[c.category] || c.category) + '<b>' + c.score + '</b></p>' +
       '<i style="--w:' + Math.max(2, c.score) + '%"></i></div>').join('');
     const issues = r.topIssues.map(i =>
-      '<li class="issue"><div><span class="sev ' + i.severity + '">' + SEV[i.severity] + ' · ' + esc(CAT[i.category] || i.category) + '</span>' +
+      '<li class="issue"><div><span class="sev ' + i.severity + '">' + SEV[i.severity] + ' · ' + esc(CAT[i.category] || i.category) +
+      (i.impact ? ' · ' + IMPACT[i.impact] : '') + '</span>' +
       '<h4>' + esc(i.title) + '</h4><p>' + esc(i.description) + '</p>' +
       '<p class="fix"><b>Como corrigir:</b> ' + esc(i.recommendation) + '</p>' +
       '<p class="where">' + plural(i.affectedCount, 'página afetada', 'páginas afetadas') +
       (i.exampleUrl ? ', por exemplo ' + esc(i.exampleUrl) : '') + '</p></div></li>').join('');
-    const others = (r.otherIssues || []).map(i =>
-      '<li><span class="sev ' + i.severity + '">' + SEV[i.severity] + '</span><span>' + esc(i.title) + '</span>' +
-      '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></li>').join('');
+    // Dicas (boas práticas sem efeito comprovado no ranking) ficam numa lista à parte e não contam na nota
+    const row = i =>
+      '<li><span class="sev ' + i.severity + '">' + (i.advisory ? 'Dica' : SEV[i.severity]) + '</span><span>' + esc(i.title) +
+      (i.impact && !i.advisory ? ' <small style="color:var(--stone)">· ' + IMPACT[i.impact].toLowerCase() + '</small>' : '') + '</span>' +
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></li>';
+    const others = (r.otherIssues || []).filter(i => !i.advisory).map(row).join('');
+    const tips = (r.otherIssues || []).filter(i => i.advisory).map(row).join('');
     const money = n => 'R$\u00a0' + Math.round(n).toLocaleString('pt-BR');
+    // R$ só com os números do próprio usuário; sem eles, quantos problemas há de cada impacto
+    const im = r.impact;
     const loss = r.loss && r.loss.maxBRL > 0
       ? '<div class="rep-loss"><span class="vlabel">Você pode estar perdendo</span><b>' + money((r.loss.minBRL + r.loss.maxBRL) / 2) +
-        '<small>\u00a0/mês</small></b><p>Estimativa: entre ' + money(r.loss.minBRL) + ' e ' + money(r.loss.maxBRL) +
-        ' por mês, com números médios de mercado. Na sua conta você troca pelos números do seu negócio.</p></div>'
-      : '';
+        '<small>\u00a0/mês</small></b><p>Estimativa com os números que você informou: entre ' + money(r.loss.minBRL) + ' e ' + money(r.loss.maxBRL) +
+        ' por mês.</p></div>'
+      : im && r.totals.issues
+        ? '<div class="rep-loss"><span class="vlabel">Impacto no tráfego</span><b>' + im.high + '<small>\u00a0alto</small> · ' + im.medium +
+          '<small>\u00a0médio</small> · ' + im.low + '<small>\u00a0baixo</small></b><p>Quantos problemas podem tirar visitas, e quanto. ' +
+          'Não damos valor em reais sem os números do seu negócio: na sua conta, informe visitas, conversão e ticket médio e veja a estimativa.</p></div>'
+        : '';
     const GEO = { pass: 'Pronto', warn: 'Parcial', fail: 'Corrigir', unknown: 'Sem dados' };
     const geo = r.geo
       ? '<p class="rep-sub">GEO · Pronto para ChatGPT, Gemini e Claude? <b>' + r.geo.passed + ' de ' + r.geo.total + ' itens</b></p><ul class="geo">' +
@@ -1131,6 +1143,7 @@ Instruções:
         ? '<p class="rep-sub">Comece por aqui</p><ol class="issues">' + issues + '</ol>'
         : '<p class="empty">Não encontramos nenhum problema técnico nas páginas analisadas. Ótimo trabalho.</p>') +
       geo + (others ? '<p class="rep-sub">Também encontramos</p><ul class="others">' + others + '</ul>' : '') +
+      (tips ? '<p class="rep-sub">Dicas (não contam na nota)</p><ul class="others">' + tips + '</ul>' : '') +
       '<div class="lock">' + (L.issues ? '<div class="lock-rows" aria-hidden="true">' + '<div></div>'.repeat(8) + '</div>' : '') +
       '<div class="lock-in"><div><h4>' + lockTitle + '</h4><p>' + lockCopy + '</p>' +
       (r.planAdvice ? '<p style="margin-top:10px">' + esc(r.planAdvice.headline) + '</p>' : '') + '</div>' +

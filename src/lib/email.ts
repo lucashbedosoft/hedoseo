@@ -24,6 +24,9 @@ export async function sendEmail(msg: { to: string; subject: string; html: string
   return true;
 }
 
+/** "1 página", "3 páginas" */
+const paginas = (n: number) => `${n} ${n === 1 ? "página" : "páginas"}`;
+
 const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
@@ -37,7 +40,7 @@ export function buildAlertEmail(params: { siteUrl: string; comparison: AuditComp
   const ai = c.aiRegressions ?? [];
   const subject =
     newCritical.length > 0
-      ? `${host}: ${newCritical.length} problema(s) crítico(s) novo(s)`
+      ? `${host}: ${newCritical.length === 1 ? "1 problema crítico novo" : `${newCritical.length} problemas críticos novos`}`
       : ai.length > 0
         ? `${host}: uma mudança no site atrapalha ChatGPT e Perplexity de citar você`
         : `${host}: nota de SEO caiu para ${c.currentScore} (${delta})`;
@@ -50,10 +53,10 @@ export function buildAlertEmail(params: { siteUrl: string; comparison: AuditComp
       ? ["Visibilidade em IAs (ChatGPT, Perplexity, Gemini) piorou:", ...ai.map((i) => `- ${i.title}`), ""]
       : []),
     ...(c.newIssues.length
-      ? ["Problemas novos:", ...c.newIssues.map((i) => `- [${i.severity}] ${i.title} (${i.affectedUrls.length} página(s))`)]
+      ? ["Problemas novos:", ...c.newIssues.map((i) => `- [${i.severity}] ${i.title} (${paginas(i.affectedUrls.length)})`)]
       : []),
     ...(c.worsenedIssues.length
-      ? ["", "Pioraram:", ...c.worsenedIssues.map((w) => `- ${w.issue.title}: ${w.previousCount} → ${w.issue.affectedUrls.length} página(s)`)]
+      ? ["", "Pioraram:", ...c.worsenedIssues.map((w) => `- ${w.issue.title}: ${w.previousCount} → ${paginas(w.issue.affectedUrls.length)}`)]
       : []),
     ...(c.resolvedIssues.length ? ["", `Resolvidos: ${c.resolvedIssues.length}`] : []),
     "",
@@ -65,8 +68,8 @@ export function buildAlertEmail(params: { siteUrl: string; comparison: AuditComp
 <h2 style="margin:0 0 8px">Reauditoria semanal de ${esc(host)}</h2>
 <p style="font-size:18px">Nota: <b>${c.previousScore} → ${c.currentScore}</b> (${esc(delta)})</p>
 ${ai.length ? `<h3>Visibilidade em IAs piorou</h3><p>Uma mudança recente no site atrapalha ChatGPT, Perplexity e Gemini de ler ou citar suas páginas:</p><ul>${ai.map((i) => li(i.title)).join("")}</ul>` : ""}
-${c.newIssues.length ? `<h3>Problemas novos</h3><ul>${c.newIssues.map((i) => li(`[${i.severity}] ${i.title} (${i.affectedUrls.length} página(s))`)).join("")}</ul>` : ""}
-${c.worsenedIssues.length ? `<h3>Pioraram</h3><ul>${c.worsenedIssues.map((w) => li(`${w.issue.title}: ${w.previousCount} → ${w.issue.affectedUrls.length} página(s)`)).join("")}</ul>` : ""}
+${c.newIssues.length ? `<h3>Problemas novos</h3><ul>${c.newIssues.map((i) => li(`[${i.severity}] ${i.title} (${paginas(i.affectedUrls.length)})`)).join("")}</ul>` : ""}
+${c.worsenedIssues.length ? `<h3>Pioraram</h3><ul>${c.worsenedIssues.map((w) => li(`${w.issue.title}: ${w.previousCount} → ${paginas(w.issue.affectedUrls.length)}`)).join("")}</ul>` : ""}
 ${c.resolvedIssues.length ? `<p>Resolvidos desde a última auditoria: ${c.resolvedIssues.length}</p>` : ""}
 <p><a href="${esc(historyUrl)}">Ver histórico completo</a></p>
 <p style="color:#888;font-size:12px">Você recebe este alerta porque ativou alertas para este site no Hedoseo.</p>
