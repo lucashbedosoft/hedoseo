@@ -52,15 +52,19 @@ export function timingFinding(ctx: CheckContext, kind: "ttfb" | "total", limitMs
   };
   const ex = slow.slice(0, 3);
   const what = kind === "ttfb" ? { pt: "até o primeiro byte", en: "to the first byte" } : { pt: "para baixar o HTML", en: "to download the HTML" };
-  // Wix: robôs (nós e o Googlebot) recebem a página montada na hora (1,2 s); navegadores, do cache
-  // (15 ms). Medido com curl em feitodeno.com.br. Para o visitante não vale "servidor lento".
-  if (slow.every((p) => !!p.fetch.headers["x-wix-request-id"]))
+  // Wix e Shopify: robôs (nós e o Googlebot) recebem a página montada na hora (0,8 a 1,2 s);
+  // navegadores, do cache (15 ms). Medido com curl em feitodeno.com.br e zerezes.com.br.
+  // Para o visitante não vale "servidor lento".
+  const platformOf = (p: PageData) =>
+    p.fetch.headers["x-wix-request-id"] ? "Wix" : /shopify/i.test(p.fetch.headers["powered-by"] ?? "") || p.fetch.headers["x-shopid"] ? "Shopify" : null;
+  const platform = platformOf(slow[0]);
+  if (platform && slow.every((p) => platformOf(p) === platform))
     return {
       affectedUrls: slow.map((p) => p.url),
       severity: "notice",
       description: {
-        pt: `Para robôs, o Wix demorou mais de ${n0(limitMs, "pt-BR")} ms ${what.pt} (${ex.map((p) => fmt(p, "pt-BR")).join("; ")}). O Wix monta a página na hora para robôs, inclusive o Googlebot, e entrega do cache para quem visita pelo navegador, que costuma receber em menos de 100 ms. Isso pode deixar o Google rastrear o site mais devagar, mas não atrasa o visitante; confirme no PageSpeed Insights.`,
-        en: `For bots, Wix took more than ${n0(limitMs, "en-US")} ms ${what.en} (${ex.map((p) => fmt(p, "en-US")).join("; ")}). Wix builds the page on the fly for bots, Googlebot included, and serves it from cache to people browsing, who usually get it in under 100 ms. This may make Google crawl the site more slowly, but it doesn't delay visitors; confirm in PageSpeed Insights.`,
+        pt: `Para robôs, o site demorou mais de ${n0(limitMs, "pt-BR")} ms ${what.pt} (${ex.map((p) => fmt(p, "pt-BR")).join("; ")}). A plataforma (${platform}) monta a página na hora para robôs, inclusive o Googlebot, e entrega do cache para quem visita pelo navegador, que costuma receber em menos de 100 ms. Isso pode deixar o Google rastrear o site mais devagar, mas não atrasa o visitante; confirme no PageSpeed Insights.`,
+        en: `For bots, the site took more than ${n0(limitMs, "en-US")} ms ${what.en} (${ex.map((p) => fmt(p, "en-US")).join("; ")}). The platform (${platform}) builds the page on the fly for bots, Googlebot included, and serves it from cache to people browsing, who usually get it in under 100 ms. This may make Google crawl the site more slowly, but it doesn't delay visitors; confirm in PageSpeed Insights.`,
       },
     };
   return {

@@ -99,6 +99,8 @@ describe("tempo medido no texto", () => {
     const i = await issueOf("slow-ttfb", crawl([p]));
     expect(i?.severity).toBe("notice");
     expect(i?.description).toMatch(/cache para quem visita/);
+    const q = page("<p>oi</p>", "/collections/all", { ttfbMs: 950, ttfbSamples: [1109, 953, 804], headers: { "content-type": "text/html", "powered-by": "Shopify" } });
+    expect((await issueOf("slow-ttfb", crawl([q]), "en"))?.description).toMatch(/The platform \(Shopify\)/);
   });
 
   it("slow-page-download mostra o tempo total", async () => {
