@@ -207,3 +207,19 @@ describe("correção de redirecionamento para URL que só foi conferida como lin
     expect(fix?.items[0].code).toContain("/nova");
   });
 });
+
+describe("hreflang com exemplos no texto (web.dev)", () => {
+  it("lista os códigos inválidos e o idioma repetido", async () => {
+    const tags = [
+      ["x-default", "https://www.site.com/html"],
+      ["x-default", "https://site.cn/html"],
+      ["pt-BR-cn", "https://site.cn/html?hl=pt-br"],
+      ["pt-BR", "https://www.site.com/html?hl=pt-br"],
+    ]
+      .map(([l, h]) => `<link rel="alternate" hreflang="${l}" href="${h}">`)
+      .join("");
+    const p = page(`<!doctype html><html><head><title>T</title>${tags}</head><body>x</body></html>`, "/html");
+    expect((await issueOf("hreflang-invalid-code", crawl([p])))?.description).toContain('"pt-BR-cn"');
+    expect((await issueOf("hreflang-duplicate-lang", crawl([p])))?.description).toContain("x-default: https://www.site.com/html / https://site.cn/html");
+  });
+});

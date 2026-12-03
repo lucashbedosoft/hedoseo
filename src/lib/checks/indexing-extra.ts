@@ -181,11 +181,19 @@ export const indexingExtraChecks = [
     title: "hreflang com código de idioma inválido",
     description: "O código de idioma/país do hreflang está errado (ex: \"br\" em vez de \"pt-BR\", ou \"en-UK\" em vez de \"en-GB\"). O Google ignora a tag.",
     recommendation: "Use idioma ISO 639-1 e, se quiser, país ISO 3166-1: pt-BR, en-US, es-ES, x-default.",
-    run: (ctx) => ({
-      affectedUrls: withHreflang(ctx)
-        .filter((p) => p.hreflang.some((h) => !validHreflang(h.lang) || /-uk$/i.test(h.lang)))
-        .map((p) => p.url),
-    }),
+    run: (ctx) => {
+      const bad = (p: PageData) => p.hreflang.filter((h) => !validHreflang(h.lang) || /-uk$/i.test(h.lang)).map((h) => h.lang);
+      const pages = withHreflang(ctx).filter((p) => bad(p).length > 0);
+      if (!pages.length) return { affectedUrls: [] };
+      const codes = [...new Set(pages.flatMap(bad))].slice(0, 6).map((c) => `"${c}"`).join(", ");
+      return {
+        affectedUrls: pages.map((p) => p.url),
+        description: {
+          pt: `Códigos de idioma inválidos no hreflang: ${codes}. O formato aceito é idioma ISO 639-1 com país ISO 3166-1 opcional (pt-BR, en-US, x-default). O Google ignora essas tags.`,
+          en: `Invalid language codes in hreflang: ${codes}. The accepted format is an ISO 639-1 language with an optional ISO 3166-1 country (pt-BR, en-US, x-default). Google ignores these tags.`,
+        },
+      };
+    },
   }),
   v2({
     id: "hreflang-no-self",
@@ -336,20 +344,29 @@ export const indexingExtraChecks = [
     title: "hreflang repete o mesmo idioma para páginas diferentes",
     description: "O mesmo código de idioma aponta para dois endereços diferentes. O Google não sabe qual mostrar.",
     recommendation: "Deixe um único endereço por código de idioma.",
-    run: (ctx) => ({
-      affectedUrls: withHreflang(ctx)
-        .filter((p) => {
-          const seen = new Map<string, string>();
-          return p.hreflang.some((h) => {
-            const k = h.lang.toLowerCase();
-            const target = abs(h.href, p.url) ?? h.href;
-            if (seen.has(k) && seen.get(k) !== target) return true;
-            seen.set(k, target);
-            return false;
-          });
-        })
-        .map((p) => p.url),
-    }),
+    run: (ctx) => {
+      const dupes = (p: PageData) => {
+        const seen = new Map<string, string>();
+        const out: string[] = [];
+        for (const h of p.hreflang) {
+          const k = h.lang.toLowerCase();
+          const target = abs(h.href, p.url) ?? h.href;
+          if (seen.has(k) && seen.get(k) !== target) out.push(`${h.lang}: ${seen.get(k)} / ${target}`);
+          else seen.set(k, target);
+        }
+        return out;
+      };
+      const pages = withHreflang(ctx).filter((p) => dupes(p).length > 0);
+      if (!pages.length) return { affectedUrls: [] };
+      const ex = dupes(pages[0]).slice(0, 2).join("; ");
+      return {
+        affectedUrls: pages.map((p) => p.url),
+        description: {
+          pt: `O mesmo código de idioma aponta para dois endereços diferentes (ex.: ${ex}). O Google não sabe qual mostrar.`,
+          en: `The same language code points to two different addresses (e.g. ${ex}). Google doesn't know which one to show.`,
+        },
+      };
+    },
   }),
   v2({
     id: "hreflang-lang-mismatch",
