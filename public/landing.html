@@ -389,7 +389,8 @@
   .ptabs button{min-height:40px;padding:0 14px;border:1px solid var(--rule-2);background:transparent;color:var(--fg);cursor:pointer;font:700 12px/1 var(--body);letter-spacing:.04em}
   .ptabs button[aria-selected="true"]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
   .pbox{position:relative;border:1px solid rgba(235,229,216,.14);background:#0f0e0c}
-  .pbox pre{height:300px;overflow:auto;padding:16px 18px 60px;white-space:pre-wrap;overflow-wrap:anywhere;font:400 13px/1.6 var(--mono);color:#ebe5d8}
+  .pbox [role=tabpanel]{height:300px;overflow:auto}
+  .pbox pre{padding:16px 18px 60px;white-space:pre-wrap;overflow-wrap:anywhere;font:400 13px/1.6 var(--mono);color:#ebe5d8}
   .pbox [role=tabpanel]:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
   .pcopy{position:absolute;right:12px;bottom:12px;min-height:40px;padding:0 16px;border:0;background:var(--soft);color:var(--bg);cursor:pointer;font:700 11px/1 var(--body);letter-spacing:.12em;text-transform:uppercase}
   .pcopy:hover{background:var(--ivory)}
@@ -425,6 +426,8 @@
   .foot-end a{color:#a39c8e;display:inline-block;padding:4px 0}
 
   .mbar{display:none}
+  /* o que fica longe do topo só é desenhado quando chega perto da tela */
+  .how,.plans,.faq,footer{content-visibility:auto;contain-intrinsic-size:auto 1400px}
 
   /* ---------- Movimento (só com JS; sem JS tudo aparece). O topo nunca começa invisível. ---------- */
   .js [data-fx]{opacity:0;transform:translateY(18px);transition:opacity .9s ease,transform 1s var(--ease);transition-delay:calc(var(--d,0)*1ms)}
@@ -506,7 +509,8 @@
     .cycle button{flex:1;padding:0 10px}
     .unlock-head,.side{padding-left:16px;padding-right:16px}
     .unlock-head h3 span{display:block;margin:6px 0 0}
-    .pbox pre{height:260px;font-size:12px}
+    .pbox [role=tabpanel]{height:260px}
+    .pbox pre{font-size:12px}
     .final{--cut:polygon(0 44px,38% 44px,calc(38% + 22px) 0,100% 0,100% 100%,0 100%);margin-top:-44px}
     .final-in{padding-top:108px;padding-bottom:84px}
     .foot-grid{grid-template-columns:1fr;gap:26px;padding-top:44px;padding-bottom:24px}
@@ -949,11 +953,11 @@ Instruções:
       </form>
     </div>
   </section>
-</main>
-
 <a class="mbar" href="#analisar"><span>Analisar meu site</span>
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
 </a>
+</main>
+
 
 <footer class="night">
   <div class="wrap foot-grid">
@@ -1469,16 +1473,24 @@ window.HEDO_T = {
       const x1 = x * cY - z * sY, z1 = x * sY + z * cY, y1 = y * cX - z1 * sX, z2 = y * sX + z1 * cX;
       return [cx + x1 * R0, cy + y1 * R0, z2];
     });
-    for (const [i, j] of edges) {
-      const z = (P[i][2] + P[j][2]) / 2;
+    // linhas e pontos agrupados por profundidade: 8 traços por quadro em vez de um por linha
+    const B = 8, lines = Array.from({ length: B }, () => []), dots = Array.from({ length: B }, () => []);
+    const bucket = z => Math.max(0, Math.min(B - 1, Math.floor((z + 1) / 2 * B)));
+    for (const [i, j] of edges) lines[bucket((P[i][2] + P[j][2]) / 2)].push(i, j);
+    for (let i = 0; i < N; i++) dots[bucket(P[i][2])].push(i);
+    for (let k = 0; k < B; k++) {
+      const z = (k + .5) / B * 2 - 1;
       g.strokeStyle = 'rgba(' + IV + ',' + (z > 0 ? .1 + z * .32 : .03 + (1 + z) * .035).toFixed(3) + ')';
       g.lineWidth = z > 0 ? .8 : .5;
-      g.beginPath(); g.moveTo(P[i][0], P[i][1]); g.lineTo(P[j][0], P[j][1]); g.stroke();
-    }
-    for (let i = 0; i < N; i++) {
-      const z = P[i][2];
+      g.beginPath();
+      const L = lines[k];
+      for (let n = 0; n < L.length; n += 2) { g.moveTo(P[L[n]][0], P[L[n]][1]); g.lineTo(P[L[n + 1]][0], P[L[n + 1]][1]); }
+      g.stroke();
       g.fillStyle = 'rgba(' + IV + ',' + (z > 0 ? .26 + z * .5 : .07).toFixed(3) + ')';
-      g.beginPath(); g.arc(P[i][0], P[i][1], z > 0 ? 1.5 : .9, 0, 6.2832); g.fill();
+      const r = z > 0 ? 1.5 : .9;
+      g.beginPath();
+      for (const i of dots[k]) { g.moveTo(P[i][0] + r, P[i][1]); g.arc(P[i][0], P[i][1], r, 0, 6.2832); }
+      g.fill();
     }
     if (!running) return;
     for (const p of pulses) {
@@ -1491,11 +1503,10 @@ window.HEDO_T = {
     }
   }
   let running = false, ready = false, inView = false, raf = 0, last = 0;
-  // no celular, 30 quadros por segundo: igual aos olhos e metade do trabalho do processador
-  const minGap = matchMedia('(pointer:coarse)').matches ? 32 : 0;
+  // no celular o globo fica parado: atrás do cartão, a meia-luz, girar não compensa o processador
+  const still = matchMedia('(max-width:760px), (pointer:coarse)');
   function frame(now) {
     if (!running) return;
-    if (now - last < minGap) { raf = requestAnimationFrame(frame); return; }
     const dt = Math.min(3, (now - last) / 16.67); last = now;
     a += .0016 * dt;
     for (const p of pulses) {
@@ -1510,13 +1521,14 @@ window.HEDO_T = {
     raf = requestAnimationFrame(frame);
   }
   const sync = () => {
-    const want = ready && inView && !document.hidden && !reduce;
+    const want = ready && inView && !document.hidden && !reduce && !still.matches;
     if (want && !running) { running = true; last = performance.now(); raf = requestAnimationFrame(frame); }
     else if (!want && running) { running = false; cancelAnimationFrame(raf); draw(); }
   };
   if (hasIO) new IntersectionObserver(([e]) => { inView = e.isIntersecting; sync(); }).observe(cv);
   else inView = true;
   document.addEventListener('visibilitychange', sync);
+  still.addEventListener('change', sync);
   const go = () => { ready = true; sync(); };
   const afterLoad = () => ('requestIdleCallback' in window ? requestIdleCallback(go, { timeout: 2500 }) : setTimeout(go, 1200));
   if (document.readyState === 'complete') afterLoad(); else addEventListener('load', afterLoad, { once: true });
