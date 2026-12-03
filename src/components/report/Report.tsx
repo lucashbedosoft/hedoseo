@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import type { AuditReport, FixItem, FixPrompt, GeoSummary, Issue, LossRange, Severity } from "@/lib/report-types";
-import { categoryLabel, SEVERITY_META, scoreLabel, severityLabel } from "@/lib/report-meta";
+import type { AuditReport, FixItem, FixPrompt, GeoSummary, Impact, Issue, LossRange, Severity } from "@/lib/report-types";
+import { categoryLabel, impactLabel, SEVERITY_META, scoreBand, severityLabel } from "@/lib/report-meta";
+import { computeImpact, countByImpact, estimateLoss } from "@/lib/loss";
 import { PLANS } from "@/lib/billing/plans";
 import { formatMoney, href, toUSD } from "@/lib/i18n";
 import type { Lang } from "@/lib/lang";
@@ -47,9 +48,11 @@ function GeoBlock({ geo, lang }: { geo: GeoSummary; lang: Lang }) {
 }
 
 const mid = (l: LossRange) => (l.minBRL + l.maxBRL) / 2;
-const scoreTone = (s: number) => (s >= 85 ? "good" : s >= 60 ? "mid" : "bad");
 
 const SEV_ORDER: Severity[] = ["critical", "warning", "notice"];
+const IMPACT_ORDER: Impact[] = ["high", "medium", "low"];
+/** cor do selo de impacto, nas classes de tom do visual (alto = vermelho, médio = âmbar, baixo = azul) */
+const IMPACT_TONE: Record<Impact, string> = { high: "sev-critical", medium: "sev-warning", low: "sev-notice" };
 
 const COPY = {
   pt: {
@@ -74,10 +77,21 @@ const COPY = {
     seoScore: "Nota de SEO",
     losing: "Você pode estar perdendo",
     perMonth: "/mês",
-    lossNote: (a: string, b: string, v: string) => `Estimativa: entre ${a} e ${b} por mês, cerca de ${v} visitas.`,
+    lossNote: (a: string, b: string, v: string) => `Estimativa com os seus números: entre ${a} e ${b} por mês, cerca de ${v} visitas.`,
     noLoss: "Não encontramos problemas que estejam custando visitas ao seu site.",
+    impactTitle: "Impacto no tráfego",
+    impactCount: (h: number, m: number, l: number) => `${h} de impacto alto · ${m} médio · ${l} baixo`,
+    calcIntro: "Quer ver em reais? Coloque os números do seu negócio. A conta é feita aqui no navegador.",
+    calcVisits: "Visitas por mês",
+    calcConv: "% de conversão",
+    calcTicket: "Ticket médio (R$)",
+    calcResult: (a: string, b: string) => `Com os seus números: entre ${a} e ${b} por mês.`,
+    calcNone: "Com os seus números, estes problemas não custam visitas.",
+    calcNote: "É uma estimativa, não uma medição.",
     found: "Problemas encontrados",
-    foundSub: "Em ordem de impacto. Abra um problema para ver a correção.",
+    foundSub: "Em ordem de gravidade e, dentro dela, de impacto no tráfego. Abra um problema para ver a correção.",
+    tipsTitle: "Dicas (não contam na nota)",
+    tipsSub: "Boas práticas sem efeito comprovado no ranking. Vale ver, mas não tiram pontos.",
     filter: "Filtrar por gravidade",
     all: "Todos",
     lockedHead: (n: number) =>
@@ -124,10 +138,21 @@ const COPY = {
     seoScore: "SEO score",
     losing: "You may be losing",
     perMonth: "/mo",
-    lossNote: (a: string, b: string, v: string) => `Estimate: between ${a} and ${b} per month, about ${v} visits.`,
+    lossNote: (a: string, b: string, v: string) => `Estimate with your numbers: between ${a} and ${b} per month, about ${v} visits.`,
     noLoss: "We didn't find issues that are costing your site visits.",
+    impactTitle: "Impact on traffic",
+    impactCount: (h: number, m: number, l: number) => `${h} high impact · ${m} medium · ${l} low`,
+    calcIntro: "Want to see it in money? Enter your business numbers. The math runs here in your browser.",
+    calcVisits: "Visits per month",
+    calcConv: "Conversion %",
+    calcTicket: "Average order (R$)",
+    calcResult: (a: string, b: string) => `With your numbers: between ${a} and ${b} per month.`,
+    calcNone: "With your numbers, these issues aren't costing you visits.",
+    calcNote: "It's an estimate, not a measurement.",
     found: "Issues found",
-    foundSub: "Ordered by impact. Open an issue to see the fix.",
+    foundSub: "Ordered by severity and, within it, by impact on traffic. Open an issue to see the fix.",
+    tipsTitle: "Tips (don't count toward the score)",
+    tipsSub: "Good practices with no proven effect on rankings. Worth a look, but they don't cost points.",
     filter: "Filter by severity",
     all: "All",
     lockedHead: (n: number) =>
@@ -260,9 +285,108 @@ function IssueBody({ issue, t, lang }: { issue: Issue; t: Copy; lang: Lang }) {
   );
 }
 
+/** Número digitado (aceita vírgula decimal); vazio ou inválido = undefined. */
+const parseNum = (v: string): number | undefined => {
+  const n = Number(v.replace(/\./g, "").replace(",", "."));
+  return v.trim() && Number.isFinite(n) && n >= 0 ? n : undefined;
+};
+
 /**
- * Relatório completo no visual da home: nota, perda em R$, categorias e a lista de problemas
- * com a correção pronta e os prompts (ou o aviso de que estão no Pro).
+ * Calculadora da perda: só com os números do próprio usuário (decisão do dono: sem médias de mercado).
+ * Roda no navegador com a mesma conta do servidor (estimateLoss em loss.ts).
+ */
+function LossCalculator({ issues, pages, t, lang }: { issues: Issue[]; pages: number; t: Copy; lang: Lang }) {
+  const [visits, setVisits] = useState("");
+  const [conv, setConv] = useState("");
+  const [ticket, setTicket] = useState("");
+  const v = parseNum(visits);
+  const c = parseNum(conv);
+  const k = parseNum(ticket);
+  const total = useMemo(
+    () => estimateLoss(issues, pages, { monthlyVisits: v, conversionRate: c === undefined ? undefined : c / 100, averageTicketBRL: k }, lang).total,
+    [issues, pages, v, c, k, lang],
+  );
+  const field = (label: string, value: string, set: (x: string) => void, placeholder: string) => (
+    <label style={{ display: "grid", gap: 4, fontSize: 13 }}>
+      <span>{label}</span>
+      <input
+        inputMode="decimal"
+        value={value}
+        placeholder={placeholder}
+        onChange={(e) => set(e.target.value)}
+        style={{ width: "100%", padding: "6px 8px", border: "1px solid rgba(255,255,255,0.18)", background: "transparent", color: "inherit", font: "inherit" }}
+      />
+    </label>
+  );
+  return (
+    <div style={{ marginTop: 14 }}>
+      <p className="r-note">{t.calcIntro}</p>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8, marginTop: 8 }}>
+        {field(t.calcVisits, visits, setVisits, "5000")}
+        {field(t.calcConv, conv, setConv, "2")}
+        {field(t.calcTicket, ticket, setTicket, "150")}
+      </div>
+      {total && (
+        <p className="r-note" aria-live="polite">
+          <b>{total.maxBRL > 0 ? t.calcResult(t.money(total.minBRL), t.money(total.maxBRL)) : t.calcNone}</b> {t.calcNote}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Uma linha da lista: gravidade, título, páginas e o selo de impacto (ou o R$, com os números do usuário). */
+function IssueRow({
+  issue,
+  isOpen,
+  onToggle,
+  showLoss,
+  t,
+  lang,
+}: {
+  issue: Issue & { impact: Impact };
+  isOpen: boolean;
+  onToggle: () => void;
+  showLoss: boolean;
+  t: Copy;
+  lang: Lang;
+}) {
+  return (
+    <li className={`r-issue sev-${issue.severity}${isOpen ? " open" : ""}`}>
+      <button type="button" className="r-row" aria-expanded={isOpen} onClick={onToggle}>
+        <span className="r-sev">{severityLabel(issue.severity, lang)}</span>
+        <span className="r-title">
+          <b>{issue.title}</b>
+          <small>
+            {categoryLabel(issue.category, lang)} · {issue.affectedUrls.length} {t.pages(issue.affectedUrls.length)}
+            {issue.fix && !issue.fix.locked && t.fixReady}
+          </small>
+        </span>
+        {showLoss && issue.loss && issue.loss.maxBRL > 0 ? (
+          <span className="r-iloss">
+            {t.money(mid(issue.loss))}
+            <small>{t.perMonth}</small>
+          </span>
+        ) : (
+          !issue.advisory && (
+            <span className={`r-sev ${IMPACT_TONE[issue.impact]}`} style={{ width: "auto", marginLeft: "auto" }}>
+              {impactLabel(issue.impact, lang)}
+            </span>
+          )
+        )}
+        <svg className="r-chev" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </button>
+      {isOpen && <IssueBody issue={issue} t={t} lang={lang} />}
+    </li>
+  );
+}
+
+/**
+ * Relatório completo no visual da home: nota, impacto dos problemas (ou perda em R$, só com os
+ * números do usuário), categorias, a lista de problemas com a correção pronta e os prompts (ou o
+ * aviso de que estão no Pro) e, à parte, as dicas que não contam na nota.
  */
 export function Report({
   report,
@@ -284,20 +408,35 @@ export function Report({
   const [filter, setFilter] = useState<Severity | "all">("all");
   const [open, setOpen] = useState<string | null>(null);
   const host = report.url.replace(/^https?:\/\//, "").replace(/\/$/, "");
+  // Relatórios antigos não têm impacto: calcula aqui, com a mesma regra do servidor
+  const all = useMemo(
+    () => report.issues.map((i) => ({ ...i, impact: i.impact ?? computeImpact(i, report.pagesCrawled) })),
+    [report.issues, report.pagesCrawled],
+  );
+  const problems = useMemo(() => all.filter((i) => !i.advisory), [all]);
+  const tips = useMemo(() => all.filter((i) => i.advisory), [all]);
   const counts = useMemo(() => {
     const c: Record<Severity, number> = { critical: 0, warning: 0, notice: 0 };
-    report.issues.forEach((i) => c[i.severity]++);
+    problems.forEach((i) => c[i.severity]++);
     return c;
-  }, [report.issues]);
+  }, [problems]);
+  const byImpact = useMemo(() => countByImpact(problems), [problems]);
+  // Perda em R$ só com os números do usuário (relatórios antigos traziam médias de mercado: não mostra)
+  const loss = report.loss?.assumptions?.provided ? report.loss : undefined;
   const visible = useMemo(
     () =>
-      report.issues
+      problems
         .filter((i) => filter === "all" || i.severity === filter)
-        .sort((a, b) => SEVERITY_META[a.severity].order - SEVERITY_META[b.severity].order || (b.loss ? mid(b.loss) : 0) - (a.loss ? mid(a.loss) : 0)),
-    [report.issues, filter],
+        .sort(
+          (a, b) =>
+            SEVERITY_META[a.severity].order - SEVERITY_META[b.severity].order ||
+            IMPACT_ORDER.indexOf(a.impact) - IMPACT_ORDER.indexOf(b.impact) ||
+            b.affectedUrls.length - a.affectedUrls.length,
+        ),
+    [problems, filter],
   );
-  const locked = report.issues.filter((i) => i.fix?.locked).length;
-  const tone = scoreTone(report.score);
+  const locked = problems.filter((i) => i.fix?.locked).length;
+  const band = scoreBand(report.score, lang);
 
   return (
     <div className="report">
@@ -318,32 +457,42 @@ export function Report({
       )}
 
       <div className="r-summary">
-        <div className={`r-card r-score ${tone}`}>
+        <div className={`r-card r-score ${band.tone}`}>
           <p className="vlabel">{t.seoScore}</p>
           <p className="r-big">
             {report.score}
             <small>/100</small>
           </p>
-          <p className="r-tone">{scoreLabel(report.score, lang)}</p>
+          <p className="r-tone">{band.label}</p>
           <div className="r-meter" aria-hidden="true">
             <i style={{ width: `${report.score}%` }} />
           </div>
         </div>
 
-        <div className="r-card r-loss">
-          <p className="vlabel">{t.losing}</p>
-          {report.loss && report.loss.maxBRL > 0 ? (
-            <>
-              <p className="r-big">
-                {t.money(mid(report.loss))}
-                <small>{t.perMonth}</small>
-              </p>
-              <p className="r-note">{t.lossNote(t.money(report.loss.minBRL), t.money(report.loss.maxBRL), t.num(report.loss.visits))}</p>
-            </>
-          ) : (
-            <p className="r-note">{t.noLoss}</p>
-          )}
-        </div>
+        {loss ? (
+          <div className="r-card r-loss">
+            <p className="vlabel">{t.losing}</p>
+            {loss.maxBRL > 0 ? (
+              <>
+                <p className="r-big">
+                  {t.money(mid(loss))}
+                  <small>{t.perMonth}</small>
+                </p>
+                <p className="r-note">{t.lossNote(t.money(loss.minBRL), t.money(loss.maxBRL), t.num(loss.visits))}</p>
+              </>
+            ) : (
+              <p className="r-note">{t.noLoss}</p>
+            )}
+          </div>
+        ) : (
+          <div className="r-card r-loss">
+            <p className="vlabel">{t.impactTitle}</p>
+            <p className="r-note" style={{ marginTop: 8, fontSize: 16 }}>
+              <b>{t.impactCount(byImpact.high, byImpact.medium, byImpact.low)}</b>
+            </p>
+            {problems.length > 0 && <LossCalculator issues={problems} pages={report.pagesCrawled} t={t} lang={lang} />}
+          </div>
+        )}
 
         <div className="r-card r-counts">
           {SEV_ORDER.map((s) => (
@@ -357,7 +506,7 @@ export function Report({
 
       <div className="r-cats">
         {report.categories.map((c) => (
-          <div key={c.category} className={`r-cat ${scoreTone(c.score)}`}>
+          <div key={c.category} className={`r-cat ${scoreBand(c.score).tone}`}>
             <p>
               <span>{categoryLabel(c.category, lang)}</span>
               <b>{c.score}</b>
@@ -378,7 +527,7 @@ export function Report({
         </div>
         <div className="ptabs" role="tablist" aria-label={t.filter}>
           <button type="button" role="tab" aria-selected={filter === "all"} onClick={() => setFilter("all")}>
-            {t.all} {report.issues.length}
+            {t.all} {problems.length}
           </button>
           {SEV_ORDER.map((s) => (
             <button key={s} type="button" role="tab" aria-selected={filter === s} onClick={() => setFilter(s)}>
@@ -410,34 +559,42 @@ export function Report({
         <p className="r-empty">{t.empty}</p>
       ) : (
         <ul className="r-list">
-          {visible.map((issue) => {
-            const isOpen = open === issue.id;
-            return (
-              <li key={issue.id} className={`r-issue sev-${issue.severity}${isOpen ? " open" : ""}`}>
-                <button type="button" className="r-row" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : issue.id)}>
-                  <span className="r-sev">{severityLabel(issue.severity, lang)}</span>
-                  <span className="r-title">
-                    <b>{issue.title}</b>
-                    <small>
-                      {categoryLabel(issue.category, lang)} · {issue.affectedUrls.length} {t.pages(issue.affectedUrls.length)}
-                      {issue.fix && !issue.fix.locked && t.fixReady}
-                    </small>
-                  </span>
-                  {issue.loss && issue.loss.maxBRL > 0 && (
-                    <span className="r-iloss">
-                      {t.money(mid(issue.loss))}
-                      <small>{t.perMonth}</small>
-                    </span>
-                  )}
-                  <svg className="r-chev" viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="m6 9 6 6 6-6" />
-                  </svg>
-                </button>
-                {isOpen && <IssueBody issue={issue} t={t} lang={lang} />}
-              </li>
-            );
-          })}
+          {visible.map((issue) => (
+            <IssueRow
+              key={issue.id}
+              issue={issue}
+              isOpen={open === issue.id}
+              onToggle={() => setOpen(open === issue.id ? null : issue.id)}
+              showLoss={!!loss}
+              t={t}
+              lang={lang}
+            />
+          ))}
         </ul>
+      )}
+
+      {tips.length > 0 && (
+        <>
+          <div className="r-issues-head">
+            <div>
+              <h2>{t.tipsTitle}</h2>
+              <p>{t.tipsSub}</p>
+            </div>
+          </div>
+          <ul className="r-list">
+            {tips.map((issue) => (
+              <IssueRow
+                key={issue.id}
+                issue={issue}
+                isOpen={open === issue.id}
+                onToggle={() => setOpen(open === issue.id ? null : issue.id)}
+                showLoss={false}
+                t={t}
+                lang={lang}
+              />
+            ))}
+          </ul>
+        </>
       )}
     </div>
   );

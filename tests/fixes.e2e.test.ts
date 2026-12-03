@@ -90,31 +90,39 @@ describe("prompts para IA", () => {
 });
 
 describe("perda em R$", () => {
-  it("o relatório traz a perda total e por problema, com o aviso de estimativa", () => {
-    expect(report.loss!.maxBRL).toBeGreaterThan(report.loss!.minBRL);
-    expect(report.loss!.headline).toMatch(/^Estimativa:/);
-    expect(report.loss!.assumptions.provided).toBe(false);
-    expect(issue("noindex").loss!.visits).toBeGreaterThan(issue("img-missing-alt").loss!.visits);
+  it("sem os números do usuário, não há R$: cada problema sai com o impacto", () => {
+    // decisão do dono (opção A): nada de visitas estimadas pelo tamanho do site nem médias de mercado
+    expect(report.loss).toBeUndefined();
+    expect(report.issues.every((i) => i.loss === undefined)).toBe(true);
+    expect(report.issues.every((i) => ["high", "medium", "low"].includes(i.impact!))).toBe(true);
   });
 
   it("usa os números do negócio quando informados", () => {
     const base = { id: "noindex", category: "indexability" as const, severity: "critical" as const, title: "", description: "", recommendation: "" };
-    const { total } = estimateLoss([{ ...base, affectedUrls: ["a", "b"] }], 10, { monthlyVisits: 10_000, conversionRate: 0.02, averageTicketBRL: 100 });
+    const total = estimateLoss([{ ...base, affectedUrls: ["a", "b"] }], 10, { monthlyVisits: 10_000, conversionRate: 0.02, averageTicketBRL: 100 }).total!;
     // 2 de 10 páginas sem Google x impacto 0,9 = 18% de 10.000 = 1.800 visitas; x 2% x R$ 100 = R$ 3.600
     expect(total.visits).toBe(1800);
     expect(total.minBRL).toBe(1800);
     expect(total.maxBRL).toBe(5400);
-    expect(total.headline).not.toContain("Coloque os números");
+    expect(total.headline).not.toContain("médios");
   });
 
-  it("sem números do usuário, estima as visitas pelo tamanho do site (sitemap), com teto", async () => {
+  it("só faz a conta com os três números do usuário (visitas, conversão e ticket)", async () => {
     const { resolveAssumptions } = await import("@/lib/loss");
-    expect(resolveAssumptions(25).monthlyVisits).toBe(1500);
-    expect(resolveAssumptions(25, {}, 1000).monthlyVisits).toBe(60_000);
-    expect(resolveAssumptions(25, {}, 50_000).monthlyVisits).toBe(200_000);
-    expect(resolveAssumptions(25, { monthlyVisits: 800 }, 50_000).monthlyVisits).toBe(800);
+    expect(resolveAssumptions()).toBeUndefined();
+    expect(resolveAssumptions({ monthlyVisits: 800 })).toBeUndefined();
+    expect(resolveAssumptions({ monthlyVisits: 800, conversionRate: 0.02 })).toBeUndefined();
+    expect(resolveAssumptions({ monthlyVisits: 800, conversionRate: 0.02, averageTicketBRL: 90 })).toEqual({
+      monthlyVisits: 800,
+      conversionRate: 0.02,
+      averageTicketBRL: 90,
+      provided: true,
+    });
     const base = { id: "noindex", category: "indexability" as const, severity: "critical" as const, title: "", description: "", recommendation: "" };
-    expect(estimateLoss([{ ...base, affectedUrls: ["a"] }], 10, {}, "pt", 1000).total.headline).toContain("estimadas pelo tamanho do site");
+    const none = estimateLoss([{ ...base, affectedUrls: ["a"] }], 10);
+    expect(none.total).toBeUndefined();
+    expect(none.perIssue.size).toBe(0);
+    expect(estimateLoss([{ ...base, affectedUrls: ["a"] }], 10, { monthlyVisits: 10_000, conversionRate: 0.02, averageTicketBRL: 100 }).total!.headline).toContain("Conta feita com os seus números");
   });
 
   it("não conta duas vezes a mesma visita", () => {
@@ -126,9 +134,9 @@ describe("perda em R$", () => {
         { ...base, id: "page-5xx", affectedUrls: all },
       ],
       1,
-      { monthlyVisits: 1000 },
+      { monthlyVisits: 1000, conversionRate: 0.01, averageTicketBRL: 100 },
     );
-    expect(total.visits).toBeLessThanOrEqual(950);
+    expect(total!.visits).toBeLessThanOrEqual(950);
   });
 });
 
