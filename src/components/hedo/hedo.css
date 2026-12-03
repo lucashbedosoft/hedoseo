@@ -456,7 +456,7 @@
 .hp .to-paper { position: relative; height: 56px; margin-top: -56px; background: var(--paper); clip-path: polygon(0 100%, 100% 0, 100% 100%); pointer-events: none; }
 
 /* números alinhados em preços e notas */
-.hp .num, .hp .price b, .hp .r-big, .hp .ring b { font-variant-numeric: tabular-nums; }
+.hp .num, .hp .price b, .hp .r-big, .hp .score-ring b { font-variant-numeric: tabular-nums; }
 
 /* ---------- Menu do celular (todas as páginas React; sem JS: <details>) ---------- */
 .hp .mnav { display: none; position: relative; align-self: center; margin: 0 12px 0 10px; }
