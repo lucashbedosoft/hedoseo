@@ -134,6 +134,7 @@
   /* ---------- Topo (noite) ---------- */
   .hero{position:relative;overflow:hidden;--cut:polygon(0 0,100% 0,100% calc(100% - 72px),68% calc(100% - 72px),calc(68% - 36px) 100%,0 100%);clip-path:var(--cut);
         background:radial-gradient(ellipse 50% 60% at 76% 46%,rgba(235,229,216,.06),transparent 70%),linear-gradient(165deg,var(--raise),var(--bg) 70%)}
+  .hero{z-index:1}
   #mesh{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
   .hero-in{position:relative;display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,.96fr);align-items:center;gap:56px;
            min-height:min(100svh,880px);padding-top:116px;padding-bottom:128px}
@@ -202,16 +203,16 @@
   /* bloco de código (escuro nas duas superfícies, como um editor) */
   .code{position:relative;margin-top:12px;padding:12px 14px;background:#0f0e0c;border:1px solid rgba(235,229,216,.14);color:#ebe5d8;font:400 13.5px/1.55 var(--mono)}
   .code pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}
-  .code .code-l{display:block;margin-bottom:6px;padding-right:76px;font:700 10.5px/1.3 var(--body);letter-spacing:.14em;text-transform:uppercase;color:#a39c8e}
+  .code .code-l{display:block;min-height:24px;margin-bottom:8px;padding-right:76px;font:700 10.5px/1.3 var(--body);letter-spacing:.14em;text-transform:uppercase;color:#a39c8e}
   .code.old{color:#a39c8e}
-  .copy{position:absolute;right:8px;top:8px;min-height:30px;padding:0 12px;border:1px solid rgba(235,229,216,.3);background:#1c1a17;color:#ebe5d8;cursor:pointer;font:700 10.5px/1 var(--body);letter-spacing:.12em;text-transform:uppercase}
+  .copy{position:absolute;right:8px;top:8px;display:inline-flex;align-items:center;min-height:30px;padding:0 12px;border:1px solid rgba(235,229,216,.3);background:#1c1a17;color:#ebe5d8;cursor:pointer;font:700 10.5px/1 var(--body);letter-spacing:.12em;text-transform:uppercase}
   .copy:hover{border-color:#ebe5d8}
   .copy.done{background:#c2a878;border-color:#c2a878;color:#141311}
   .copy:focus-visible{outline-color:#c2a878}
 
   /* ---------- Faixa papel: o que vem no resultado ---------- */
   .tuck{position:relative;margin-top:-72px;padding-top:72px}
-  .band{padding:76px 0 88px}
+  .band{padding-top:76px;padding-bottom:88px}
   .band-grid{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:56px;align-items:start}
   .band .lead{margin-top:16px}
   .gets{display:grid;grid-template-columns:1fr 1fr;gap:0 36px;counter-reset:g}
@@ -222,11 +223,11 @@
   .facts{display:flex;flex-wrap:wrap;gap:10px 26px;margin-top:44px;padding-top:24px;border-top:1px solid var(--rule-2);font-size:14.5px;color:var(--fg)}
   .facts li{display:flex;align-items:center;gap:9px}
   .facts svg{width:18px;height:18px;flex:none;fill:none;stroke:var(--ok);stroke-width:1.8}
-  .facts .count{width:100%;color:var(--fg-2)}
+  .facts .count{display:block;width:100%;color:var(--fg-2)}
   .facts .count b{color:var(--fg);font-variant-numeric:tabular-nums}
 
   /* ---------- Resultado da auditoria grátis (papel) ---------- */
-  .report{padding:56px 0 64px;border-bottom:1px solid var(--rule-2);margin-bottom:8px}
+  .report{padding-top:56px;padding-bottom:64px;border-bottom:1px solid var(--rule-2);margin-bottom:8px}
   .report:focus{outline:none}
   .rep-head{display:flex;justify-content:space-between;align-items:center;gap:28px;padding-bottom:26px;border-bottom:1px solid var(--rule-2)}
   .rep-head h2{margin-top:10px;font-size:clamp(28px,3.4vw,40px);overflow-wrap:anywhere}
@@ -357,7 +358,7 @@
   .price b{font:300 clamp(38px,3.3vw,48px)/1 var(--display);letter-spacing:-.03em;white-space:nowrap;font-variant-numeric:tabular-nums}
   .price small{font-size:15px;color:var(--fg-2)}
   .price-note{min-height:3em;margin-top:8px;font-size:13.5px;line-height:1.5;color:var(--fg-2)}
-  .plan .for{margin-top:6px;font-size:15px}
+  .plan .for{min-height:3.1em;margin-top:6px;font-size:15px}
   .plan ul{display:grid;gap:11px;margin:22px 0 26px;padding-top:20px;border-top:1px solid var(--rule)}
   .plan li{display:flex;gap:10px;font-size:14.5px;line-height:1.5}
   .plan li svg{flex:none;width:18px;height:18px;margin-top:2px;fill:none;stroke:var(--ok);stroke-width:1.9}
@@ -488,7 +489,7 @@
     .peek-b{padding:16px}
     .peek figcaption{padding:10px 16px}
     .tuck{margin-top:-44px;padding-top:44px}
-    .band{padding:52px 0 64px}
+    .band{padding-top:52px;padding-bottom:64px}
     .gets{grid-template-columns:1fr}
     h2{font-size:clamp(30px,8.6vw,40px)}
     .lead{font-size:16px}
@@ -582,7 +583,7 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
             </button>
           </div>
-          <p class="assure" id="site-assure">Grátis · sem cadastro · resultado em menos de 1 minuto · até 25 páginas</p>
+          <p class="assure" id="site-assure">Grátis · sem cadastro · resultado em menos de 1 minuto · até 30 páginas</p>
           <p class="msg" id="site-msg" role="status" aria-live="polite"></p>
           <div class="err-slot"></div>
         </form>
@@ -769,7 +770,7 @@
           <p class="for">Para conhecer a Hedoseo.</p>
           <ul>
             <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span><small>Auditorias</small><strong>5 por mês</strong> em 1 site</span></li>
-            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Até 25 páginas por auditoria</li>
+            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Até 25 páginas por auditoria na conta</li>
             <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Nota e todos os problemas, com o impacto de cada um</li>
             <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Correção pronta de uma melhoria, como amostra</li>
             <li class="no"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12h10"/></svg><span><span class="sr">Não incluso: </span>Correção pronta e prompts de todos os problemas</span></li>
@@ -897,7 +898,7 @@ Instruções:
         </details>
         <details>
           <summary>O que é grátis?</summary>
-          <p>Sem cadastro, a análise de até 25 páginas do site: a nota, todos os problemas por impacto, os 3 mais urgentes explicados e o checklist de acesso das IAs. Com a conta grátis, você faz 5 auditorias por mês em 1 site, vê as páginas afetadas de cada problema e recebe a correção pronta de uma melhoria, como amostra. Não pedimos cartão.</p>
+          <p>Sem cadastro, a análise de até 30 páginas do site: a nota, todos os problemas por impacto, os 3 mais urgentes explicados e o checklist de acesso das IAs. Com a conta grátis, você faz 5 auditorias por mês em 1 site, vê as páginas afetadas de cada problema e recebe a correção pronta de uma melhoria, como amostra. Não pedimos cartão.</p>
         </details>
         <details>
           <summary>Vocês guardam o meu site?</summary>
@@ -942,7 +943,7 @@ Instruções:
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
           </button>
         </div>
-        <p class="assure" id="site-2-assure">Grátis · sem cadastro · resultado em menos de 1 minuto · até 25 páginas</p>
+        <p class="assure" id="site-2-assure">Grátis · sem cadastro · resultado em menos de 1 minuto · até 30 páginas</p>
         <p class="msg" id="site-2-msg" role="status" aria-live="polite"></p>
         <div class="err-slot"></div>
       </form>
@@ -1151,8 +1152,9 @@ window.HEDO_T = {
   matchMedia('(min-width:761px)').addEventListener('change', e => { if (e.matches) setMenu(false); });
 
   /* ---------- todo link para a análise leva ao campo do endereço, pronto para digitar ---------- */
-  $$('a[href="#analisar"]').forEach(a => a.addEventListener('click', () => {
-    setTimeout(() => $('#site').focus({ preventScroll: true }), reduce ? 0 : 650);
+  const forms = $$('form.audit');
+  $$('a[href="#' + forms[0].id + '"]').forEach(a => a.addEventListener('click', () => {
+    setTimeout(() => $('input', forms[0]).focus({ preventScroll: true }), reduce ? 0 : 650);
   }));
 
   /* ---------- botões "Copiar" ---------- */
@@ -1164,12 +1166,12 @@ window.HEDO_T = {
   $$('[data-copy]').forEach(b => b.addEventListener('click', () => copyText(b, $('pre', b.parentNode).textContent, T.copy)));
 
   /* ---------- barra fixa do celular: aparece quando nenhum campo nem o resultado está na tela ---------- */
-  const mbar = $('.mbar'), out = $('#resultado');
+  const mbar = $('.mbar'), out = $('.report');
   if (hasIO) {
     const seen = new Map();
     const upd = () => mbar.classList.toggle('show', ![...seen.values()].some(Boolean));
     const watch = (el, o) => { seen.set(el, true); new IntersectionObserver(([e]) => { seen.set(el, e.isIntersecting); upd(); }, o).observe(el); };
-    watch($('#analisar')); watch($('#analisar-2')); watch(out);
+    forms.forEach(f => watch(f)); watch(out);
   }
 
   /* ---------- análise grátis (POST /api/audit/free) nos dois formulários ---------- */
@@ -1190,7 +1192,7 @@ window.HEDO_T = {
       (plans ? '<a class="btn btn-ghost" href="' + T.plansHref + '">' + esc(T.err.seePlans) + '</a>' : '') + '</div>';
   }
 
-  $$('form.audit').forEach(form => form.addEventListener('submit', async e => {
+  forms.forEach(form => form.addEventListener('submit', async e => {
     e.preventDefault();
     if (busy) return;
     const input = $('input', form), msg = $('.msg', form), sbtn = $('button', form), BTN = sbtn.innerHTML;
