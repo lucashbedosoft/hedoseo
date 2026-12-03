@@ -1,16 +1,15 @@
 import Link from "next/link";
-import { Fragment } from "react";
-import { annualSaving, PLANS, type BillingInterval, type PaidPlanId, type PlanId } from "@/lib/billing/plans";
+import { annualSaving, PLANS, type PaidPlanId, type PlanId } from "@/lib/billing/plans";
 import { href } from "@/lib/i18n";
 import type { Lang } from "@/lib/lang";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
-import { Reveal } from "@/components/hedo/client";
-import { Arrow, Check, Constellation, Dash, JsonLd, SiteFoot, SiteTop } from "@/components/hedo/chrome";
-import { CheckoutButtons } from "./CheckoutButtons";
+import { Arrow, Check, Dash, JsonLd, SiteFoot, SiteTop } from "@/components/hedo/chrome";
+import { CheckoutButton, CycleToggle, PlanPrice, PricingProvider, StickyBar, type PriceText } from "./CheckoutButtons";
 import { PromptTabs } from "./PromptTabs";
-import { BILLED_TITLE, CURRENCY_NOTE_EN, formatters, getCopy, type Cell } from "./copy";
+import { BILLED_TITLE, formatters, getCopy, type Cell } from "./copy";
 
 const ORDER: PlanId[] = ["free", "starter", "pro", "agency"];
+const PAID: PaidPlanId[] = ["starter", "pro", "agency"];
 /** Plano em destaque nos cartões e na tabela: a entrada paga. */
 const FEATURED: PlanId = "starter";
 
@@ -24,83 +23,53 @@ function CellView({ v, t }: { v: Cell; t: Copy }) {
         <span className="sr-only">{t.included}</span>
       </>
     );
-  if (v === false) return <span aria-label={t.notIncluded}>—</span>;
+  if (v === false)
+    return (
+      <>
+        <span aria-hidden="true">—</span>
+        <span className="sr-only">{t.notIncluded}</span>
+      </>
+    );
   return <>{v}</>;
 }
 
-/** Preço de um plano pago no ciclo escolhido. Plano sem ciclo anual continua mensal. */
-function priceView(id: PaidPlanId, wanted: BillingInterval, t: Copy) {
-  const plan = PLANS[id];
-  const saving = annualSaving(id);
-  if (wanted === "year" && plan.annualPriceBRL && saving) {
-    return {
-      interval: "year" as const,
-      amount: plan.annualPriceBRL,
-      unit: t.unit.year,
-      note: t.priceNote.year(Math.round((plan.annualPriceBRL / 12) * 100) / 100, saving),
-    };
-  }
+/** Textos de preço de um plano pago nos dois ciclos, montados no servidor (de PLANS, nunca inventados). */
+function prices(id: PaidPlanId, lang: Lang, t: Copy): { month: PriceText; year: PriceText | null } {
+  const { money } = formatters(lang);
+  const { priceBRL, annualPriceBRL } = PLANS[id];
+  const billedNote = t.price.billedNote;
+  const month: PriceText = {
+    amount: money(priceBRL),
+    unit: t.perMonth,
+    note: [billedNote?.(priceBRL, false), t.price.monthly(annualPriceBRL)].filter(Boolean).join(" "),
+  };
+  if (!annualPriceBRL) return { month, year: null };
+  const perMonth = Math.round((annualPriceBRL / 12) * 100) / 100;
+  // em dólar o arredondamento pode empatar os dois números: aí não há o que riscar
+  const was = money(priceBRL) !== money(perMonth) ? money(priceBRL) : undefined;
   return {
-    interval: "month" as const,
-    amount: plan.priceBRL,
-    unit: t.unit.month,
-    note: plan.annualPriceBRL
-      ? t.priceNote.orAnnual(plan.annualPriceBRL, saving!.percent)
-      : wanted === "year"
-        ? t.priceNote.monthlyOnly
-        : t.priceNote.monthly,
+    month,
+    year: { amount: money(perMonth), unit: t.perMonth, was, wasLabel: t.price.was, note: t.price.yearly(annualPriceBRL) },
   };
 }
 
-function Price({ v, lang }: { v: ReturnType<typeof priceView>; lang: Lang }) {
-  const { money, billed } = formatters(lang);
-  return (
-    <>
-      <p className="price">
-        <b>{money(v.amount)}</b>
-        <small>{v.unit}</small>
-      </p>
-      {lang === "en" ? (
-        <p className="price-note">
-          <span title={BILLED_TITLE}>
-            Billed as {billed(v.amount)}
-            {v.unit}.
-          </span>{" "}
-          {v.note}
-        </p>
-      ) : (
-        <p className="price-note">{v.note}</p>
-      )}
-    </>
-  );
-}
-
 /**
- * Corpo da página de planos, nos dois idiomas: /precos (português, igual ao de main) e /en/pricing.
- * No inglês os preços aparecem em dólar (convertidos de reais, só exibição), com o valor cobrado em reais
- * ao lado, e não há Pix.
+ * Página de planos nos dois idiomas: /precos e /en/pricing. Estática: login, e-mail do checkout e
+ * o ciclo Mensal | Anual são resolvidos no navegador (CheckoutButtons.tsx).
+ * Topo noite compacto, corpo papel: planos, tabela só com o que muda, exemplo, perguntas e CTA final.
  */
-export function PricingView({
-  lang,
-  loggedIn,
-  cycle,
-  email = null,
-}: {
-  lang: Lang;
-  loggedIn: boolean;
-  cycle: BillingInterval;
-  /** e-mail de quem está logado: vai preenchido no checkout da Kiwify */
-  email?: string | null;
-}) {
+export function PricingView({ lang }: { lang: Lang }) {
   const en = lang === "en";
   const t = getCopy(lang);
   const { money } = formatters(lang);
   const name = t.planName;
   const pricing = href(lang, "pricing");
-  const pv = { starter: priceView("starter", cycle, t), pro: priceView("pro", cycle, t), agency: priceView("agency", cycle, t) };
+  const altHref = href(en ? "pt" : "en", "pricing");
+  const pv = Object.fromEntries(PAID.map((id) => [id, prices(id, lang, t)])) as Record<PaidPlanId, ReturnType<typeof prices>>;
   /** Menor desconto anual entre os planos, para o seletor não prometer mais do que entrega. */
-  const minSaving = Math.min(...(["starter", "pro"] as const).map((id) => annualSaving(id)!.percent));
-  const annualHref = en ? `${pricing}?cycle=annual` : `${pricing}?ciclo=anual`;
+  const minSaving = Math.min(...PAID.map((id) => annualSaving(id)?.percent ?? 100));
+  const label = (id: PaidPlanId) => ({ month: t.ctaPaid(name[id], false), year: t.ctaPaid(name[id], true) });
+  const loginHref = `${href(lang, "login")}?next=${encodeURIComponent(pricing)}`;
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -129,421 +98,239 @@ export function PricingView({
     }),
   };
 
-  const altHref = href(en ? "pt" : "en", "pricing");
+  const card = (id: PaidPlanId, items: React.ReactNode[], extra?: React.ReactNode) => (
+    <article className={`plan${id === FEATURED ? " best" : ""}`} aria-labelledby={`p-${id}`}>
+      {id === FEATURED && <span className="badge">{t.cards.starter.badge}</span>}
+      <h3 id={`p-${id}`}>{name[id]}</h3>
+      <PlanPrice month={pv[id].month} year={pv[id].year} />
+      <p className="for">{t.cards[id].for}</p>
+      <ul>
+        {items.map((item, i) => (
+          <li key={i}>
+            <Check />
+            {item}
+          </li>
+        ))}
+      </ul>
+      {extra}
+      <CheckoutButton plan={id} label={label(id)} primary={id === FEATURED} note={t.guarantee} annual={!!PLANS[id].annualPriceBRL} />
+    </article>
+  );
 
   return (
-    <Reveal>
+    <div className="hp pricing">
       <JsonLd data={jsonLd} />
-      <div className="hero">
-        <Constellation />
-        <SiteTop active="planos" loggedIn={loggedIn} lang={lang} altHref={altHref} />
+      <PricingProvider
+        text={{
+          ...t.checkout,
+          title: { starter: t.checkout.title(name.starter), pro: t.checkout.title(name.pro), agency: t.checkout.title(name.agency) },
+          loginHref,
+        }}
+      >
+        <div className="hero p-hero">
+          <SiteTop active="planos" lang={lang} altHref={altHref} />
+          <section className="wrap p-hero-in" aria-labelledby="precos-title">
+            <p className="eyebrow">{t.hero.eyebrow}</p>
+            <h1 id="precos-title">{t.hero.title}</h1>
+            <p className="sub">{t.hero.sub}</p>
+          </section>
+        </div>
 
-        <section className="wrap hero-in" aria-labelledby="precos-title">
-          <div>
-            <p className="eyebrow" data-fx>
-              {t.hero.eyebrow}
-            </p>
-            <h1 id="precos-title" data-fx style={{ ["--d" as string]: 100 }}>
-              {t.hero.title}
-            </h1>
-            <p className="sub" data-fx style={{ ["--d" as string]: 250 }}>
-              {t.hero.sub}
-            </p>
-            <div className="ctas" data-fx style={{ ["--d" as string]: 350 }}>
-              <a className="btn btn-solid cut" href={`#${t.anchors.plans}`}>
-                {`${t.hero.seePlans} `}<Arrow />
-              </a>
-              <a className="btn btn-line" href={`#${t.anchors.compare}`}>
-                <span>{t.hero.compareAll}</span>
-              </a>
-            </div>
-          </div>
-
-          <div className="ticket-wrap" data-fx style={{ ["--d" as string]: 300 }} aria-hidden="true">
-            <span className="float f1">
-              <small>{t.hero.floatFrom}</small>
-              <i>{t.hero.floatWhat}</i>
-            </span>
-            <div className="ticket">
-              <p className="vlabel">{t.hero.vlabel}</p>
-              <div className="t-head">
-                <b>{t.hero.issue}</b>
-                <span>{t.hero.severity}</span>
-              </div>
-              <div className="t-meta">
-                <p>
-                  <small>{t.hero.affected}</small>
-                  <b>3</b>
-                </p>
-                <p>
-                  <small>{t.hero.loss}</small>
-                  <b>{t.hero.lossValue}</b>
-                </p>
-              </div>
-              <div className="t-grid">
-                <span />
-                <span className="t-col">{t.hero.colFree}</span>
-                <span className="t-col pro">{t.hero.colPaid}</span>
-                {t.ticket.map(([label, inFree]) => (
-                  <Fragment key={label}>
-                    <span className="t-label">{label}</span>
-                    <span className={inFree ? "t-yes" : "t-no"}>{inFree ? <Check /> : <Dash />}</span>
-                    <span className="t-yes pro">
-                      <Check />
-                    </span>
-                  </Fragment>
-                ))}
-              </div>
-              <p className="t-note">{t.hero.note}</p>
-            </div>
-          </div>
-        </section>
-      </div>
-
-      <main id="conteudo">
-        <section className="plans" id={t.anchors.plans} aria-label={t.plansLabel}>
-          <div className="wrap">
-            <nav className="cycle" aria-label={t.cycle.label} data-fx>
-              <Link href={`${pricing}#${t.anchors.plans}`} scroll={false} aria-current={cycle === "month" ? "true" : undefined}>
-                {t.cycle.monthly}
-              </Link>
-              <Link href={`${annualHref}#${t.anchors.plans}`} scroll={false} aria-current={cycle === "year" ? "true" : undefined}>
-                {t.cycle.annual(minSaving)}
-              </Link>
-            </nav>
-          </div>
-          <div className="wrap plan-grid four">
-            <article className="plan" data-fx aria-labelledby="p-free">
-              <h2 id="p-free">{name.free}</h2>
-              <p className="price">
-                <b>{money(0)}</b>
-                <small>{t.freeCard.unit}</small>
-              </p>
-              <p className="price-note">{t.freeCard.note}</p>
-              <p className="for">{t.freeCard.for}</p>
-              <ul>
-                {t.freeCard.items.map((item, i) => (
-                  <li key={i}>
-                    <Check />
-                    {item}
-                  </li>
-                ))}
-                {t.freeCard.no.map((item) => (
-                  <li key={item} className="no">
-                    <Dash />
-                    {item}
-                  </li>
-                ))}
-              </ul>
-              <div className="actions">
-                <Link className="btn btn-ghost" href={href(lang, loggedIn ? "audit" : "login")}>
-                  {loggedIn ? t.freeCard.ctaUser : t.freeCard.ctaGuest}
-                </Link>
-              </div>
-            </article>
-
-            <article className="plan best" data-fx style={{ ["--d" as string]: 120 }} aria-labelledby="p-starter">
-              <span className="badge">{t.starterCard.badge}</span>
-              <h2 id="p-starter">{name.starter}</h2>
-              <Price v={pv.starter} lang={lang} />
-              <p className="for">{t.starterCard.for}</p>
-              <ul>
-                {t.starterCard.key.map((item, i) => (
-                  <li key={`k${i}`} className="key">
-                    <Check />
-                    {item}
-                  </li>
-                ))}
-                {t.starterCard.items.map((item, i) => (
-                  <li key={i}>
-                    <Check />
-                    {item}
-                  </li>
-                ))}
-              </ul>
-              <CheckoutButtons email={email} plan="starter"
-                planName={name.starter}
-                primary
-                interval={pv.starter.interval}
-                lang={lang}
-              />
-            </article>
-
-            <article className="plan" data-fx style={{ ["--d" as string]: 240 }} aria-labelledby="p-pro">
-              <h2 id="p-pro">{name.pro}</h2>
-              <Price v={pv.pro} lang={lang} />
-              <p className="for">{t.proCard.for}</p>
-              <ul>
-                {t.proCard.items.map((item, i) => (
-                  <li key={i}>
-                    <Check />
-                    {item}
-                  </li>
-                ))}
-              </ul>
-              <CheckoutButtons email={email} plan="pro" planName={name.pro} primary={false} interval={pv.pro.interval} lang={lang} />
-            </article>
-
-            <article className="plan" data-fx style={{ ["--d" as string]: 360 }} aria-labelledby="p-agency">
-              <h2 id="p-agency">{name.agency}</h2>
-              <Price v={pv.agency} lang={lang} />
-              <p className="for">{t.agencyCard.for}</p>
-              <ul>
-                {t.agencyCard.items.map((item, i) => (
-                  <li key={i}>
-                    <Check />
-                    {item}
-                  </li>
-                ))}
-              </ul>
-              <CheckoutButtons email={email} plan="agency"
-                planName={name.agency}
-                primary={false}
-                interval={pv.agency.interval}
-                lang={lang}
-              />
-            </article>
-          </div>
-        </section>
-
-        <section className="section" aria-labelledby="pro-title">
-          <div className="wrap">
-            <div className="section-head">
-              <div>
-                <p className="eyebrow" data-fx>
-                  {t.gainsHead.eyebrow}
-                </p>
-                <h2 id="pro-title" data-fx style={{ ["--d" as string]: 100 }}>
-                  {t.gainsHead.title}
-                </h2>
-              </div>
-              <p className="lead" data-fx style={{ ["--d" as string]: 250 }}>
-                {t.gainsHead.lead}
-              </p>
-            </div>
-            <ol className="gains">
-              {t.gains.map((g, i) => (
-                <li key={g.title} className="gain" data-fx style={{ ["--d" as string]: i * 120 }}>
-                  <span className="gain-n">0{i + 1}</span>
-                  <p className="gain-stat">
-                    <b>{g.stat}</b>
-                    <span>{g.statLabel}</span>
-                  </p>
-                  <h3>{g.title}</h3>
-                  <p>{g.text}</p>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </section>
-
-        <section className="section" aria-labelledby="exemplo-title">
-          <div className="wrap">
-            <div className="section-head">
-              <div>
-                <p className="eyebrow" data-fx>
-                  {t.example.eyebrow}
-                </p>
-                <h2 id="exemplo-title" data-fx style={{ ["--d" as string]: 100 }}>
-                  {t.example.title}
-                </h2>
-              </div>
-              <p className="lead" data-fx style={{ ["--d" as string]: 250 }}>
-                {t.example.lead}
-              </p>
-            </div>
-
-            <div className="unlock" data-fx>
-              <div className="unlock-head">
-                <p className="vlabel">{t.example.vlabel}</p>
-                <h3>{t.example.issue}</h3>
-              </div>
-              <div className="unlock-grid">
-                <div className="side free">
-                  <p className="side-tag">{t.example.freeTag}</p>
-                  <p className="side-txt">{t.example.freeText}</p>
-                  <div className="locked">
-                    <div className="locked-lines" aria-hidden="true">
-                      <i />
-                      <i />
-                      <i />
-                      <i />
-                      <i />
-                      <i />
-                    </div>
-                    <p>
-                      <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <rect x="5" y="11" width="14" height="10" />
-                        <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-                      </svg>
-                      {t.example.locked}
-                    </p>
-                  </div>
-                  <p className="side-note">{t.example.freeNote}</p>
-                </div>
-                <div className="side pro">
-                  <p className="side-tag">{t.example.paidTag}</p>
-                  <PromptTabs lang={lang} />
-                  <p className="side-note">{t.example.paidNote}</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section className="section" aria-labelledby="fit-title">
-          <div className="wrap">
-            <div className="section-head">
-              <div>
-                <p className="eyebrow" data-fx>
-                  {t.fitHead.eyebrow}
-                </p>
-                <h2 id="fit-title" data-fx style={{ ["--d" as string]: 100 }}>
-                  {t.fitHead.title}
-                </h2>
-              </div>
-              <p className="lead" data-fx style={{ ["--d" as string]: 250 }}>
-                {t.fitHead.lead}
-              </p>
-            </div>
-            <div className="fit four">
-              {t.fit.map((f, i) => (
-                <div key={f.plan} className={`fit-col${f.plan === FEATURED ? " pro" : ""}`} data-fx style={{ ["--d" as string]: i * 120 }}>
-                  <p className="side-tag">{name[f.plan]}</p>
-                  <h3>{f.title}</h3>
+        <main id="conteudo" tabIndex={-1} className="paper p-main">
+          <section className="p-plans" id={t.anchors.plans} aria-labelledby="planos-h">
+            <h2 id="planos-h" className="sr-only">
+              {t.plansLabel}
+            </h2>
+            <div className="wrap">
+              <div className="p-bar">
+                <CycleToggle label={t.cycle.label} monthly={t.cycle.monthly} annual={t.cycle.annual(minSaving)} />
+                <div className="includes">
+                  <p className="vlabel">{t.includesTitle}</p>
                   <ul>
-                    {f.items.map((item) => (
-                      <li key={item}>
+                    {t.includes.map((x) => (
+                      <li key={x}>
                         <Check />
-                        {item}
+                        {x}
                       </li>
                     ))}
                   </ul>
                 </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section className="section" id={t.anchors.compare} aria-labelledby="inclui-title">
-          <div className="wrap">
-            <div className="section-head">
-              <div>
-                <p className="eyebrow" data-fx>
-                  {t.compare.eyebrow}
+              </div>
+              <div className="plan-grid four" id="plan-grid">
+                <article className="plan" aria-labelledby="p-free">
+                  <h3 id="p-free">{name.free}</h3>
+                  <div className="price-box">
+                    <p className="price">
+                      <b>{money(0)}</b>
+                      <small>{t.perMonth}</small>
+                    </p>
+                    <p className="price-note">{t.price.freeNote}</p>
+                  </div>
+                  <p className="for">{t.cards.free.for}</p>
+                  <ul>
+                    {t.cards.free.items.map((item, i) => (
+                      <li key={i}>
+                        <Check />
+                        {item}
+                      </li>
+                    ))}
+                    {t.cards.free.no.map((item) => (
+                      <li key={item} className="no">
+                        <Dash />
+                        <span>
+                          <span className="sr-only">{t.notIncluded}: </span>
+                          {item}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="actions">
+                    <Link className="btn btn-plan btn-ghost" href={href(lang, "audit")}>
+                      {t.cards.free.cta}
+                    </Link>
+                  </div>
+                </article>
+                {card("starter", t.cards.starter.items)}
+                {card("pro", t.cards.pro.items)}
+                {card("agency", t.cards.agency.items, <p className="plan-note">{t.cards.agency.note}</p>)}
+              </div>
+              {en && t.currency && (
+                <p className="p-currency" title={BILLED_TITLE}>
+                  <strong>{t.currency.title}:</strong> {t.currency.text}
                 </p>
-                <h2 id="inclui-title" data-fx style={{ ["--d" as string]: 100 }}>
-                  {t.compare.title}
-                </h2>
-              </div>
-              <p className="lead" data-fx style={{ ["--d" as string]: 250 }}>
-                {t.compare.lead}
-              </p>
+              )}
             </div>
+          </section>
 
-            <div className="cmp four" role="table" aria-label={t.compare.tableLabel} data-fx>
-              <div className="cmp-row head" role="row">
-                <span className="blank" role="columnheader">
-                  <span className="sr-only">{t.compare.feature}</span>
-                </span>
-                {ORDER.map((id) => (
-                  <span key={id} role="columnheader" className={id === FEATURED ? "pro" : undefined}>
-                    {name[id]}
-                  </span>
-                ))}
+          <section className="p-section" id={t.anchors.compare} aria-labelledby="comparar-title">
+            <div className="wrap">
+              <div className="p-head">
+                <p className="eyebrow">{t.compare.eyebrow}</p>
+                <h2 id="comparar-title">{t.compare.title}</h2>
+                <p className="lead">{t.compare.lead}</p>
               </div>
-              {t.groups.map((g) => (
-                <Fragment key={g.title}>
-                  <div className="cmp-row group" role="row">
-                    <span role="rowheader">{g.title}</span>
-                    {ORDER.map((id) => (
-                      <span key={id} className={`g-fill${id === FEATURED ? " pro" : ""}`} role="cell" />
+              <div className="cmp four" role="table" aria-label={t.compare.tableLabel}>
+                <div className="cmp-row head" role="row">
+                  <span className="blank" role="columnheader">
+                    <span className="sr-only">{t.compare.feature}</span>
+                  </span>
+                  {ORDER.map((id) => (
+                    <span key={id} role="columnheader" className={id === FEATURED ? "pro" : undefined}>
+                      {name[id]}
+                    </span>
+                  ))}
+                </div>
+                {t.compare.rows.map((r) => (
+                  <div className="cmp-row" role="row" key={r.label}>
+                    <div className="cmp-label" role="rowheader">
+                      <b>{r.label}</b>
+                    </div>
+                    {r.values.map((v, i) => (
+                      <div key={ORDER[i]} role="cell" className={`cmp-val${ORDER[i] === FEATURED ? " pro" : ""}${v === false ? " dim" : ""}`}>
+                        <CellView v={v} t={t} />
+                      </div>
                     ))}
                   </div>
-                  {g.rows.map((r) => (
-                    <div className="cmp-row" role="row" key={r.label}>
-                      <div className="cmp-label" role="rowheader">
-                        <b>{r.label}</b>
-                        {r.hint && <small>{r.hint}</small>}
-                      </div>
-                      {r.values.map((v, i) => (
-                        <div
-                          key={ORDER[i]}
-                          role="cell"
-                          className={`cmp-val${ORDER[i] === FEATURED ? " pro" : ""}${v === false ? " dim" : ""}`}
-                        >
-                          <CellView v={v} t={t} />
-                        </div>
-                      ))}
+                ))}
+                <div className="cmp-row cmp-buy" role="row">
+                  <div className="cmp-label" role="rowheader">
+                    <b>{t.compare.price}</b>
+                  </div>
+                  <div role="cell" className="cmp-val">
+                    <div className="price-c">
+                      <p className="price">
+                        <b>{money(0)}</b>
+                        <small>{t.perMonth}</small>
+                      </p>
+                    </div>
+                    <Link className="btn btn-plan btn-ghost" href={href(lang, "audit")}>
+                      {t.cards.free.cta}
+                    </Link>
+                  </div>
+                  {PAID.map((id) => (
+                    <div key={id} role="cell" className={`cmp-val${id === FEATURED ? " pro" : ""}`}>
+                      <PlanPrice month={pv[id].month} year={pv[id].year} compact />
+                      <CheckoutButton plan={id} label={{ month: name[id], year: name[id] }} primary={id === FEATURED} annual={!!PLANS[id].annualPriceBRL} />
                     </div>
                   ))}
-                </Fragment>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section className="section" aria-labelledby="pagar-title">
-          <div className="wrap">
-            <div className="section-head">
-              <div>
-                <p className="eyebrow" data-fx>
-                  {t.pay.eyebrow}
-                </p>
-                <h2 id="pagar-title" data-fx style={{ ["--d" as string]: 100 }}>
-                  {t.pay.title}
-                </h2>
-              </div>
-              <p className="lead" data-fx style={{ ["--d" as string]: 250 }}>
-                {t.pay.lead}
-              </p>
-            </div>
-            <div className="pay">
-              <div className="pay-card" data-fx>
-                <svg className="pay-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" /><path d="M3 10h18M7 15h4" /></svg>
-                <h3>{t.pay.card.title}</h3>
-                <p>{t.pay.card.text}</p>
-              </div>
-              {en ? (
-                <div className="pay-card" data-fx style={{ ["--d" as string]: 120 }}>
-                  <svg className="pay-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M15 9.5c-.6-1-1.7-1.5-3-1.5-1.7 0-3 .9-3 2.1 0 2.9 6 1.4 6 4.2 0 1.2-1.3 2.2-3 2.2-1.4 0-2.6-.6-3.1-1.6M12 6v2M12 16.5v1.5" /></svg>
-                  <h3>{CURRENCY_NOTE_EN.title}</h3>
-                  <p>{CURRENCY_NOTE_EN.text}</p>
                 </div>
-              ) : (
-                <div className="pay-card" data-fx style={{ ["--d" as string]: 120 }}>
-                  <svg className="pay-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 9-9 9-9-9z" /><path d="m8 12 4-4 4 4-4 4z" /></svg>
-                  <h3>Pix</h3>
-                  <p>Pagamento à vista no Pix, com o plano liberado assim que a Kiwify confirma. Mensal ou o ano inteiro de uma vez.</p>
-                </div>
-              )}
-              <div className="pay-card" data-fx style={{ ["--d" as string]: 240 }}>
-                <svg className="pay-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="m8 12 3 3 5-6" /></svg>
-                <h3>{t.pay.activation.title}</h3>
-                <p>{t.pay.activation.text}</p>
               </div>
             </div>
-          </div>
-        </section>
+          </section>
 
-        <section className="end" aria-labelledby="fim-title">
+          <section className="p-section" aria-labelledby="exemplo-title">
+            <div className="wrap">
+              <div className="p-head">
+                <p className="eyebrow">{t.example.eyebrow}</p>
+                <h2 id="exemplo-title">{t.example.title}</h2>
+                <p className="lead">{t.example.lead}</p>
+              </div>
+              <div className="unlock">
+                <div className="unlock-head">
+                  <p className="vlabel">{t.example.vlabel}</p>
+                  <h3>{t.example.issue}</h3>
+                </div>
+                <div className="unlock-grid">
+                  <div className="side free">
+                    <p className="side-tag">{t.example.freeTag}</p>
+                    <p className="side-txt">{t.example.freeText}</p>
+                    <div className="locked">
+                      <p>
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                          <rect x="5" y="11" width="14" height="10" />
+                          <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                        </svg>
+                        {t.example.locked}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="side pro">
+                    <p className="side-tag">{t.example.paidTag}</p>
+                    <PromptTabs lang={lang} />
+                    <p className="side-note">{t.example.paidNote}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section className="p-section p-faq" id={t.anchors.faq} aria-labelledby="faq-title">
+            <div className="wrap">
+              <h2 id="faq-title">{t.faqTitle}</h2>
+              <div className="faq-list">
+                {t.faq.map((f) => (
+                  <details key={f.q}>
+                    <summary>{f.q}</summary>
+                    <p>{f.a}</p>
+                  </details>
+                ))}
+              </div>
+            </div>
+          </section>
+        </main>
+
+        <section className="end p-end" aria-labelledby="fim-title">
           <div className="wrap">
-            <h2 id="fim-title" data-fx>
-              {t.end.title}
-            </h2>
-            <p data-fx style={{ ["--d" as string]: 120 }}>
-              {t.end.text}
-            </p>
-            <div data-fx style={{ ["--d" as string]: 220 }}>
+            <h2 id="fim-title">{t.end.title}</h2>
+            <p>{t.end.text}</p>
+            <div>
               <Link className="btn btn-solid" href={href(lang, "audit")}>
-                {`${t.end.cta} `}<Arrow />
+                {`${t.end.cta} `}
+                <Arrow />
               </Link>
             </div>
           </div>
         </section>
-      </main>
 
-      <SiteFoot lang={lang} altHref={altHref} />
-    </Reveal>
+        <SiteFoot lang={lang} altHref={altHref} />
+        <StickyBar
+          watch="plan-grid"
+          month={t.sticky.label(pv.starter.month.amount)}
+          year={t.sticky.label(pv.starter.year?.amount ?? pv.starter.month.amount)}
+          cta={t.sticky.cta}
+        />
+      </PricingProvider>
+    </div>
   );
 }
+
