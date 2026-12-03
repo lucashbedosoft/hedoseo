@@ -1,4 +1,4 @@
-import { PRIVATE_PATH } from "../crawler/url";
+import { isRoundTripRedirect, PRIVATE_PATH } from "../crawler/url";
 import { defineCheck, isIndexable, isNoindexPage, pagesWhere } from "./types";
 
 const isNoindex = (v: string | null) => !!v && /noindex|none/i.test(v);
@@ -98,7 +98,8 @@ export const indexabilityChecks = [
       return pagesWhere(ctx, (p) => {
         if (!p.canonical || p.canonical === p.url) return false;
         const f = statusOf(p.canonical);
-        return !!f && (f.status !== 200 || f.redirectChain.length > 0);
+        // canonical da variante de teste A/B para a original, que sorteia a variante: é o que o Google pede
+        return !!f && !isRoundTripRedirect(f) && (f.status !== 200 || f.redirectChain.length > 0);
       });
     },
   }),

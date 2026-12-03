@@ -1,6 +1,6 @@
 /** Ampliação v2: canonical, diretivas de robots e hreflang (sites em mais de um idioma ou país). */
 import type { PageData } from "../crawler/types";
-import { isPrivatePath, PRIVATE_PATH } from "../crawler/url";
+import { isPrivatePath, isRoundTripRedirect, PRIVATE_PATH } from "../crawler/url";
 import { defineCheck, isIndexable, isNoindexPage, pagesWhere, v2, type CheckContext } from "./types";
 
 /** Código de idioma válido para hreflang: pt, pt-BR, en-us, es-419, zh-Hant, x-default. */
@@ -105,7 +105,8 @@ export const indexingExtraChecks = [
       return pagesWhere(ctx, (p) => {
         if (!p.canonical || p.canonical === p.url) return false;
         const t = m.get(p.canonical);
-        return !!t && isNoindexPage(t);
+        // destino sorteado por teste A/B (ver isRoundTripRedirect): a página achada não é a canonical
+        return !!t && !isRoundTripRedirect(t.fetch) && isNoindexPage(t);
       });
     },
   }),
@@ -121,7 +122,7 @@ export const indexingExtraChecks = [
       return pagesWhere(ctx, (p) => {
         if (!p.canonical || p.canonical === p.url) return false;
         const t = m.get(p.canonical);
-        return !!t?.canonical && t.canonical !== t.url && t.canonical !== p.url;
+        return !!t?.canonical && !isRoundTripRedirect(t.fetch) && t.canonical !== t.url && t.canonical !== p.url;
       });
     },
   }),

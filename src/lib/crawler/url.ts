@@ -162,6 +162,18 @@ export function isLocaleRedirect(chain: { url: string }[], finalUrl: string): bo
   return stops.slice(1).every((to, i) => isLocaleHop(stops[i], to));
 }
 
+/**
+ * O redirecionamento passa duas vezes pelo mesmo endereço e termina numa página: é teste A/B ou
+ * cookie de sessão (Hostinger: /ai-builder -> /ai-builder/1 -> /ai-builder, sorteado a cada visita),
+ * não loop. Quem tem cookie (navegador) cai direto na página.
+ */
+export function isRoundTripRedirect(f: { url: string; finalUrl: string; status: number; redirectChain: { url: string }[] }): boolean {
+  if (!f.redirectChain.length || f.status < 200 || f.status >= 300) return false;
+  const key = (u: string) => u.replace(/\/+$/, "");
+  const stops = [...f.redirectChain.map((h) => key(h.url)), key(f.finalUrl)];
+  return new Set(stops).size !== stops.length;
+}
+
 /** Saltos da cadeia que não são negociação de idioma. */
 export function realRedirectHops(chain: { url: string; status: number }[], finalUrl: string) {
   const stops = [...chain.map((h) => h.url), finalUrl];

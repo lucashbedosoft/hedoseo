@@ -2,7 +2,7 @@
  * Ampliação v2: rastreamento, robots.txt, sitemap, endereços (URLs) e arquitetura de links.
  */
 import { decidingRule, hasOwnGroup, isAllowedByRobots, rulesFor } from "../crawler/robots";
-import { decodePath, isLocaleRedirect, isPrivatePath, isSameSite, normalizeUrl } from "../crawler/url";
+import { decodePath, isLocaleRedirect, isPrivatePath, isRoundTripRedirect, isSameSite, normalizeUrl } from "../crawler/url";
 import { isUtilityPage, sampleCoverage } from "./crawl-helpers";
 import { clickDepths, inlinkCounts, isIndexable, pagesWhere, v2, type CheckContext } from "./types";
 
@@ -81,6 +81,8 @@ export const siteStructureChecks = [
       affectedUrls: crawl.pages
         .filter((p) => {
           if (/loop|demais/i.test(p.fetch.error ?? "")) return true;
+          // passou duas vezes pelo mesmo endereço mas abriu a página: teste A/B ou cookie, não loop
+          if (isRoundTripRedirect(p.fetch)) return false;
           const seen = p.fetch.redirectChain.map((h) => h.url);
           return new Set(seen).size !== seen.length;
         })

@@ -223,3 +223,27 @@ describe("hreflang com exemplos no texto (web.dev)", () => {
     expect((await issueOf("hreflang-duplicate-lang", crawl([p])))?.description).toContain("x-default: https://www.site.com/html / https://site.cn/html");
   });
 });
+
+describe("teste A/B por redirecionamento sem cookie (Hostinger /ai-builder)", () => {
+  const base = `${ORIGIN}/ai-builder`;
+  const original = page("<p>oi</p>", "/ai-builder", {
+    url: base,
+    finalUrl: `${base}/1`,
+    redirectChain: [
+      { url: base, status: 302 },
+      { url: `${base}/1`, status: 302 },
+      { url: base, status: 302 },
+    ],
+  }, 1);
+  const variante = page(`<!doctype html><html><head><title>V</title><link rel="canonical" href="${base}"></head><body>x</body></html>`, "/ai-builder/1", {}, 1);
+
+  it("ida e volta que abre a página não é loop", async () => {
+    expect(await issueOf("redirect-loop", crawl([page("<p>oi</p>"), original]))).toBeNull();
+    const loop = page("<p>x</p>", "/a", { status: 0, error: "redirecionamentos demais (loop)", redirectChain: [{ url: `${ORIGIN}/a`, status: 301 }, { url: `${ORIGIN}/b`, status: 301 }] }, 1);
+    expect((await issueOf("redirect-loop", crawl([page("<p>oi</p>"), loop])))?.affectedUrls).toEqual([`${ORIGIN}/a`]);
+  });
+
+  it("canonical da variante para a original sorteada não é canonical quebrada", async () => {
+    expect(await issueOf("canonical-broken", crawl([variante, original]))).toBeNull();
+  });
+});
