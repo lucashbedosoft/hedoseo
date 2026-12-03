@@ -24,6 +24,10 @@ function internalRedirects(crawl: CrawlResult) {
     if (!s.redirectChain?.length || !s.finalUrl || !isSameSite(url, crawl.origin)) continue;
     // ida para outro domínio (central de ajuda) ou para o login de área restrita é normal
     if (s.offsite || isPrivatePath(s.finalUrl)) continue;
+    // volta ao próprio endereço (Hostinger: /email-profissional -> /2 -> /1 -> /email-profissional):
+    // é teste A/B ou cookie de sessão, que o Google manda fazer com 302. Não é cadeia de verdade.
+    const same = (a: string) => a.replace(/\/+$/, "") === url.replace(/\/+$/, "");
+    if (same(s.finalUrl) || s.redirectChain.slice(1).some((h) => same(h.url))) continue;
     out.push({ url, hops: realRedirectHops(s.redirectChain, s.finalUrl) });
   }
   return out;
