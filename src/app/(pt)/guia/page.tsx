@@ -50,9 +50,9 @@ export default function GuiasIndex() {
   };
 
   return (
-    <Shell current="guia" altHref={href("en", "guides")}>
+    <Shell current="guia" paper altHref={href("en", "guides")}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
-      <main id="conteudo" tabIndex={-1} className="g-main">
+      <main id="conteudo" tabIndex={-1} className="g-main paper">
         <div className="wrap">
           <header className="g-head">
             <p className="eyebrow">Guias</p>

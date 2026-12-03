@@ -101,3 +101,39 @@
   .hp .nf-field .btn { width: 100%; }
   .hp .founder-card { flex-direction: column; padding: 22px 18px; }
 }
+
+/* ---------- Guias em papel: cabeçalho em faixa noite, sumário e convite no meio ---------- */
+.hp .g-main.paper { padding-top: 48px; }
+.hp .g-main.paper .g-card::before { background: var(--surface); }
+.hp .g-main.paper .g-card:hover { background: var(--brass); }
+.hp .g-main.paper .g-cta { background: var(--brass); }
+.hp .g-main.paper .g-cta::before { background: var(--paper-2); }
+.hp .g-main.paper .crumbs a:hover { color: var(--ink); }
+.hp .g-main.paper .prose a { text-decoration-color: var(--brass-ink); }
+.hp .g-toc { max-width: 60ch; margin-top: 32px; padding: 18px 22px; border: 1px solid var(--hair-2); background: var(--surface); }
+.hp .g-toc ol { display: grid; gap: 2px; margin-top: 10px; padding-left: 1.3em; list-style: decimal; font-size: 15.5px; }
+.hp .g-toc li::marker { color: var(--brass); }
+.hp .g-toc a { display: inline-flex; min-height: 30px; align-items: center; color: var(--ink-2); text-decoration: underline; text-decoration-color: var(--hair-2); text-underline-offset: 3px; }
+.hp .g-toc a:hover { color: var(--ink); text-decoration-color: var(--ink); }
+.hp .prose h2 { scroll-margin-top: 24px; }
+.hp .prose .g-cta-mid { margin: 2em 0; padding: 18px 20px; border-left: 3px solid var(--brass); background: var(--paper-2); font-size: 16px; }
+.hp .prose .g-cta-mid p { margin: 0; color: var(--ink-2); }
+.hp .prose .g-cta-mid a { display: inline-flex; align-items: center; min-height: 40px; margin-top: 8px; font-weight: 600; color: var(--ink); }
+@media (max-width: 760px) {
+  .hp .g-main.paper { padding-top: 32px; }
+}
+@media print {
+  .hp .g-toc, .hp .g-cta, .hp .g-cta-mid, .hp .more { display: none; }
+}
+
+/* ---------- Retorno da assinatura ---------- */
+.hp .plain.paper { padding-top: 64px; }
+.hp .plain.paper::before { display: none; }
+.hp .ret-box { margin-top: 32px; padding: 22px 24px; border: 1px solid var(--hair-2); background: var(--surface); }
+.hp .ret-box h2 { font: 400 24px/1.25 var(--display); }
+.hp .ret-box p { margin-top: 8px; color: var(--ink-2); }
+.hp .ret-status { font-weight: 600; color: var(--ink) !important; }
+.hp .ret-status.ok { color: var(--ok) !important; }
+.hp .ret-note { font-size: 14px; }
+.hp .ret-box .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
+.hp .ret-box .actions .btn { width: auto; padding: 0 24px; }
