@@ -21,6 +21,19 @@ export interface FetchResult {
   error?: string;
   /** código técnico do erro de rede (TIMEOUT, ENOTFOUND, CERT_HAS_EXPIRED...), quando status = 0 */
   errorCode?: string;
+  // ---- motor v3 (crawler) ----
+  /**
+   * Bytes transferidos (comprimidos), quando o servidor informa content-length junto com
+   * content-encoding. Ausente quando não dá para saber (sem content-length ou sem compressão).
+   */
+  transferBytes?: number;
+  /**
+   * Medições de TTFB (ms) desta URL, feitas do nosso servidor. Páginas lentas são medidas de novo
+   * em sequência (até 3 amostras) e ttfbMs/totalMs passam a ser a mediana delas.
+   */
+  ttfbSamples?: number[];
+  /** Medições do tempo total (ms) correspondentes a ttfbSamples. */
+  totalSamples?: number[];
 }
 
 export interface LinkRef {
@@ -44,6 +57,23 @@ export interface ImageRef {
   inLink?: boolean;
   /** está no cabeçalho, menu ou rodapé (logo, ícones) */
   inChrome?: boolean;
+  // ---- etapa 1: imagem que o navegador baixa de verdade e sinais para os checks de imagem ----
+  /**
+   * O arquivo que um navegador de computador (1366 px, densidade 1) baixa: o candidato do srcset/sizes
+   * ou o primeiro <source> compatível do <picture>. Igual ao src quando não há alternativas.
+   */
+  effectiveSrc?: string;
+  /** atributo src presente e vazio (src=""), sem srcset nem data-src de lazy-load */
+  emptySrc?: boolean;
+  /** decorativa para leitores de tela: aria-hidden, role=presentation/none ou pixel 1x1 */
+  decorative?: boolean;
+  /** fetchpriority declarado ("high" = o site marcou como imagem principal) */
+  fetchPriority?: string;
+  /**
+   * Pode ser o banner/imagem principal: vem antes da segunda seção (antes do primeiro H2 depois do H1),
+   * fora de menu, rodapé, tabela e depoimento, e não é ícone, avatar, logo ou selo (≤ 128 px).
+   */
+  heroCandidate?: boolean;
 }
 
 export interface ScriptRef {
@@ -54,12 +84,21 @@ export interface ScriptRef {
   inHead: boolean;
 }
 
-/** Objeto schema.org achatado de um bloco JSON-LD (um por @type encontrado). */
+/** Objeto schema.org achatado de um bloco JSON-LD ou de microdata (um por @type encontrado). */
 export interface SchemaNode {
   type: string;
   props: Record<string, unknown>;
   /** o bloco tinha @context de schema.org */
   hasContext: boolean;
+  // ---- frente conteúdo/schema (etapa 1): de onde veio o nó ----
+  /** formato em que o nó foi escrito (ausente em dados antigos = JSON-LD) */
+  source?: "json-ld" | "microdata";
+  /**
+   * Propriedade do nó pai que contém este nó (ex.: "itemOffered", "author", "publisher").
+   * Ausente = nó de topo (raiz do bloco ou item de @graph). Serve para não validar como
+   * "produto da página" um Product que só é citado dentro de uma oferta.
+   */
+  parentKey?: string;
 }
 
 export interface PageData {
@@ -155,6 +194,29 @@ export interface PageData {
   videos?: number;
   /** tem <main> ou role=main */
   hasMain?: boolean;
+
+  // ---- frente conteúdo/schema/IA (etapa 1): sinais para não acusar o que não é verdade ----
+  /** tipo de página pelo <body class> do WordPress: post, página estática ou listagem (categoria, tag, arquivo) */
+  wpTemplate?: "post" | "page" | "listing" | null;
+  /** quantos elementos <article> a página tem (listagens costumam ter vários) */
+  articleElements?: number;
+  /** autor indicado fora do schema: rel=author, itemprop=author, link para /autor(es)/, bloco "author"/"byline" */
+  authorSignal?: boolean;
+  /** data indicada fora do schema: <time datetime>, itemprop=datePublished ou "Publicado em ..." no texto */
+  dateSignal?: boolean;
+  /** palavras do conteúdo principal (sem cabeçalho, menu, rodapé e barra lateral) */
+  mainWordCount?: number;
+  /** simhash do conteúdo principal; só existe com 150 palavras principais ou mais */
+  mainSimhash?: [number, number];
+  /** blocos JSON-LD que usam "type" no lugar de "@type" (o Google ignora o bloco): o valor de "type" */
+  jsonLdUntyped?: string[];
+  /** framework de JavaScript que monta a página no navegador (Next.js, Nuxt, React...) */
+  jsFramework?: string | null;
+  /** contêineres vazios (div, section, li sem texto nem filhos): esqueleto que o JavaScript preenche */
+  emptyContainers?: number;
+  // ---- etapa 1: imagens ----
+  /** imagens com <link rel="preload" as="image"> (o arquivo escolhido para computador), sem SVG */
+  preloadImages?: string[];
 }
 
 export interface RobotsInfo {
@@ -169,9 +231,27 @@ export interface RobotsInfo {
   groups?: { agents: string[]; rules: { allow: boolean; path: string }[] }[];
 }
 
+/** De onde veio o endereço do sitemap: robots.txt, endereço padrão que tentamos, ou filho de um índice. */
+export type SitemapOrigin = "robots" | "guess" | "child";
+
 export interface SitemapInfo {
   /** sitemaps tentados e seu status */
-  sources: { url: string; status: number; urlCount: number; error?: string; bytes?: number }[];
+  sources: {
+    url: string;
+    status: number;
+    urlCount: number;
+    error?: string;
+    bytes?: number;
+    // ---- motor v3 (crawler) ----
+    /** declarado no robots.txt, endereço padrão tentado ou filho de um sitemap index */
+    origin?: SitemapOrigin;
+    /** sitemap index que listou este (só para origin = "child") */
+    parent?: string;
+    /** é um sitemap index válido (lista outros sitemaps) */
+    isIndex?: boolean;
+    /** endereço padrão que tentamos e que respondeu uma página comum (HTML), não um sitemap */
+    notSitemap?: boolean;
+  }[];
   urls: string[];
   /** URLs com <lastmod>, por URL */
   lastmod?: Record<string, string>;
@@ -188,7 +268,7 @@ export interface CrawlResult {
   robots: RobotsInfo;
   sitemap: SitemapInfo;
   /** status de links verificados (internos não rastreados + externos) */
-  linkStatus: Map<string, { status: number; error?: string }>;
+  linkStatus: Map<string, LinkCheck>;
   /** de onde cada URL foi linkada (para reportar origem de link quebrado) */
   inlinks: Map<string, Set<string>>;
   /** URLs que o robots.txt impediu de rastrear */
@@ -200,6 +280,37 @@ export interface CrawlResult {
   probes?: SiteProbes;
   /** métricas do Google PageSpeed Insights da página inicial (null = indisponível) */
   pageSpeed?: PageSpeedResult | null;
+  // ---- motor v3 (crawler) ----
+  /** máximo de páginas que esta auditoria podia rastrear (para a cobertura no relatório) */
+  maxPages?: number;
+  /**
+   * Teste da versão em minúsculas de URLs com maiúsculas: URL pedida -> resposta da variante.
+   * Se a variante redireciona para a página, o site já trata maiúsculas e não há problema.
+   */
+  caseVariants?: Map<string, { variant: string; status: number; finalUrl: string }>;
+}
+
+/** Resultado da checagem de um link (HEAD e, se preciso, GET; só vale o GET). */
+export interface LinkCheck {
+  status: number;
+  error?: string;
+  // ---- motor v3 (crawler) ----
+  /** código técnico do erro de rede (TIMEOUT, ENOTFOUND...) quando status = 0 */
+  errorCode?: string;
+  /** endereço final depois dos redirecionamentos */
+  finalUrl?: string;
+  /** quantos redirecionamentos houve até o endereço final */
+  redirects?: number;
+  /** os saltos (URL e status de cada redirecionamento), quando houve */
+  redirectChain?: RedirectHop[];
+  /** a cadeia era só negociação de idioma (?hl=pt-br, /en-US/) */
+  localeRedirect?: boolean;
+  /** o endereço é do site, mas leva para outro domínio (ex.: /help -> helpdesk.site.com) */
+  offsite?: boolean;
+  /** é uma página rastreada (o status veio do rastreio, não de HEAD/GET) */
+  crawled?: boolean;
+  /** resposta de bloqueio anti-robô (Cloudflare challenge, 999 do LinkedIn): não dá para saber se existe */
+  botBlocked?: boolean;
 }
 
 export interface ResourceStatus {
@@ -219,6 +330,11 @@ export interface ProbeResult {
   finalUrl: string;
   redirects: number;
   body?: string;
+  // ---- motor v3 (crawler) ----
+  /** cadeia de redirecionamentos da sonda (URL e status de cada salto) */
+  redirectChain?: RedirectHop[];
+  /** canonical declarada na resposta (só na sonda http://, para saber se aponta para https) */
+  canonical?: string | null;
 }
 
 export interface SiteProbes {
@@ -235,6 +351,9 @@ export interface SiteProbes {
   tlsVersion?: string | null;
   /** motivo do navegador não confiar no certificado (null = confiável ou não testado) */
   certError?: string | null;
+  // ---- motor v3 (crawler) ----
+  /** a raiz do domínio (https://site/), testada quando a auditoria começou num caminho (/blog/) */
+  root?: ProbeResult;
 }
 
 export interface PageSpeedMetric {
@@ -276,6 +395,12 @@ export interface CrawlOptions {
   probes: boolean;
   /** quantos sitemaps ler no máximo (sitemap index conta) */
   maxSitemaps?: number;
+  // ---- motor v3 (crawler) ----
+  /**
+   * Accept-Language das páginas. Padrão: vazio, como o Googlebot (sites que escolhem o idioma pelo
+   * navegador entregam a versão principal). Nunca "*" (o fetch do Node manda "*" se faltar).
+   */
+  acceptLanguage?: string;
 }
 
 export const DEFAULT_CRAWL_OPTIONS: CrawlOptions = {

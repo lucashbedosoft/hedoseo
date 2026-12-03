@@ -3,11 +3,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { GUIAS, getGuia } from "@/content/guias";
 import { enSlugOf, guidePathEn } from "@/content/guides-en";
-import { SITE_NAME, SITE_URL } from "@/lib/site";
+import { ogCommon, ogImage } from "@/lib/og";
+import { SITE_NAME, SITE_URL, organizationJsonLd } from "@/lib/site";
 import { Shell } from "@/components/site/Shell";
 import { formatDate, languageAlternates } from "@/lib/i18n";
 import { AuditCta } from "../AuditCta";
-import { Prose } from "../Prose";
+import { Prose, readingMinutes } from "../Prose";
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -25,7 +26,9 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     title: guia.seoTitle ?? guia.title,
     description: guia.description,
     alternates: { canonical: path, languages: languageAlternates(path) },
+    // sem `images`: a prévia vem de opengraph-image.tsx, com o título do guia
     openGraph: {
+      ...ogCommon("pt"),
       type: "article",
       url: path,
       title: guia.title,
@@ -51,10 +54,12 @@ export default async function GuiaPage({ params }: Params) {
         dateModified: guia.updated,
         inLanguage: "pt-BR",
         mainEntityOfPage: url,
-        image: `${SITE_URL}/og.jpg`,
+        // a prévia por guia (opengraph-image) tem endereço com hash gerado pelo Next; aqui vai a imagem fixa do idioma
+        image: `${SITE_URL}${ogImage("pt").url}`,
         author: { "@type": "Organization", name: SITE_NAME, url: SITE_URL },
         publisher: { "@id": `${SITE_URL}/#org` },
       },
+      organizationJsonLd(),
       {
         "@type": "BreadcrumbList",
         itemListElement: [
@@ -63,26 +68,20 @@ export default async function GuiaPage({ params }: Params) {
           { "@type": "ListItem", position: 3, name: guia.title, item: url },
         ],
       },
-      {
-        "@type": "FAQPage",
-        mainEntity: guia.faq.map((f) => ({
-          "@type": "Question",
-          name: f.q,
-          acceptedAnswer: { "@type": "Answer", text: f.a },
-        })),
-      },
+      // Sem FAQPage: desde 2023 o Google só mostra esse resultado para sites de governo e saúde, e a própria
+      // auditoria da Hedoseo avisa disso. As perguntas continuam visíveis na página.
     ],
   };
   const others = GUIAS.filter((g) => g.slug !== guia.slug);
   const enSlug = enSlugOf(guia.slug);
 
   return (
-    <Shell current="guia" altHref={enSlug ? guidePathEn(enSlug) : undefined}>
+    <Shell current="guia" paper altHref={enSlug ? guidePathEn(enSlug) : undefined}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
-      <main id="conteudo" tabIndex={-1} className="g-main">
+      <main id="conteudo" tabIndex={-1} className="g-main paper">
         <div className="wrap">
           <nav aria-label="Trilha" className="crumbs">
-            <Link href="/">Início</Link>
+            <a href="/">Início</a>
             <span aria-hidden="true">/</span>
             <Link href="/guia">Guias</Link>
           </nav>
@@ -90,7 +89,7 @@ export default async function GuiaPage({ params }: Params) {
             <header className="g-head">
               <h1>{guia.title}</h1>
               <p className="g-date">
-                Atualizado em <time dateTime={guia.updated}>{formatDate(guia.updated)}</time>
+                Atualizado em <time dateTime={guia.updated}>{formatDate(guia.updated)}</time> · {readingMinutes(guia.body)} min de leitura
               </p>
             </header>
             <Prose body={guia.body} />

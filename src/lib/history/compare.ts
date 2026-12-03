@@ -33,11 +33,14 @@ export const AI_CATEGORIES = new Set(["ai-search", "structured-data"]);
 export const ALERT_SCORE_DROP = 5;
 
 export function compareAudits(previous: AuditReport, current: AuditReport): AuditComparison {
-  const prevById = new Map(previous.issues.map((i) => [i.id, i]));
+  // Dicas (advisory) não são problemas: não entram como novas, piores nem resolvidas no alerta
+  const prevProblems = previous.issues.filter((i) => !i.advisory);
+  const currProblems = current.issues.filter((i) => !i.advisory);
+  const prevById = new Map(prevProblems.map((i) => [i.id, i]));
   const currIds = new Set(current.issues.map((i) => i.id));
   const worsenedIssues: AuditComparison["worsenedIssues"] = [];
   const newIssues: Issue[] = [];
-  for (const issue of current.issues) {
+  for (const issue of currProblems) {
     const prev = prevById.get(issue.id);
     if (!prev) {
       // Check que não existia quando a auditoria anterior rodou: não é problema novo do site.
@@ -56,7 +59,9 @@ export function compareAudits(previous: AuditReport, current: AuditReport): Audi
     currentScore: current.score,
     scoreDelta: current.score - previous.score,
     newIssues,
-    resolvedIssues: previous.issues.filter((i) => !currIds.has(i.id)),
+    // só some de verdade: um problema que virou dica não foi "resolvido" pelo dono do site, e um
+    // check aposentado (ex.: low-text-ratio) sumiu porque deixamos de verificar, não por correção
+    resolvedIssues: prevProblems.filter((i) => !currIds.has(i.id) && CHECK_SINCE.has(i.id)),
     worsenedIssues,
     aiRegressions,
   };

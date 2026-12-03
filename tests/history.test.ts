@@ -35,6 +35,11 @@ describe("compareAudits", () => {
     expect(c.worsenedIssues).toEqual([{ issue: curr.issues[0], previousCount: 2 }]);
   });
 
+  it("check aposentado não aparece como resolvido", () => {
+    const c2 = compareAudits(report(80, [issue("low-text-ratio", "notice"), issue("no-hsts", "notice")]), report(80, []));
+    expect(c2.resolvedIssues.map((i) => i.id)).toEqual(["no-hsts"]);
+  });
+
   it("alerta quando a nota cai 5+ ou surge crítico novo", () => {
     expect(shouldAlert(c)).toBe(true);
     expect(shouldAlert(compareAudits(report(80, []), report(76, [issue("x", "warning")])))).toBe(false);
@@ -53,7 +58,7 @@ describe("e-mail de alerta", () => {
   it("assunto destaca crítico novo e escapa HTML", () => {
     const c = compareAudits(report(80, []), report(70, [{ ...issue("x", "critical"), title: "<script>" }]));
     const e = buildAlertEmail({ siteUrl: "https://a.com/", comparison: c, historyUrl: "https://app/painel/sites/1" });
-    expect(e.subject).toBe("a.com: 1 problema(s) crítico(s) novo(s)");
+    expect(e.subject).toBe("a.com: 1 problema crítico novo");
     expect(e.html).toContain("&lt;script&gt;");
     expect(e.html).not.toContain("<script>");
     expect(e.text).toContain("Nota: 80 → 70 (-10)");

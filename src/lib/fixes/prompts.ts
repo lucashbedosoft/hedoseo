@@ -6,8 +6,13 @@
 import type { CrawlResult, PageData } from "../crawler/types";
 import { tr, type L, type Lang } from "../lang";
 import type { FixItem, FixPrompt, Issue, PromptTarget } from "../report-types";
+import { plural } from "../checks/types";
 import { EXTRA_CONTENT_CHECKS, extraSnippet } from "./extra";
+import { isFramework, isHosted, platformName, type Platform, type Stack } from "./platform";
 import { translator, type T } from "./text";
+
+// a detecção de plataforma mora em platform.ts; reexporta para quem já importava daqui
+export { detectHosting, detectPlatform, type Hosting, type Platform } from "./platform";
 
 /** Quantas páginas entram por extenso no prompt; as demais viram "aplique a mesma regra". */
 export const PAGES_PER_PROMPT = 5;
@@ -56,21 +61,6 @@ const CONTENT_CHECKS = new Set([
   ...EXTRA_CONTENT_CHECKS,
 ]);
 
-export type Platform = "WordPress" | "Shopify" | "Wix" | "Next.js" | "Nuvemshop" | "Loja Integrada" | "Webflow" | null;
-
-/** Plataforma do site, pelo HTML da página inicial (para o prompt falar a língua certa). */
-export function detectPlatform(crawl: CrawlResult): Platform {
-  const html = crawl.pages.find((p) => p.depth === 0)?.fetch.body ?? "";
-  if (/wp-content|wp-includes|name="generator" content="WordPress/i.test(html)) return "WordPress";
-  if (/cdn\.shopify\.com|Shopify\.theme/i.test(html)) return "Shopify";
-  if (/static\.wixstatic\.com|wix\.com/i.test(html)) return "Wix";
-  if (/nuvemshop|tiendanube/i.test(html)) return "Nuvemshop";
-  if (/lojaintegrada/i.test(html)) return "Loja Integrada";
-  if (/webflow\.com|data-wf-page/i.test(html)) return "Webflow";
-  if (/\/_next\/|__NEXT_DATA__/.test(html)) return "Next.js";
-  return null;
-}
-
 function list(t: T, values: string[], max = 6): string {
   const shown = values.slice(0, max).join("\n     ");
   return values.length > max ? `${shown}\n     (+${values.length - max} ${t("outros", "more")})` : shown;
@@ -83,7 +73,15 @@ export function currentSnippet(issueId: string, page: PageData | undefined, craw
 }
 
 function baseSnippet(issueId: string, page: PageData | undefined, crawl: CrawlResult, t: T): string | null {
-  if (issueId.startsWith("robots-")) return crawl.robots.exists ? crawl.robots.body.trim().slice(0, 600) || t("(arquivo vazio)", "(empty file)") : t("(não existe /robots.txt)", "(/robots.txt does not exist)");
+  if (issueId.startsWith("robots-")) {
+    if (!crawl.robots.exists) return t("(não existe /robots.txt)", "(/robots.txt does not exist)");
+    // sem os comentários: o que importa para a IA são as regras
+    const rules = crawl.robots.body
+      .split(/\r?\n/)
+      .filter((l) => l.trim() && !l.trim().startsWith("#"))
+      .join("\n");
+    return rules.slice(0, 600) || t("(arquivo vazio)", "(empty file)");
+  }
   if (!page) return null;
   const titles = page.titleCount > 1 ? t(`(${page.titleCount} tags <title> na página) `, `(${page.titleCount} <title> tags on the page) `) : "";
   if (issueId.startsWith("title-")) return page.title ? `${titles}<title>${page.title}</title>` : t("(sem <title>)", "(no <title>)");
@@ -105,7 +103,7 @@ function baseSnippet(issueId: string, page: PageData | undefined, crawl: CrawlRe
   }
   if (issueId.startsWith("viewport-")) return page.viewport ? `<meta name="viewport" content="${page.viewport}">` : t("(sem meta viewport)", "(no meta viewport)");
   if (issueId === "html-lang-missing") return t("<html> (sem atributo lang)", "<html> (no lang attribute)");
-  if (issueId === "img-missing-alt") return list(t, page.images.filter((i) => i.alt === null).map((i) => `<img src="${i.src}">`));
+  if (issueId === "img-missing-alt") return list(t, page.images.filter((i) => i.alt === null && !i.decorative).map((i) => `<img src="${i.src}">`));
   if (issueId === "img-lazy-missing") return t(`${page.images.filter((i) => !i.lazy).length} imagens sem loading="lazy"`, `${page.images.filter((i) => !i.lazy).length} images without loading="lazy"`);
   if (issueId === "mixed-content") return list(t, page.mixedContent);
   if (issueId === "nofollow-internal-links") {
@@ -139,6 +137,8 @@ interface PromptInput {
   byUrl: Map<string, PageData>;
   brand: string;
   platform: Platform;
+  /** plataforma e hospedagem; sem isso, vale só `platform` */
+  stack?: Stack;
   /** idioma do prompt (padrão: português) */
   lang?: Lang;
 }
@@ -159,8 +159,8 @@ function pagesBlock({ issue, items, crawl, byUrl, lang = "pt" }: PromptInput): s
     const more = `${issue.affectedUrls.slice(shown.length, shown.length + 10).join(", ")}${rest > 10 ? ", ..." : ""}`;
     lines.push(
       t(
-        `\nO mesmo problema aparece em mais ${rest} página(s): ${more}. Aplique a mesma regra a todas.`,
-        `\nThe same problem appears on ${rest} more page(s): ${more}. Apply the same rule to all of them.`,
+        `\nO mesmo problema aparece em mais ${plural(rest, "página", "páginas")}: ${more}. Aplique a mesma regra ${rest === 1 ? "a ela" : "a todas"}.`,
+        `\nThe same problem appears on ${plural(rest, "more page", "more pages")}: ${more}. Apply the same rule to ${rest === 1 ? "it" : "all of them"}.`,
       ),
     );
   }
@@ -181,9 +181,31 @@ function header(input: PromptInput): string {
     : `Site: ${crawl.origin}\nProblema de SEO: ${issue.title} (gravidade: ${severity})\nO que está errado: ${issue.description}\nComo deve ficar: ${issue.recommendation}`;
 }
 
+/** O que sabemos da pilha, numa frase. Só afirma o que foi detectado. */
+function stackLine(input: PromptInput, t: T, who: "site" | "me"): string {
+  const p = input.stack?.platform ?? input.platform;
+  const hosting = input.stack?.hosting;
+  const host = hosting ? t(` e hospedado na ${hosting}`, ` and hosted on ${hosting}`) : "";
+  if (p) {
+    const name = platformName(p, t);
+    return who === "me" ? t(`Meu site é feito em ${name}${host}.`, `My site is built with ${name}${host}.`) : t(`O site é feito em ${name}${host}.`, `The site is built with ${name}${host}.`);
+  }
+  if (hosting) return who === "me" ? t(`Meu site está hospedado na ${hosting}.`, `My site is hosted on ${hosting}.`) : t(`O site está hospedado na ${hosting}.`, `The site is hosted on ${hosting}.`);
+  return who === "me"
+    ? t(
+        "A auditoria não identificou a plataforma do meu site; se isso mudar o passo a passo, me diga como descobrir.",
+        "The audit couldn't identify my site's platform; if that changes the steps, tell me how to find out.",
+      )
+    : t(
+        "A auditoria não identificou a plataforma do site: confira no projeto antes de mudar qualquer coisa.",
+        "The audit couldn't identify the site's platform: check the project before changing anything.",
+      );
+}
+
 function codeEditorPrompt(input: PromptInput): string {
+  const t = translator(input.lang ?? "pt");
   if (input.lang === "en") {
-    const stack = input.platform ? ` The site is built with ${input.platform}.` : "";
+    const stack = ` ${stackLine(input, t, "site")}`;
     return `You are a senior software engineer specialized in technical SEO. Fix the problem below in this project's code.${stack}
 
 ${header(input)}
@@ -194,10 +216,10 @@ ${pagesBlock(input)}
 Instructions:
 - Find the files that generate these pages (layout, templates, components, route or CMS configuration) and fix it at the source, so new pages are created correctly too.
 - Use the "Should be" content as a starting point. If the text doesn't make sense for the page, adjust it while keeping the same format and length limits.
-- Don't change the design or any text unrelated to the problem.
+- Don't change the design or any text unrelated to the problem, and don't delete rules or settings that are not the cause.
 - At the end, list the files you changed and tell me how to check in the browser that it worked (e.g. view the page source).`;
   }
-  const stack = input.platform ? ` O site é feito em ${input.platform}.` : "";
+  const stack = ` ${stackLine(input, t, "site")}`;
   return `Você é um desenvolvedor sênior especialista em SEO técnico. Corrija o problema abaixo no código deste projeto.${stack}
 
 ${header(input)}
@@ -208,38 +230,56 @@ ${pagesBlock(input)}
 Instruções:
 - Ache os arquivos que geram essas páginas (layout, templates, componentes, configuração de rotas ou do CMS) e corrija na origem, para que páginas novas já nasçam certas.
 - Use o conteúdo de "Deve ficar" como base. Se o texto não fizer sentido para a página, ajuste mantendo o mesmo formato e os limites de tamanho.
-- Não mude o visual nem textos que não têm relação com o problema.
+- Não mude o visual nem textos que não têm relação com o problema, e não apague regras ou configurações que não são a causa.
 - No final, liste os arquivos alterados e diga como eu confiro no navegador que ficou certo (ex: ver o código-fonte da página).`;
 }
 
 function chatPrompt(input: PromptInput): string {
+  const t = translator(input.lang ?? "pt");
+  // site feito em código (Next.js, Nuxt, Gatsby) não tem painel para editar
+  const coded = isFramework(input.stack?.platform ?? input.platform);
   if (input.lang === "en") {
-    const where = input.platform
-      ? `My site is built with ${input.platform}.`
-      : "I don't know which platform my site was built with; if it matters, tell me how to find out.";
-    return `I own the website ${input.crawl.origin} and I'm not technical. ${where} An SEO audit found the problem below and I want to fix it myself, through the site's dashboard.
+    const where = stackLine(input, t, "me");
+    return `I own the website ${input.crawl.origin} and I'm not technical. ${where} An SEO audit found the problem below and ${coded ? "I want to understand what to ask my developer (or do myself in the code)." : "I want to fix it myself, through the site's dashboard."}
 
 ${header(input)}
 
 What the audit suggests putting on each page:
 ${pagesBlock(input)}
 
-Explain step by step, with the exact names of the menus and buttons, how to make this fix. If I need a free plugin or app, recommend a trustworthy one. If it's risky to do it myself, tell me what to ask my developer, in a ready-to-send message.`;
+Explain step by step, with the exact names of the menus and buttons, how to make this fix. Change only what is needed for this problem. If I need a free plugin or app, recommend a trustworthy one. If it's risky to do it myself, tell me what to ask my developer, in a ready-to-send message.`;
   }
-  const where = input.platform
-    ? `Meu site é feito em ${input.platform}.`
-    : "Não sei em que plataforma meu site foi feito; se precisar, me diga como descobrir.";
-  return `Sou dono do site ${input.crawl.origin} e não sou técnico. ${where} Uma auditoria de SEO encontrou o problema abaixo e eu quero corrigir sozinho, pelo painel do site.
+  const where = stackLine(input, t, "me");
+  return `Sou dono do site ${input.crawl.origin} e não sou técnico. ${where} Uma auditoria de SEO encontrou o problema abaixo e ${coded ? "eu quero entender o que pedir ao desenvolvedor (ou fazer eu mesmo no código)." : "eu quero corrigir sozinho, pelo painel do site."}
 
 ${header(input)}
 
 O que a auditoria sugere colocar em cada página:
 ${pagesBlock(input)}
 
-Me explique passo a passo, com o nome exato dos menus e botões, como fazer essa correção. Se precisar de um plugin ou app grátis, indique um confiável. Se for arriscado fazer sozinho, me diga o que pedir para o meu desenvolvedor, numa mensagem pronta para eu enviar.`;
+Me explique passo a passo, com o nome exato dos menus e botões, como fazer essa correção. Mude só o necessário para este problema. Se precisar de um plugin ou app grátis, indique um confiável. Se for arriscado fazer sozinho, me diga o que pedir para o meu desenvolvedor, numa mensagem pronta para eu enviar.`;
+}
+
+/** Linha "hospedado em" do prompt de servidor: o que detectamos, ou um campo para o dono preencher. */
+function hostingLine(input: PromptInput, t: T): string {
+  const p = input.stack?.platform ?? input.platform;
+  if (p && isHosted(p)) {
+    const name = platformName(p, t);
+    return t(
+      `Meu site é feito em ${name}, então não tenho acesso ao servidor: diga o que dá para fazer pelo painel da ${name} e o que pedir ao suporte.`,
+      `My site is built with ${name}, so I have no server access: tell me what can be done in the ${name} dashboard and what to ask support.`,
+    );
+  }
+  const hosting = input.stack?.hosting;
+  if (hosting) return t(`Meu site está hospedado na ${hosting}.`, `My site is hosted on ${hosting}.`);
+  return t(
+    "Meu site está hospedado em: [escreva aqui: Vercel, Hostinger, Locaweb, KingHost, HostGator, Cloudflare, servidor próprio com Apache ou Nginx...].",
+    "My site is hosted on: [write here: Vercel, Netlify, Cloudflare, Hostinger, GoDaddy, SiteGround, your own Apache or Nginx server...].",
+  );
 }
 
 function serverPrompt(input: PromptInput): string {
+  const t = translator(input.lang ?? "pt");
   if (input.lang === "en") {
     return `You are an expert in web hosting and server configuration. I need to fix an SEO problem on my website ${input.crawl.origin}.
 
@@ -248,8 +288,8 @@ ${header(input)}
 Configuration suggested by the audit:
 ${pagesBlock(input)}
 
-My site is hosted on: [write here: Vercel, Netlify, Cloudflare, Hostinger, GoDaddy, SiteGround, your own Apache or Nginx server...].
-Give me the exact configuration for this hosting, where to paste it (file or dashboard menu) and how to test it once it's live. Warn me if the change could take the site down and how to undo it.`;
+${hostingLine(input, t)}
+Give me the exact configuration for this hosting, where to paste it (file or dashboard menu) and how to test it once it's live. Change only what this problem needs and don't remove existing rules. Warn me if the change could take the site down and how to undo it.`;
   }
   return `Você é especialista em hospedagem e configuração de servidores web. Preciso corrigir um problema de SEO no meu site ${input.crawl.origin}.
 
@@ -258,8 +298,8 @@ ${header(input)}
 Configuração sugerida pela auditoria:
 ${pagesBlock(input)}
 
-Meu site está hospedado em: [escreva aqui: Vercel, Hostinger, Locaweb, KingHost, HostGator, Cloudflare, servidor próprio com Apache ou Nginx...].
-Me dê a configuração exata para essa hospedagem, onde colar (arquivo ou menu do painel) e como testar depois que estiver no ar. Avise se a mudança pode derrubar o site e como desfazer.`;
+${hostingLine(input, t)}
+Me dê a configuração exata para essa hospedagem, onde colar (arquivo ou menu do painel) e como testar depois que estiver no ar. Mude só o necessário para este problema e não apague regras que já existem. Avise se a mudança pode derrubar o site e como desfazer.`;
 }
 
 function contentPrompt(input: PromptInput): string {

@@ -7,7 +7,7 @@
  * `recommendation`.
  */
 import type { CrawlResult, PageData } from "../crawler/types";
-import { tr, type L, type Lang } from "../lang";
+import type { L, Lang } from "../lang";
 import type { FixItem, Issue, IssueFix } from "../report-types";
 import {
   altFromSrc,
@@ -23,8 +23,23 @@ import {
   translator,
   type T,
 } from "./text";
-import { buildPrompts, detectPlatform, type Platform } from "./prompts";
-import { EXTRA_GENERATORS, type ExtraHelpers } from "./extra";
+import { buildPrompts } from "./prompts";
+import { EXTRA_GENERATORS, robotsWithout, type ExtraHelpers } from "./extra";
+import {
+  autoSitemap,
+  detectHosting,
+  detectPlatform,
+  generatedCodeNote,
+  itemsForStack,
+  pasteInHead,
+  platformTip,
+  redirectCode,
+  redirectWhere,
+  wpOnly,
+  type Platform,
+  type Stack,
+} from "./platform";
+import { plural } from "../checks/types";
 
 /** Máximo de trechos por problema; o resto vira `moreItems`. */
 export const MAX_FIX_ITEMS = 20;
@@ -36,6 +51,8 @@ export interface FixContext {
   byUrl: Map<string, PageData>;
   brand: string;
   platform: Platform;
+  /** plataforma e hospedagem detectadas (para escolher onde e como corrigir) */
+  stack: Stack;
   /** idioma de howTo, rótulos, trechos de texto e prompts */
   lang: Lang;
   /** t("texto em português", "English text") conforme `lang` */
@@ -51,17 +68,29 @@ export function createFixContext(crawl: CrawlResult, lang: Lang = "pt"): FixCont
     byUrl.set(p.url, p);
     byUrl.set(p.fetch.url, p);
   }
-  return { crawl, htmlPages, byUrl, brand: siteName(crawl), platform: detectPlatform(crawl), lang, t: translator(lang) };
+  const stack: Stack = { platform: detectPlatform(crawl), hosting: detectHosting(crawl) };
+  return { crawl, htmlPages, byUrl, brand: siteName(crawl), platform: stack.platform, stack, lang, t: translator(lang) };
 }
 
 function pagesOf(issue: Issue, ctx: FixContext): PageData[] {
   return issue.affectedUrls.map((u) => ctx.byUrl.get(u)).filter((p): p is PageData => !!p);
 }
 
-const PASTE_IN_HEAD: L = {
-  pt: "Abra cada página listada abaixo e cole o trecho dentro do <head> (no WordPress, use o campo de SEO do Yoast ou Rank Math). Se já existir uma linha igual, troque pela nova.",
-  en: "Open each page listed below and paste the snippet inside the <head> (on WordPress, use the SEO field from Yoast or Rank Math). If an identical line already exists, replace it with the new one.",
-};
+/**
+ * Origem e destino de cada redirecionamento apontado: da página rastreada ou, quando a URL só foi
+ * conferida como link (não virou página), do crawl.linkStatus.
+ */
+function redirectsOf(issue: Issue, ctx: FixContext): [string, string][] {
+  return issue.affectedUrls.flatMap((u): [string, string][] => {
+    const p = ctx.byUrl.get(u);
+    if (p && p.fetch.finalUrl !== p.fetch.url) return [[p.fetch.url, p.fetch.finalUrl]];
+    const s = ctx.crawl.linkStatus.get(u);
+    return s?.finalUrl && s.finalUrl !== u ? [[u, s.finalUrl]] : [];
+  });
+}
+
+/** Abertura das correções que vão no <head>, já com o caminho certo na plataforma do site. */
+const head = (ctx: FixContext) => pasteInHead(ctx.stack, ctx.t);
 
 // ---------- trechos de servidor reaproveitados ----------
 
@@ -119,27 +148,65 @@ gzip_min_length 1024;`,
   },
 ];
 
-function robotsFile(ctx: FixContext): string {
-  return `User-agent: *\nAllow: /\n\nSitemap: ${ctx.crawl.origin}/sitemap.xml\n`;
+/** Endereço do sitemap que de fato existe (o que respondeu ou o do robots.txt), senão o padrão. */
+function sitemapUrl(ctx: FixContext): string {
+  const live = ctx.crawl.sitemap.sources.find((x) => x.urlCount > 0)?.url;
+  return live ?? ctx.crawl.robots.sitemaps[0] ?? `${ctx.crawl.origin}/sitemap.xml`;
 }
 
-function sitemapFile(ctx: FixContext): string {
+/** robots.txt mínimo: só para quando o site não tem nenhum (ou ele dá erro). */
+function robotsFile(ctx: FixContext): string {
+  return `User-agent: *\nAllow: /\n\nSitemap: ${sitemapUrl(ctx)}\n`;
+}
+
+/** Páginas que visitamos e que podem ir para o sitemap (200, indexáveis, canonical própria). */
+function sitemapCandidates(ctx: FixContext): string[] {
   const isNoindex = (v: string | null) => !!v && /noindex|none/i.test(v);
-  const urls = ctx.htmlPages
-    .filter((p) => !isNoindex(p.metaRobots) && !isNoindex(p.xRobotsTag) && (!p.canonical || p.canonical === p.url))
-    .map((p) => p.url);
-  const today = new Date().toISOString().slice(0, 10);
-  const entries = [...new Set(urls)]
-    .map((u) => `  <url>\n    <loc>${escapeHtml(u)}</loc>\n    <lastmod>${today}</lastmod>\n  </url>`)
-    .join("\n");
+  return [
+    ...new Set(
+      ctx.htmlPages
+        .filter((p) => !isNoindex(p.metaRobots) && !isNoindex(p.xRobotsTag) && (!p.canonical || p.canonical === p.url))
+        .map((p) => p.url),
+    ),
+  ];
+}
+
+/**
+ * Sitemap montado com as páginas que visitamos. É só um ponto de partida: lista apenas a
+ * amostra rastreada e não leva <lastmod> (não sabemos quando cada página mudou, e a data de
+ * hoje seria falsa).
+ */
+function sitemapFile(ctx: FixContext, urls = sitemapCandidates(ctx)): string {
+  const entries = urls.map((u) => `  <url>\n    <loc>${escapeHtml(u)}</loc>\n  </url>`).join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries}\n</urlset>\n`;
+}
+
+/** Trechos <url> para ACRESCENTAR a um sitemap que já existe. */
+function sitemapEntries(urls: string[]): string {
+  return urls.map((u) => `<url>\n  <loc>${escapeHtml(u)}</loc>\n</url>`).join("\n");
+}
+
+/** Idioma do conteúdo: cabeçalho Content-Language, og:locale ou hreflang da própria home; senão, o do relatório. */
+function siteLang(ctx: FixContext): string {
+  const home = ctx.crawl.pages.find((p) => p.depth === 0);
+  const fromHeader = home?.fetch.headers["content-language"]?.split(",")[0]?.trim();
+  const fromOg = home?.social?.["og:locale"]?.replace("_", "-");
+  const fromHreflang = home?.hreflang.find((h) => h.href === home.url && h.lang !== "x-default")?.lang;
+  const found = [fromHeader, fromOg, fromHreflang].find((l) => !!l && /^[a-z]{2}(-[a-z]{2})?$/i.test(l));
+  return found ? found.replace(/^([a-z]{2})-([a-z]{2})$/i, (_m, a: string, b: string) => `${a.toLowerCase()}-${b.toUpperCase()}`) : ctx.t("pt-BR", "en");
 }
 
 function organizationJsonLd(ctx: FixContext): string {
   const home = ctx.crawl.pages.find((p) => p.depth === 0);
   const logo = home?.images.find((i) => /logo/i.test(i.src) || /logo/i.test(i.alt ?? ""))?.src;
   const sameAs = (home?.links ?? [])
-    .filter((l) => /(instagram|facebook|linkedin|youtube|tiktok|x|twitter)\.com\//i.test(l.url))
+    .filter((l) => {
+      try {
+        return /(^|\.)(instagram|facebook|linkedin|youtube|tiktok|x|twitter)\.com$/i.test(new URL(l.url).hostname);
+      } catch {
+        return false;
+      }
+    })
     .map((l) => l.url);
   const org: Record<string, unknown> = {
     "@context": "https://schema.org",
@@ -153,8 +220,9 @@ function organizationJsonLd(ctx: FixContext): string {
   return `<script type="application/ld+json">\n${JSON.stringify(org, null, 2)}\n</script>\n<script type="application/ld+json">\n${JSON.stringify(site, null, 2)}\n</script>`;
 }
 
-function redirectRule(from: string, to: string): string {
-  return `Redirect 301 ${pathOf(from)} ${to}`;
+/** Redirecionamento 301 de uma URL, no formato da plataforma do site. */
+function redirectItem(ctx: FixContext, url: string | undefined, label: string, from: string, to: string): FixItem {
+  return { url, label, ...redirectCode(from, to, ctx.stack, ctx.t) };
 }
 
 // ---------- geradores por check ----------
@@ -172,8 +240,8 @@ const titleFix: Generator = (issue, ctx) => {
   });
   return {
     howTo: t(
-      `${PASTE_IN_HEAD.pt} Cada página precisa de um título só dela, com até 60 caracteres. Montamos com o assunto da página e o nome ${ctx.brand}.`,
-      `${PASTE_IN_HEAD.en} Each page needs a title of its own, up to 60 characters. We built it from the page topic and the name ${ctx.brand}.`,
+      `${head(ctx)} Cada página precisa de um título só dela, com até 60 caracteres. Montamos com o assunto da página e o nome ${ctx.brand}.`,
+      `${head(ctx)} Each page needs a title of its own, up to 60 characters. We built it from the page topic and the name ${ctx.brand}.`,
     ),
     items,
   };
@@ -181,8 +249,8 @@ const titleFix: Generator = (issue, ctx) => {
 
 const descriptionFix: Generator = (issue, ctx) => ({
   howTo: ctx.t(
-    `${PASTE_IN_HEAD.pt} A descrição é o texto que aparece embaixo do título no Google. Escrevemos uma com os assuntos da própria página; ajuste o tom se quiser.`,
-    `${PASTE_IN_HEAD.en} The description is the text shown under the title on Google. We wrote one from the page's own topics; adjust the tone if you like.`,
+    `${head(ctx)} A descrição é o texto que aparece embaixo do título no Google. Escrevemos uma com os assuntos da própria página; ajuste o tom se quiser.`,
+    `${head(ctx)} The description is the text shown under the title on Google. We wrote one from the page's own topics; adjust the tone if you like.`,
   ),
   items: pagesOf(issue, ctx).map((p) => ({
     url: p.url,
@@ -194,8 +262,8 @@ const descriptionFix: Generator = (issue, ctx) => ({
 
 const canonicalFix: Generator = (issue, ctx) => ({
   howTo: ctx.t(
-    `${PASTE_IN_HEAD.pt} Deixe só uma linha canonical por página, apontando para o endereço dela mesma (se a página for cópia de outra de propósito, ignore esta correção).`,
-    `${PASTE_IN_HEAD.en} Keep a single canonical line per page, pointing to the page's own address (if the page is an intentional copy of another one, ignore this fix).`,
+    `${head(ctx)} Deixe só uma linha canonical por página, apontando para o endereço dela mesma (se a página for cópia de outra de propósito, ignore esta correção).`,
+    `${head(ctx)} Keep a single canonical line per page, pointing to the page's own address (if the page is an intentional copy of another one, ignore this fix).`,
   ),
   items: pagesOf(issue, ctx).map((p) => ({
     url: p.url,
@@ -205,10 +273,37 @@ const canonicalFix: Generator = (issue, ctx) => ({
   })),
 });
 
-const WP_DISCOURAGE: L = {
-  pt: "(no WordPress: Configurações > Leitura, desmarque \"Evitar que mecanismos de busca indexem\"",
-  en: "(on WordPress: Settings > Reading, uncheck \"Discourage search engines from indexing this site\"",
+/** Dica da plataforma com espaço na frente, ou nada. */
+const tipOf = (ctx: FixContext, topic: Parameters<typeof platformTip>[1]) => {
+  const tip = platformTip(ctx.stack, topic, ctx.t);
+  return tip ? ` ${tip}` : "";
 };
+
+/** Sitemap que já existe: nunca trocar por uma lista parcial, só tirar (ou acrescentar) URLs. */
+const sitemapUrlsFix =
+  (why: L): Generator =>
+  (issue, ctx) => {
+    const origin =
+      tipOf(ctx, "sitemapEdit") ||
+      ctx.t(
+        " Se o sitemap é gerado por plugin ou pela plataforma, corrija a configuração da página e ele se atualiza sozinho.",
+        " If a plugin or the platform generates the sitemap, fix the page's settings and it updates itself.",
+      );
+    const n = issue.affectedUrls.length;
+    return {
+      howTo: ctx.t(
+        `${why.pt} Mexa só nesses endereços; não troque o arquivo inteiro.${origin}`,
+        `${why.en} Change only these addresses; don't replace the whole file.${origin}`,
+      ),
+      items: [
+        {
+          label: ctx.t(`Endereços do sitemap com o problema (${plural(n, "endereço", "endereços")})`, `Sitemap addresses with the problem (${plural(n, "address", "addresses")})`),
+          kind: "text",
+          code: issue.affectedUrls.slice(0, 50).join("\n") + (n > 50 ? `\n(+${n - 50})` : ""),
+        },
+      ],
+    };
+  };
 
 const GENERATORS: Record<string, Generator> = {
   "title-missing": titleFix,
@@ -233,8 +328,8 @@ const GENERATORS: Record<string, Generator> = {
 
   "h1-missing": (issue, ctx) => ({
     howTo: ctx.t(
-      "Coloque este título principal no topo do conteúdo de cada página (só um <h1> por página). No WordPress, é o título do post ou um bloco \"Título\" nível H1.",
-      "Put this main heading at the top of each page's content (only one <h1> per page). On WordPress, it is the post title or a \"Heading\" block set to H1.",
+      `Coloque este título principal no topo do conteúdo de cada página (só um <h1> por página).${tipOf(ctx, "h1")}`,
+      `Put this main heading at the top of each page's content (only one <h1> per page).${tipOf(ctx, "h1")}`,
     ),
     items: pagesOf(issue, ctx).map((p) => ({
       url: p.url,
@@ -264,8 +359,8 @@ const GENERATORS: Record<string, Generator> = {
 
   noindex: (issue, ctx) => ({
     howTo: ctx.t(
-      `Estas páginas pedem para o Google NÃO mostrá-las. Se elas devem aparecer no Google, troque a linha robots por esta ${WP_DISCOURAGE.pt}, ou ajuste no Yoast/Rank Math).`,
-      `These pages ask Google NOT to show them. If they should appear on Google, replace the robots line with this one ${WP_DISCOURAGE.en}, or adjust it in Yoast/Rank Math).`,
+      `Estas páginas pedem para o Google NÃO mostrá-las. Se elas devem aparecer no Google, troque a linha robots por esta.${tipOf(ctx, "noindex")} Se o noindex é de propósito (área de cliente, carrinho, página de obrigado), ignore.`,
+      `These pages ask Google NOT to show them. If they should appear on Google, replace the robots line with this one.${tipOf(ctx, "noindex")} If the noindex is intentional (customer area, cart, thank-you page), ignore this.`,
     ),
     items: pagesOf(issue, ctx).map((p) => ({
       url: p.url,
@@ -276,19 +371,19 @@ const GENERATORS: Record<string, Generator> = {
       code: `<meta name="robots" content="index, follow">`,
     })),
   }),
-  "noindex-in-sitemap": (_issue, ctx) => ({
-    howTo: ctx.t(
-      "O sitemap lista páginas que pedem para não aparecer no Google. Troque o seu sitemap.xml por este, que já vem só com as páginas certas.",
-      "The sitemap lists pages that ask not to appear on Google. Replace your sitemap.xml with this one, which only includes the right pages.",
-    ),
-    items: [{ label: ctx.t("sitemap.xml corrigido (salve na raiz do site)", "Fixed sitemap.xml (save it in the site root)"), kind: "file", code: sitemapFile(ctx) }],
+  "noindex-in-sitemap": sitemapUrlsFix({
+    pt: "O sitemap lista páginas que pedem para não aparecer no Google (noindex). Se elas devem ficar fora do Google, tire-as do sitemap; se devem aparecer, o problema é o noindex.",
+    en: "The sitemap lists pages that ask not to appear on Google (noindex). If they should stay out of Google, remove them from the sitemap; if they should appear, the problem is the noindex.",
   }),
 
   "viewport-missing": (issue, ctx) => ({
-    howTo: ctx.t(`${PASTE_IN_HEAD.pt} Sem esta linha o site aparece minúsculo no celular.`, `${PASTE_IN_HEAD.en} Without this line the site looks tiny on phones.`),
+    howTo: ctx.t(`${head(ctx)} Sem esta linha o site aparece minúsculo no celular.`, `${head(ctx)} Without this line the site looks tiny on phones.`),
     items: [
       {
-        label: ctx.t(`Cole no <head> de todas as páginas (${issue.affectedUrls.length} sem a linha)`, `Paste into the <head> of every page (${issue.affectedUrls.length} missing the line)`),
+        label: ctx.t(
+          `Cole no <head> de todas as páginas (${plural(issue.affectedUrls.length, "página", "páginas")} sem a linha)`,
+          `Paste into the <head> of every page (${plural(issue.affectedUrls.length, "page", "pages")} missing the line)`,
+        ),
         kind: "html",
         code: `<meta name="viewport" content="width=device-width, initial-scale=1">`,
       },
@@ -301,7 +396,21 @@ const GENERATORS: Record<string, Generator> = {
     ),
     items: [
       {
-        label: ctx.t(`Linha viewport correta (${issue.affectedUrls.length} páginas)`, `Correct viewport line (${issue.affectedUrls.length} pages)`),
+        label: ctx.t(`Linha viewport correta (${plural(issue.affectedUrls.length, "página", "páginas")})`, `Correct viewport line (${plural(issue.affectedUrls.length, "page", "pages")})`),
+        kind: "html",
+        code: `<meta name="viewport" content="width=device-width, initial-scale=1">`,
+      },
+    ],
+  }),
+  // etapa 1 (frente imagens/a11y): check novo, separado do viewport-not-responsive
+  "viewport-zoom-blocked": (issue, ctx) => ({
+    howTo: ctx.t(
+      "Troque a linha viewport atual por esta, sem user-scalable=no nem maximum-scale. Assim quem precisa consegue ampliar o texto.",
+      "Replace the current viewport line with this one, without user-scalable=no or maximum-scale. That way people who need it can zoom in on the text.",
+    ),
+    items: [
+      {
+        label: ctx.t(`Linha viewport com zoom liberado (${issue.affectedUrls.length} páginas)`, `Viewport line with zoom allowed (${issue.affectedUrls.length} pages)`),
         kind: "html",
         code: `<meta name="viewport" content="width=device-width, initial-scale=1">`,
       },
@@ -309,10 +418,10 @@ const GENERATORS: Record<string, Generator> = {
   }),
   "html-lang-missing": (_issue, ctx) => ({
     howTo: ctx.t(
-      "Troque a primeira tag <html> do site por esta (no tema, geralmente no arquivo header.php). Assim o Google sabe que o site é em português do Brasil.",
-      "Replace the site's opening <html> tag with this one (in the theme, usually in header.php). This tells Google which language the site is in; change \"en\" if your content is in another language.",
+      `Troque a primeira tag <html> do site por esta, com o idioma do conteúdo (troque o código se o texto for de outro idioma).${tipOf(ctx, "theme")}`,
+      `Replace the site's opening <html> tag with this one, with the content's language (change the code if the text is in another language).${tipOf(ctx, "theme")}`,
     ),
-    items: [{ label: ctx.t("Tag <html> com idioma", "<html> tag with language"), kind: "html", code: ctx.t(`<html lang="pt-BR">`, `<html lang="en">`) }],
+    items: [{ label: ctx.t("Tag <html> com idioma", "<html> tag with language"), kind: "html", code: `<html lang="${siteLang(ctx)}">` }],
   }),
 
   "img-missing-alt": (issue, ctx) => ({
@@ -322,7 +431,7 @@ const GENERATORS: Record<string, Generator> = {
     ),
     items: pagesOf(issue, ctx).flatMap((p) =>
       p.images
-        .filter((i) => i.alt === null)
+        .filter((i) => i.alt === null && !i.decorative)
         .map((i) => ({
           url: p.url,
           label: ctx.t("Imagem com texto alternativo", "Image with alternative text"),
@@ -333,8 +442,8 @@ const GENERATORS: Record<string, Generator> = {
   }),
   "img-lazy-missing": (issue, ctx) => ({
     howTo: ctx.t(
-      "Adicione loading=\"lazy\" nas imagens que ficam mais para baixo na página (deixe as 2 primeiras sem). No WordPress 5.5+ isso já vem ligado; atualize o WordPress ou o tema.",
-      "Add loading=\"lazy\" to images further down the page (leave the first 2 without it). WordPress 5.5+ does this by default; update WordPress or the theme.",
+      `Adicione loading="lazy" nas imagens que ficam mais para baixo na página (deixe as 2 primeiras sem).${wpOnly(ctx.stack, "No WordPress 5.5+ isso já vem ligado; atualize o WordPress ou o tema.")}`,
+      `Add loading="lazy" to images further down the page (leave the first 2 without it).${wpOnly(ctx.stack, "WordPress 5.5+ does this by default; update WordPress or the theme.")}`,
     ),
     items: pagesOf(issue, ctx).flatMap((p) =>
       p.images
@@ -366,38 +475,63 @@ const GENERATORS: Record<string, Generator> = {
 
   "robots-missing": (_issue, ctx) => ({
     howTo: ctx.t(
-      "Crie um arquivo chamado robots.txt na raiz do site (onde fica o index) com o conteúdo abaixo.",
-      "Create a file named robots.txt in the site root (where the index file is) with the content below.",
+      `Crie um arquivo chamado robots.txt na raiz do site (onde fica o index) com o conteúdo abaixo.${tipOf(ctx, "robots")}`,
+      `Create a file named robots.txt in the site root (where the index file is) with the content below.${tipOf(ctx, "robots")}`,
     ),
     items: [{ label: "robots.txt", kind: "file", code: robotsFile(ctx) }],
   }),
   "robots-blocks-all": (_issue, ctx) => ({
     howTo: ctx.t(
-      `Seu robots.txt está bloqueando o Google de ver o site inteiro. Troque o conteúdo do arquivo por este ${WP_DISCOURAGE.pt}).`,
-      `Your robots.txt is blocking Google from the whole site. Replace the file's content with this ${WP_DISCOURAGE.en}).`,
-    ),
-    items: [{ label: ctx.t("robots.txt liberando o site", "robots.txt that allows the site"), kind: "file", code: robotsFile(ctx) }],
-  }),
-  "robots-no-sitemap": (_issue, ctx) => ({
-    howTo: ctx.t("Adicione esta linha no final do seu robots.txt.", "Add this line at the end of your robots.txt."),
-    items: [{ label: ctx.t("Linha para o robots.txt", "Line for robots.txt"), kind: "file", code: `Sitemap: ${ctx.crawl.origin}/sitemap.xml` }],
-  }),
-  "sitemap-missing": (_issue, ctx) => ({
-    howTo: ctx.t(
-      "Salve este arquivo como sitemap.xml na raiz do site e envie o endereço no Google Search Console (Sitemaps > Adicionar). Ele já lista as páginas que encontramos. No WordPress, plugins como Yoast criam isso sozinhos.",
-      "Save this file as sitemap.xml in the site root and submit its address in Google Search Console (Sitemaps > Add). It already lists the pages we found. On WordPress, plugins like Yoast create it automatically.",
+      `Seu robots.txt está bloqueando o Google de ver o site inteiro. Apague só a linha "Disallow: /" do grupo que vale para todos os robôs (User-agent: *); as outras regras podem ficar.${tipOf(ctx, "robots")}${tipOf(ctx, "noindex")}`,
+      `Your robots.txt is blocking Google from the whole site. Delete only the "Disallow: /" line in the group for all robots (User-agent: *); the other rules can stay.${tipOf(ctx, "robots")}${tipOf(ctx, "noindex")}`,
     ),
     items: [
-      { label: ctx.t("sitemap.xml pronto", "Ready-made sitemap.xml"), kind: "file", code: sitemapFile(ctx) },
-      { label: ctx.t("Linha para o robots.txt", "Line for robots.txt"), kind: "file", code: `Sitemap: ${ctx.crawl.origin}/sitemap.xml` },
+      {
+        label: ctx.t("robots.txt de hoje, sem o bloqueio geral", "Today's robots.txt without the site-wide block"),
+        kind: "file",
+        code: ctx.crawl.robots.exists ? robotsWithout(ctx.crawl.robots.body, ["*", "googlebot"], (path) => path === "/") : robotsFile(ctx),
+      },
     ],
   }),
-  "sitemap-bad-urls": (_issue, ctx) => ({
+  "robots-no-sitemap": (_issue, ctx) => ({
     howTo: ctx.t(
-      "O sitemap tem endereços que dão erro ou redirecionam. Troque o seu sitemap.xml por este, que só tem páginas que funcionam.",
-      "The sitemap has addresses that return errors or redirect. Replace your sitemap.xml with this one, which only has working pages.",
+      `Acrescente esta linha no final do seu robots.txt, sem apagar o que já existe.${tipOf(ctx, "robots")}`,
+      `Add this line at the end of your robots.txt, without deleting what is already there.${tipOf(ctx, "robots")}`,
     ),
-    items: [{ label: ctx.t("sitemap.xml corrigido", "Fixed sitemap.xml"), kind: "file", code: sitemapFile(ctx) }],
+    items: [{ label: ctx.t("Linha para o robots.txt", "Line for robots.txt"), kind: "file", code: `Sitemap: ${sitemapUrl(ctx)}` }],
+  }),
+  "sitemap-missing": (issue, ctx) => {
+    const urls = sitemapCandidates(ctx);
+    const tip = tipOf(ctx, "sitemap");
+    const tried = issue.affectedUrls.slice(0, 3).join(", ");
+    // Shopify, Wix e companhia já geram o sitemap: o certo é achar o dele, não subir outro
+    if (autoSitemap(ctx.stack.platform)) {
+      return {
+        howTo: ctx.t(
+          `Não conseguimos ler um sitemap (tentamos ${tried || "/sitemap.xml"}).${tip} Abra ${ctx.crawl.origin}/sitemap.xml no navegador: se abrir, envie esse endereço no Google Search Console (Sitemaps > Adicionar). Se não abrir, fale com o suporte da plataforma.`,
+          `We couldn't read a sitemap (we tried ${tried || "/sitemap.xml"}).${tip} Open ${ctx.crawl.origin}/sitemap.xml in your browser: if it loads, submit that address in Google Search Console (Sitemaps > Add). If it doesn't, contact the platform's support.`,
+        ),
+        items: [{ label: ctx.t("Endereço para enviar ao Search Console", "Address to submit in Search Console"), kind: "text", code: `${ctx.crawl.origin}/sitemap.xml` }],
+      };
+    }
+    return {
+      howTo: ctx.t(
+        `O melhor caminho é ligar o gerador de sitemap da sua plataforma, que inclui todas as páginas e se atualiza sozinho.${tip} Se não houver gerador, use o arquivo abaixo como ponto de partida: ele lista só as ${plural(urls.length, "página", "páginas")} que visitamos nesta auditoria, então acrescente as que faltarem. Salve como sitemap.xml na raiz do site e envie o endereço no Google Search Console (Sitemaps > Adicionar).`,
+        `The best option is to turn on your platform's sitemap generator, which includes every page and updates itself.${tip} If there is no generator, use the file below as a starting point: it only lists the ${plural(urls.length, "page", "pages")} we visited in this audit, so add the missing ones. Save it as sitemap.xml in the site root and submit its address in Google Search Console (Sitemaps > Add).`,
+      ),
+      items: [
+        {
+          label: ctx.t(`sitemap.xml inicial (parcial: ${plural(urls.length, "página visitada", "páginas visitadas")})`, `Starter sitemap.xml (partial: ${plural(urls.length, "visited page", "visited pages")})`),
+          kind: "file",
+          code: sitemapFile(ctx, urls),
+        },
+        { label: ctx.t("Linha para o robots.txt", "Line for robots.txt"), kind: "file", code: `Sitemap: ${ctx.crawl.origin}/sitemap.xml` },
+      ],
+    };
+  },
+  "sitemap-bad-urls": sitemapUrlsFix({
+    pt: "O sitemap tem endereços que dão erro ou redirecionam. Troque cada um pelo endereço final (se a página mudou de lugar) ou tire do sitemap (se ela não existe mais).",
+    en: "The sitemap has addresses that return errors or redirect. Replace each one with the final address (if the page moved) or remove it from the sitemap (if it no longer exists).",
   }),
 
   "not-https": (_issue, ctx) => ({
@@ -420,8 +554,8 @@ const GENERATORS: Record<string, Generator> = {
   }),
   "mixed-content": (issue, ctx) => ({
     howTo: ctx.t(
-      "Estas páginas carregam arquivos pelo endereço antigo (http). Troque cada endereço pelo da direita (https). No WordPress, o plugin Better Search Replace troca todos de uma vez.",
-      "These pages load files from the old address (http). Replace each address with the https one shown after the arrow. On WordPress, the Better Search Replace plugin replaces them all at once.",
+      `Estas páginas carregam arquivos pelo endereço antigo (http). Troque cada endereço pelo da direita (https).${wpOnly(ctx.stack, "No WordPress, o plugin Better Search Replace troca todos de uma vez.")}`,
+      `These pages load files from the old address (http). Replace each address with the https one shown after the arrow.${wpOnly(ctx.stack, "On WordPress, the Better Search Replace plugin replaces them all at once.")}`,
     ),
     items: pagesOf(issue, ctx).flatMap((p) =>
       p.mixedContent.map((r) => ({ url: p.url, label: ctx.t("Troque este endereço", "Replace this address"), kind: "text" as const, code: `${r}\n→ ${r.replace(/^http:/, "https:")}` })),
@@ -430,22 +564,24 @@ const GENERATORS: Record<string, Generator> = {
 
   "redirect-chain": (issue, ctx) => ({
     howTo: ctx.t(
-      "Cada endereço antigo deve ir direto para a página final, num pulo só. Cole estas regras no .htaccess (ou peça para quem cuida do site).",
-      "Each old address should go straight to the final page, in a single hop. Paste these rules into .htaccess (or ask whoever manages the site).",
+      `Cada endereço antigo deve ir direto para a página final, num pulo só. ${redirectWhere(ctx.stack, ctx.t)} Se não for você quem cuida do site, envie as regras para quem cuida.`,
+      `Each old address should go straight to the final page, in a single hop. ${redirectWhere(ctx.stack, ctx.t)} If you don't manage the site yourself, send the rules to whoever does.`,
     ),
-    items: pagesOf(issue, ctx).map((p) => ({ url: p.fetch.url, label: ctx.t("Redirecionamento direto", "Direct redirect"), kind: "server", code: redirectRule(p.fetch.url, p.fetch.finalUrl) })),
+    items: redirectsOf(issue, ctx).map(([from, to]) => redirectItem(ctx, from, ctx.t("Redirecionamento direto", "Direct redirect"), from, to)),
   }),
   "temporary-redirect": (issue, ctx) => ({
     howTo: ctx.t(
-      "Se a mudança de endereço é definitiva, troque o redirecionamento temporário (302) por permanente (301). Regras prontas para o .htaccess:",
-      "If the address change is permanent, replace the temporary redirect (302) with a permanent one (301). Ready-made rules for .htaccess:",
+      `Se a mudança de endereço é definitiva, troque o redirecionamento temporário (302) por permanente (301). Se é temporária de propósito (promoção, manutenção), ignore. ${redirectWhere(ctx.stack, ctx.t)}`,
+      `If the address change is permanent, replace the temporary redirect (302) with a permanent one (301). If it is temporary on purpose (a promotion, maintenance), ignore this. ${redirectWhere(ctx.stack, ctx.t)}`,
     ),
-    items: pagesOf(issue, ctx).map((p) => ({ url: p.fetch.url, label: ctx.t("Redirecionamento permanente", "Permanent redirect"), kind: "server", code: redirectRule(p.fetch.url, p.fetch.finalUrl) })),
+    items: redirectsOf(issue, ctx).map(([from, to]) => redirectItem(ctx, from, ctx.t("Redirecionamento permanente", "Permanent redirect"), from, to)),
   }),
   "internal-links-to-redirects": (issue, ctx) => {
     const redirected = new Map(
       ctx.crawl.pages.filter((p) => p.depth > 0 && p.fetch.redirectChain.length > 0).map((p) => [p.fetch.url, p.fetch.finalUrl]),
     );
+    // links conferidos sem virar página rastreada também entram
+    for (const [u, s] of ctx.crawl.linkStatus) if (s.redirectChain?.length && s.finalUrl && !redirected.has(u)) redirected.set(u, s.finalUrl);
     return {
       howTo: ctx.t(
         "Estes links passam por um redirecionamento antes de chegar. Troque o endereço do link pelo final.",
@@ -460,32 +596,35 @@ const GENERATORS: Record<string, Generator> = {
   },
   "broken-internal-links": (issue, ctx) => ({
     howTo: ctx.t(
-      "Estes links levam a páginas que não existem. Para cada um, cole o redirecionamento sugerido no .htaccess (ele manda a visita para a página mais parecida) ou remova o link das páginas indicadas.",
-      "These links lead to pages that don't exist. For each one, paste the suggested redirect into .htaccess (it sends the visitor to the most similar page) or remove the link from the pages listed.",
+      `Estes links levam a páginas que não existem. O melhor é corrigir ou remover o link nas páginas indicadas. Se o endereço antigo ainda recebe visitas, redirecione-o para a página mais parecida (sugestão abaixo; confira se o destino faz sentido). ${redirectWhere(ctx.stack, ctx.t)}`,
+      `These links lead to pages that don't exist. The best fix is to correct or remove the link on the pages listed. If the old address still gets visits, redirect it to the most similar page (suggestion below; check that the destination makes sense). ${redirectWhere(ctx.stack, ctx.t)}`,
     ),
     items: issue.affectedUrls.map((target) => {
       const from = [...(ctx.crawl.inlinks.get(target) ?? [])].slice(0, 3);
       const match = closestPage(target, ctx.htmlPages);
       const where = from.length ? ctx.t(` (aparece em ${from.map(pathOf).join(", ")})`, ` (found on ${from.map(pathOf).join(", ")})`) : "";
-      return {
-        url: from[0],
-        label: ctx.t(`Link quebrado para ${pathOf(target)}${where}`, `Broken link to ${pathOf(target)}${where}`),
-        kind: match ? ("server" as const) : ("text" as const),
-        code: match ? redirectRule(target, match.url) : ctx.t(`Remova ou corrija o link para ${target}`, `Remove or fix the link to ${target}`),
-      };
+      const label = ctx.t(`Link quebrado para ${pathOf(target)}${where}`, `Broken link to ${pathOf(target)}${where}`);
+      return match
+        ? redirectItem(ctx, from[0], label, target, match.url)
+        : { url: from[0], label, kind: "text" as const, code: ctx.t(`Remova ou corrija o link para ${target}`, `Remove or fix the link to ${target}`) };
     }),
   }),
   "page-4xx": (issue, ctx) => ({
     howTo: ctx.t(
-      "Estas páginas não existem mais. Cole os redirecionamentos no .htaccess para mandar a visita para a página mais parecida (ou para a inicial).",
-      "These pages no longer exist. Paste the redirects into .htaccess to send visitors to the most similar page (or to the home page).",
+      `Estas páginas não existem mais. Se elas foram trocadas por outras, redirecione para a mais parecida (sugestão abaixo; confira o destino). Se sumiram de vez, deixe o 404 e tire os links que apontam para elas: mandar tudo para a página inicial o Google trata como erro do mesmo jeito. ${redirectWhere(ctx.stack, ctx.t)}`,
+      `These pages no longer exist. If they were replaced by others, redirect them to the most similar page (suggestion below; check the destination). If they are gone for good, keep the 404 and remove the links pointing to them: Google treats sending everything to the home page as an error anyway. ${redirectWhere(ctx.stack, ctx.t)}`,
     ),
-    items: issue.affectedUrls.map((u) => ({
-      url: u,
-      label: ctx.t("Redirecionamento da página que sumiu", "Redirect for the missing page"),
-      kind: "server" as const,
-      code: redirectRule(u, closestPage(u, ctx.htmlPages)?.url ?? `${ctx.crawl.origin}/`),
-    })),
+    items: issue.affectedUrls.map((u) => {
+      const match = closestPage(u, ctx.htmlPages);
+      return match
+        ? redirectItem(ctx, u, ctx.t("Redirecionamento da página que sumiu", "Redirect for the missing page"), u, match.url)
+        : {
+            url: u,
+            label: ctx.t("Sem página parecida", "No similar page"),
+            kind: "text" as const,
+            code: ctx.t(`Deixe ${pathOf(u)} responder 404 e tire os links que apontam para ela.`, `Let ${pathOf(u)} return 404 and remove the links pointing to it.`),
+          };
+    }),
   }),
   "broken-external-links": (issue, ctx) => ({
     howTo: ctx.t(
@@ -531,7 +670,7 @@ const GENERATORS: Record<string, Generator> = {
       const brand = escapeHtml(ctx.brand);
       return {
         url: p.url,
-        label: ctx.t(`Roteiro de texto (hoje: ${p.wordCount} palavras)`, `Content outline (currently: ${p.wordCount} words)`),
+        label: ctx.t(`Roteiro de texto (hoje: ${plural(p.wordCount, "palavra", "palavras")})`, `Content outline (currently: ${plural(p.wordCount, "word", "words")})`),
         kind: "html" as const,
         code: ctx.t(
           `<h2>O que é ${topic}</h2>\n<p>(2 a 3 frases explicando para quem é e qual problema resolve)</p>\n<h2>Como funciona</h2>\n<p>(passo a passo simples)</p>\n<h2>Por que escolher a ${brand}</h2>\n<p>(diferenciais, tempo de mercado, cidade/região que atende)</p>\n<h2>Perguntas frequentes</h2>\n<p>(3 perguntas que seus clientes sempre fazem, com a resposta)</p>`,
@@ -551,9 +690,15 @@ function extraHelpers(issue: Issue, ctx: FixContext): ExtraHelpers {
     brand: ctx.brand,
     lang: ctx.lang,
     t: ctx.t,
-    pasteInHead: tr(ctx.lang, PASTE_IN_HEAD),
-    redirectRule,
-    sitemapFile: () => sitemapFile(ctx),
+    pasteInHead: head(ctx),
+    pasteIn: (topic) => pasteInHead(ctx.stack, ctx.t, topic),
+    stack: ctx.stack,
+    redirectItem: (url, label, from, to) => ({ url, label, ...redirectCode(from, to, ctx.stack, ctx.t) }),
+    redirectWhere: redirectWhere(ctx.stack, ctx.t),
+    tip: (topic) => tipOf(ctx, topic),
+    wp: (text) => wpOnly(ctx.stack, text),
+    sitemapEntries,
+    sitemapUrl: () => sitemapUrl(ctx),
     robotsFile: () => robotsFile(ctx),
     organizationJsonLd: () => organizationJsonLd(ctx),
   };
@@ -565,12 +710,16 @@ export function buildFix(issue: Issue, ctx: FixContext): IssueFix | undefined {
     GENERATORS[issue.id] ?? (EXTRA_GENERATORS[issue.id] && ((i, c) => EXTRA_GENERATORS[i.id](i, extraHelpers(i, c))));
   if (!gen) return undefined;
   const out = gen(issue, ctx);
-  if (!out || !out.items.length) return undefined;
-  const prompts = buildPrompts({ issue, howTo: out.howTo, items: out.items, crawl: ctx.crawl, byUrl: ctx.byUrl, brand: ctx.brand, platform: ctx.platform, lang: ctx.lang });
+  if (!out) return undefined;
+  // nada de .htaccess num site Wix nem dica de WordPress num site Next.js
+  const items = itemsForStack(out.items, ctx.stack, ctx.t);
+  if (!items.length) return undefined;
+  const howTo = out.howTo + generatedCodeNote(issue.id, ctx.stack, ctx.t);
+  const prompts = buildPrompts({ issue, howTo, items, crawl: ctx.crawl, byUrl: ctx.byUrl, brand: ctx.brand, platform: ctx.platform, stack: ctx.stack, lang: ctx.lang });
   return {
-    howTo: out.howTo,
-    items: out.items.slice(0, MAX_FIX_ITEMS),
-    moreItems: Math.max(0, out.items.length - MAX_FIX_ITEMS),
+    howTo,
+    items: items.slice(0, MAX_FIX_ITEMS),
+    moreItems: Math.max(0, items.length - MAX_FIX_ITEMS),
     prompts,
   };
 }

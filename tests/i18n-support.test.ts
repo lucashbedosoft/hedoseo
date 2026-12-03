@@ -90,9 +90,12 @@ describe("GEO block in English", () => {
       expect(en.score).toBe(pt.score);
     }
     // o padrão continua em português
-    expect(geos[0].pt.items[0].label).toBe("Arquivo /llms.txt");
-    expect(geos[0].en.items[0].label).toBe("/llms.txt file");
-    expect(geos[1].en.items.find((i) => i.id === "robots-gptbot")?.status).toBe("fail");
+    const llms = (g: (typeof geos)[number]["pt"]) => g.items.find((i) => i.id === "llms-txt")!;
+    expect(llms(geos[0].pt).label).toBe("Arquivo /llms.txt (opcional)");
+    expect(llms(geos[0].en).label).toBe("/llms.txt file (optional)");
+    // o app de exemplo bloqueia GPTBot e ClaudeBot (treino) e chega vazio no HTML
+    expect(geos[1].en.items.find((i) => i.id === "robots-ai-training")?.status).toBe("warn");
+    expect(geos[1].en.items.find((i) => i.id === "js-content")?.status).toBe("fail");
   });
 });
 
@@ -197,6 +200,7 @@ describe("alert email in English", () => {
 });
 
 describe("loss estimate and plan advice in English", () => {
+  const biz = { monthlyVisits: 12000, conversionRate: 0.015, averageTicketBRL: 150 };
   const issues = [
     issue("robots-blocks-all", "critical", 1, "crawlability", true),
     issue("noindex", "critical", 10, "indexability", true),
@@ -204,20 +208,21 @@ describe("loss estimate and plan advice in English", () => {
   ];
 
   it("loss headline uses English wording, US number formatting and dollars", () => {
-    const { total } = estimateLoss(issues, 10, { monthlyVisits: 12000 }, "en");
+    const total = estimateLoss(issues, 10, biz, "en").total!;
     expect(total.headline).toMatch(/^Estimate: these problems may be costing you between \$[\d,]+ and \$[\d,]+ a month/);
     expect(total.headline).not.toContain("R$");
     expect(total.headline).toContain("12,000 visits a month");
+    expect(total.headline).toContain("Calculated with your numbers");
     expectEnglish(total.headline, "headline");
-    const defaults = estimateLoss(issues, 10, {}, "en").total.headline;
-    expect(defaults).toContain("Enter your own business numbers");
-    expect(estimateLoss([], 10, {}, "en").total.headline).toBe("We didn't find any problems that are costing your site visits.");
+    // sem os números do usuário não há valor em reais (opção A)
+    expect(estimateLoss(issues, 10, {}, "en").total).toBeUndefined();
+    expect(estimateLoss([], 10, biz, "en").total!.headline).toBe("We didn't find any problems that are costing your site visits.");
     // padrão: português
-    expect(estimateLoss(issues, 10, { monthlyVisits: 12000 }).total.headline).toMatch(/^Estimativa: /);
+    expect(estimateLoss(issues, 10, biz).total!.headline).toMatch(/^Estimativa: /);
   });
 
   it("plan advice headline and reasons in English", () => {
-    const loss = estimateLoss(issues, 10, { monthlyVisits: 12000 }, "en").total;
+    const loss = estimateLoss(issues, 10, biz, "en").total;
     const pro = planAdvice({ issues, loss }, "en");
     expect(pro.recommendPro).toBe(true);
     expect(pro.headline).toMatch(/^For this site, the Starter plan \(\$9\/mo\) is worth it: /);
@@ -239,7 +244,9 @@ describe("report labels in English", () => {
     expect(categoryLabel("ai-search")).toBe("Busca com IA");
     expect(severityLabel("warning", "en")).toBe("Warning");
     expect(severityLabel("warning")).toBe("Atenção");
-    expect(scoreLabel(72, "en")).toBe("Good");
-    expect(scoreLabel(72)).toBe("Bom");
+    // faixas da nota v3: 90 Excelente, 75 Bom, 50 Precisa melhorar (rótulo e cor da mesma tabela)
+    expect(scoreLabel(77, "en")).toBe("Good");
+    expect(scoreLabel(77)).toBe("Bom");
+    expect(scoreLabel(72)).toBe("Precisa melhorar");
   });
 });

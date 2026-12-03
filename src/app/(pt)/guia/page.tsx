@@ -3,7 +3,8 @@ import Link from "next/link";
 import { Shell } from "@/components/site/Shell";
 import { GUIAS } from "@/content/guias";
 import { href, languageAlternates } from "@/lib/i18n";
-import { OG_IMAGE, SITE_NAME, SITE_URL } from "@/lib/site";
+import { ogBase } from "@/lib/og";
+import { SITE_URL, organizationJsonLd } from "@/lib/site";
 import { AuditCta } from "./AuditCta";
 
 export const metadata: Metadata = {
@@ -11,7 +12,7 @@ export const metadata: Metadata = {
   description:
     "Guias práticos de SEO: como fazer auditoria de SEO, analisar o SEO de um site, checklist de SEO técnico e as melhores ferramentas de SEO.",
   alternates: { canonical: "/guia", languages: languageAlternates("/guia") },
-  openGraph: { type: "website", url: "/guia", title: "Guias de SEO em português | Hedoseo", images: [OG_IMAGE] },
+  openGraph: { ...ogBase("pt"), url: "/guia", title: "Guias de SEO em português | Hedoseo" },
 };
 
 export default function GuiasIndex() {
@@ -26,7 +27,7 @@ export default function GuiasIndex() {
         url,
         inLanguage: "pt-BR",
         isPartOf: { "@id": `${SITE_URL}/#site` },
-        publisher: { "@type": "Organization", name: SITE_NAME, url: SITE_URL },
+        publisher: { "@id": `${SITE_URL}/#org` },
         mainEntity: {
           "@type": "ItemList",
           itemListElement: GUIAS.map((g, i) => ({
@@ -44,13 +45,14 @@ export default function GuiasIndex() {
           { "@type": "ListItem", position: 2, name: "Guias", item: url },
         ],
       },
+      organizationJsonLd(),
     ],
   };
 
   return (
-    <Shell current="guia" altHref={href("en", "guides")}>
+    <Shell current="guia" paper altHref={href("en", "guides")}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
-      <main id="conteudo" tabIndex={-1} className="g-main">
+      <main id="conteudo" tabIndex={-1} className="g-main paper">
         <div className="wrap">
           <header className="g-head">
             <p className="eyebrow">Guias</p>

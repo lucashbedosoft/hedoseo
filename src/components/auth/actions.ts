@@ -2,73 +2,45 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { langOf, type Lang } from "@/lib/lang";
+import { langOf } from "@/lib/lang";
 import { createSupabaseServer } from "@/lib/supabase/server";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
-import { authError } from "@/lib/supabase/auth-errors";
+import { authErrorCode, type AuthCode } from "@/lib/supabase/auth-errors";
+import { AUTH_PATHS, authDestination, googleLoginEnabled } from "./paths";
 
 /*
  * Login, cadastro e senha nova, para /entrar (português) e /en/login (inglês).
- * O formulário manda um campo escondido "lang"; mensagens e redirecionamentos seguem o idioma.
+ * O formulário manda campos escondidos "lang", "next" e "url". Quando dá certo, a ação redireciona;
+ * quando não dá, devolve só um código (AuthCode), que a tela troca por uma mensagem fixa no idioma dela.
+ * Nenhum texto livre volta pela URL.
  */
 
-type Mode = "entrar" | "criar" | "senha";
+/** O que a tela recebe de volta (useActionState). */
+export type AuthState = { code: AuthCode | null };
 
-const PATHS = {
-  pt: { login: "/entrar", password: "/entrar/senha", dashboard: "/painel", home: "/", err: "erro", mode: "modo", modes: { entrar: "", criar: "criar", senha: "senha" } },
-  en: { login: "/en/login", password: "/en/login/password", dashboard: "/en/dashboard", home: "/en", err: "error", mode: "mode", modes: { entrar: "", criar: "signup", senha: "reset" } },
-} as const;
+const done = (code: AuthCode | null): AuthState => ({ code });
 
-const MSG = {
-  pt: {
-    loginDown: "Login indisponível no momento.",
-    signupDown: "Cadastro indisponível no momento.",
-    down: "Indisponível no momento.",
-    short: "A senha precisa ter pelo menos 8 caracteres.",
-    mismatch: "As duas senhas não são iguais.",
-    confirm: "Conta criada. Confirme pelo link que enviamos ao seu e-mail.",
-    typeEmail: "Digite o seu e-mail.",
-    resetSent: "Se existir uma conta com esse e-mail, enviamos um link para criar uma senha nova. Use o link do e-mail mais recente.",
-  },
-  en: {
-    loginDown: "Login is unavailable right now.",
-    signupDown: "Sign-up is unavailable right now.",
-    down: "Unavailable right now.",
-    short: "Your password needs at least 8 characters.",
-    mismatch: "The two passwords don't match.",
-    confirm: "Account created. Confirm it with the link we sent to your email.",
-    typeEmail: "Enter your email.",
-    resetSent: "If an account exists for that email, we sent a link to create a new password. Use the link in the most recent email.",
-  },
-} as const;
-
-/** Só aceita caminhos internos em ?next= para não virar redirecionamento aberto. */
-function safeNext(next: FormDataEntryValue | null, lang: Lang): string {
-  const n = typeof next === "string" ? next : "";
-  return n.startsWith("/") && !n.startsWith("//") ? n : PATHS[lang].dashboard;
-}
-
-function back(
-  lang: Lang,
-  msg: string,
-  next: string,
-  opts: { kind?: "erro" | "info"; modo?: Mode; email?: string } = {},
-): never {
-  const p = PATHS[lang];
-  const q = new URLSearchParams({ [opts.kind === "info" ? "info" : p.err]: msg, next });
-  if (opts.modo && opts.modo !== "entrar") q.set(p.mode, p.modes[opts.modo]);
-  if (opts.email) q.set("email", opts.email);
-  redirect(`${p.login}?${q}`);
-}
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function readForm(form: FormData) {
   const lang = langOf(form.get("lang"));
   return {
     lang,
-    next: safeNext(form.get("next"), lang),
+    // Para onde ir depois: ?next= seguro, ou a auditoria do site de ?url=, ou o painel.
+    dest: authDestination(lang, form.get("next"), form.get("url")),
     email: String(form.get("email") ?? "").trim().toLowerCase(),
     password: String(form.get("password") ?? ""),
   };
+}
+
+/** Confere e-mail e senha antes de ir ao Supabase (o navegador já confere, isto vale sem JavaScript). */
+function checkFields(email: string, password: string | null, minLength = 0): AuthCode | null {
+  if (!email) return "email_required";
+  if (!EMAIL.test(email)) return "invalid_email";
+  if (password === null) return null;
+  if (!password) return "password_required";
+  if (password.length < minLength) return "password_short";
+  return null;
 }
 
 async function origin() {
@@ -80,13 +52,15 @@ function hasAdmin() {
   return Boolean(process.env.SUPABASE_SECRET_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY);
 }
 
-export async function signIn(form: FormData) {
-  const { lang, next, email, password } = readForm(form);
+export async function signIn(_prev: AuthState, form: FormData): Promise<AuthState> {
+  const { dest, email, password } = readForm(form);
+  const invalid = checkFields(email, password);
+  if (invalid) return done(invalid);
   const supabase = await createSupabaseServer();
-  if (!supabase) back(lang, MSG[lang].loginDown, next, { email });
+  if (!supabase) return done("unavailable");
   const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) back(lang, authError(error, lang), next, { email });
-  redirect(next);
+  if (error) return done(authErrorCode(error));
+  redirect(dest);
 }
 
 /**
@@ -95,14 +69,13 @@ export async function signIn(form: FormData) {
  * quebra quando é aberto em outro navegador, então o cadastro não passa mais por ele.
  * Sem a chave secreta no servidor, cai para o cadastro comum (com e-mail de confirmação).
  */
-export async function signUp(form: FormData) {
-  const { lang, next, email, password } = readForm(form);
-  const m = MSG[lang];
-  const opts = { modo: "criar" as const, email };
-  if (password.length < 8) back(lang, m.short, next, opts);
-  if (password !== String(form.get("password2") ?? password)) back(lang, m.mismatch, next, opts);
+export async function signUp(_prev: AuthState, form: FormData): Promise<AuthState> {
+  const { lang, dest, email, password } = readForm(form);
+  const invalid = checkFields(email, password, 8);
+  if (invalid) return done(invalid);
+  if (password !== String(form.get("password2") ?? password)) return done("password_mismatch");
   const supabase = await createSupabaseServer();
-  if (!supabase) back(lang, m.signupDown, next, opts);
+  if (!supabase) return done("unavailable");
 
   if (hasAdmin()) {
     const { error } = await createSupabaseAdmin().auth.admin.createUser({
@@ -114,61 +87,78 @@ export async function signUp(form: FormData) {
     });
     if (error) {
       const exists = error.code === "email_exists" || /already/i.test(error.message);
-      if (!exists) back(lang, authError(error, lang), next, opts);
+      if (!exists) return done(authErrorCode(error));
       // Já tem conta: se a senha bate, só entra.
       const login = await supabase.auth.signInWithPassword({ email, password });
-      if (login.error) back(lang, authError({ code: "email_exists" }, lang), next, { email });
-      redirect(next);
+      if (login.error) return done("email_exists");
+      redirect(dest);
     }
     const { error: loginError } = await supabase.auth.signInWithPassword({ email, password });
-    if (loginError) back(lang, authError(loginError, lang), next, { email });
-    redirect(next);
+    if (loginError) return done(authErrorCode(loginError));
+    redirect(dest);
   }
 
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
-    options: { emailRedirectTo: `${await origin()}/auth/callback?next=${encodeURIComponent(next)}`, data: { lang } },
+    options: { emailRedirectTo: `${await origin()}/auth/callback?next=${encodeURIComponent(dest)}`, data: { lang } },
   });
-  if (error) back(lang, authError(error, lang), next, opts);
-  if (!data.session) back(lang, m.confirm, next, { kind: "info", email });
-  redirect(next);
+  if (error) return done(authErrorCode(error));
+  if (!data.session) return done("confirm_email");
+  redirect(dest);
 }
 
 /** Manda o link para criar uma senha nova. A resposta é a mesma exista ou não a conta. */
-export async function forgotPassword(form: FormData) {
-  const { lang, next, email } = readForm(form);
-  const m = MSG[lang];
-  const opts = { modo: "senha" as const, email };
-  if (!email) back(lang, m.typeEmail, next, opts);
+export async function forgotPassword(_prev: AuthState, form: FormData): Promise<AuthState> {
+  const { lang, email } = readForm(form);
+  const invalid = checkFields(email, null);
+  if (invalid) return done(invalid);
   const supabase = await createSupabaseServer();
-  if (!supabase) back(lang, m.down, next, opts);
+  if (!supabase) return done("unavailable");
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${await origin()}/auth/callback?next=${encodeURIComponent(PATHS[lang].password)}`,
+    redirectTo: `${await origin()}/auth/callback?next=${encodeURIComponent(AUTH_PATHS[lang].password)}`,
   });
-  if (error && (error.status === 429 || /rate limit/i.test(error.message))) back(lang, authError(error, lang), next, opts);
-  back(lang, m.resetSent, next, { kind: "info", email });
+  // Só o limite de envios aparece; qualquer outro erro dá a mesma resposta, para não revelar se a conta existe.
+  if (error && authErrorCode(error) === "rate_limited") return done("rate_limited");
+  return done("reset_sent");
 }
 
 /** Grava a senha nova depois que o link do e-mail abriu a sessão. */
-export async function updatePassword(form: FormData) {
+export async function updatePassword(_prev: AuthState, form: FormData): Promise<AuthState> {
   const lang = langOf(form.get("lang"));
-  const p = PATHS[lang];
-  const m = MSG[lang];
   const password = String(form.get("password") ?? "");
-  const fail = (msg: string): never => redirect(`${p.password}?${p.err}=${encodeURIComponent(msg)}`);
-  if (password.length < 8) fail(m.short);
-  if (password !== String(form.get("password2") ?? "")) fail(m.mismatch);
+  if (!password) return done("password_required");
+  if (password.length < 8) return done("password_short");
+  if (password !== String(form.get("password2") ?? "")) return done("password_mismatch");
   const supabase = await createSupabaseServer();
-  if (!supabase) fail(m.down);
-  const { error } = await supabase!.auth.updateUser({ password });
-  if (error) fail(authError(error, lang));
-  redirect(p.dashboard);
+  if (!supabase) return done("unavailable");
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) return done(authErrorCode(error));
+  redirect(AUTH_PATHS[lang].dashboard);
+}
+
+/**
+ * "Entrar com o Google". Desligado por padrão (AUTH_GOOGLE_ENABLED=1 liga, depois de configurar o
+ * provedor no Supabase). O Google devolve a pessoa em /auth/callback, que abre a sessão.
+ */
+export async function signInWithGoogle(_prev: AuthState, form: FormData): Promise<AuthState> {
+  const { lang, dest } = readForm(form);
+  const p = AUTH_PATHS[lang];
+  if (!googleLoginEnabled()) redirect(p.login);
+  const failed = `${p.login}?${p.errParam}=oauth_failed`;
+  const supabase = await createSupabaseServer();
+  if (!supabase) redirect(failed);
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo: `${await origin()}/auth/callback?next=${encodeURIComponent(dest)}` },
+  });
+  if (error || !data.url) redirect(failed);
+  redirect(data.url);
 }
 
 export async function signOut(form?: FormData) {
   const lang = langOf(form?.get?.("lang"));
   const supabase = await createSupabaseServer();
   await supabase?.auth.signOut();
-  redirect(PATHS[lang].home);
+  redirect(AUTH_PATHS[lang].home);
 }

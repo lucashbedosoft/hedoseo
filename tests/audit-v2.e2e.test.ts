@@ -9,7 +9,7 @@ import { compareAudits } from "@/lib/history/compare";
 import { toFreePreview } from "@/lib/free-preview";
 import { planAdvice, UNLOCK_PRICE_BRL } from "@/lib/plan-advice";
 import type { AuditReport, Issue } from "@/lib/report-types";
-import { SCORE_CAPS, scoreReport } from "@/lib/scoring";
+import { SCORE_CAPS, SEVERITY_BASE, scoreReport } from "@/lib/scoring";
 import { startFixtureV2 } from "./fixture-v2";
 
 let server: Awaited<ReturnType<typeof startFixtureV2>>;
@@ -117,33 +117,67 @@ describe("ampliação v2: mais de 200 verificações", () => {
   });
 });
 
-describe("nota mais rígida", () => {
-  const mk = (severity: Issue["severity"], n = 1): Issue[] =>
-    Array.from({ length: n }, (_, k) => ({ id: `x${severity}${k}`, category: "onpage", severity, title: "", description: "", recommendation: "", affectedUrls: ["a"] }));
+describe("nota v3: rígida, mas justa", () => {
+  const mk = (severity: Issue["severity"], n = 1, urls = ["a"], extra: Partial<Issue> = {}): Issue[] =>
+    Array.from({ length: n }, (_, k) => ({ id: `x${severity}${k}`, category: "onpage", severity, title: "", description: "", recommendation: "", affectedUrls: urls, ...extra }));
+  const pages = (n: number) => Array.from({ length: n }, (_, k) => `https://a.com/p${k}`);
 
-  it("um problema crítico já segura a nota em no máximo 74", () => {
-    expect(scoreReport(mk("critical"), 10).score).toBeLessThanOrEqual(SCORE_CAPS.anyCritical);
+  it("um crítico em 1 de 30 páginas não prende a nota em 74: pesa só na categoria", () => {
+    const s = scoreReport(mk("critical", 1, ["https://a.com/p1"]), 30).score;
+    expect(s).toBeGreaterThan(SCORE_CAPS.wideCritical);
+    // mas 95+ fica para quase sem pendências
+    expect(s).toBeLessThanOrEqual(SCORE_CAPS.anyCritical);
   });
-  it("cada tipo de problema de atenção tira pontos: 10 deles seguram a nota em 80", () => {
-    expect(scoreReport(mk("warning", 10), 10).score).toBeLessThanOrEqual(80);
+  it("crítico em 20% ou mais das páginas segura a nota em 79", () => {
+    expect(scoreReport(mk("critical", 1, pages(6)), 30).score).toBeLessThanOrEqual(SCORE_CAPS.wideCritical);
+  });
+  it("bloqueio prende a nota em 39: robots fechando o site ou home fora do ar", () => {
+    const robots = mk("critical", 1, ["https://a.com/robots.txt"], { id: "robots-blocks-all", category: "crawlability" });
+    expect(scoreReport(robots, 30).score).toBeLessThanOrEqual(SCORE_CAPS.blocker);
+    const home = mk("critical", 1, ["https://a.com/"], { id: "page-5xx", category: "crawlability" });
+    expect(scoreReport(home, 30, { homeUrls: ["https://a.com"] }).score).toBeLessThanOrEqual(SCORE_CAPS.blocker);
+    // o mesmo erro numa página interna não é bloqueio
+    const inner = mk("critical", 1, ["https://a.com/p1"], { id: "page-5xx", category: "crawlability" });
+    expect(scoreReport(inner, 30, { homeUrls: ["https://a.com"] }).score).toBeGreaterThan(SCORE_CAPS.wideCritical);
+  });
+  it("dica não tira ponto", () => {
+    expect(scoreReport(mk("warning", 5, pages(30), { advisory: true }), 30).score).toBe(100);
+  });
+  it("retorno decrescente: a categoria nunca fica negativa e 10 avisos valem menos que 10 vezes 1", () => {
+    const { categories } = scoreReport(mk("warning", 10, pages(30)), 30);
+    const onpage = categories.find((c) => c.category === "onpage")!.score;
+    expect(onpage).toBeGreaterThanOrEqual(0);
+    expect(onpage).toBe(Math.round(100 * (1 - SEVERITY_BASE.warning / 100) ** 10));
+  });
+  it("o alcance conta: o mesmo problema em 1 página pesa menos que em todas", () => {
+    expect(scoreReport(mk("warning", 1, ["https://a.com/p1"]), 30).score).toBeGreaterThan(scoreReport(mk("warning", 1, pages(30)), 30).score);
   });
   it("só avisos pequenos ainda deixam nota alta, mas não 100", () => {
     const s = scoreReport(mk("notice"), 10).score;
-    expect(s).toBeGreaterThan(90);
+    expect(s).toBeGreaterThan(95);
     expect(s).toBeLessThan(100);
   });
-  it("o site de exemplo cheio de problemas fica abaixo de 60", () => {
-    expect(report.score).toBeLessThan(60);
+  it("é determinística", () => {
+    const issues = [...mk("critical", 2, ["https://a.com/p1"]), ...mk("warning", 3, pages(12)), ...mk("notice", 4, pages(30))];
+    expect(scoreReport(issues, 30)).toEqual(scoreReport([...issues].reverse(), 30));
+  });
+  // Calibração do motor v3: o site real mais fraco dos 16 de referência (sem meta description,
+  // sem H1, sem schema, zoom bloqueado) ficou em 69; o exemplo, com links quebrados, noindex e
+  // redirects, tem que ficar abaixo dele.
+  it("o site de exemplo cheio de problemas fica abaixo do site real mais fraco (69)", () => {
+    expect(report.score).toBeLessThan(69);
   });
 });
 
 describe("GEO no relatório", () => {
   it("o relatório e a prévia grátis trazem o bloco de GEO com os 5 itens", () => {
     expect(report.geo?.items).toHaveLength(5);
-    // o site de exemplo bloqueia o GPTBot no robots.txt e não tem /llms.txt
-    expect(report.geo?.items.find((i) => i.id === "robots-gptbot")?.status).toBe("fail");
-    expect(report.geo?.items.find((i) => i.id === "robots-claudebot")?.status).toBe("pass");
-    expect(report.geo?.items.find((i) => i.id === "llms-txt")?.status).toBe("fail");
+    // o site de exemplo bloqueia o PerplexityBot (busca) e o GPTBot (treino) e não tem /llms.txt
+    expect(report.geo?.items.find((i) => i.id === "robots-ai-search")?.status).toBe("fail");
+    expect(report.geo?.items.find((i) => i.id === "robots-ai-training")?.status).toBe("warn");
+    // llms.txt é opcional: aparece, mas não entra no resumo
+    expect(report.geo?.items.find((i) => i.id === "llms-txt")?.status).toBe("warn");
+    expect(report.geo?.total).toBe(3);
     expect(toFreePreview(report).geo).toEqual(report.geo);
   });
 });

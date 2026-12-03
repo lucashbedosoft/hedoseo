@@ -4,11 +4,16 @@
  * montados com os dados reais do site. Os prompts para IA saem automaticamente deles.
  */
 import { AI_SEARCH_BOTS } from "../checks/ai-search";
+import { lazyHeroImage } from "../checks/assets";
 import { LIGHTHOUSE_RULES } from "../checks/pagespeed";
+import { htmlWireBytes } from "../checks/performance";
 import { SCHEMA_RULES, missingProps } from "../checks/schema";
+import { plural } from "../checks/types";
+import { isAllowedByRobots } from "../crawler/robots";
 import type { CrawlResult, PageData } from "../crawler/types";
 import type { Lang } from "../lang";
 import type { FixItem, Issue } from "../report-types";
+import { autoSitemap, isHosted, platformName, type Stack, type Topic } from "./platform";
 import { altFromSrc, escapeHtml, pageTopic, pathOf, suggestDescription, suggestTitle, truncate, type T } from "./text";
 
 /** O que os geradores extras recebem de index.ts (evita import circular). */
@@ -23,8 +28,22 @@ export interface ExtraHelpers {
   /** t("texto em português", "English text") conforme `lang` */
   t: T;
   pasteInHead: string;
-  redirectRule: (from: string, to: string) => string;
-  sitemapFile: () => string;
+  /** abertura de correção no <head> com a dica do assunto (ex.: "social") */
+  pasteIn: (topic: Topic) => string;
+  /** plataforma e hospedagem detectadas */
+  stack: Stack;
+  /** redirecionamento 301 no formato da plataforma */
+  redirectItem: (url: string | undefined, label: string, from: string, to: string) => FixItem;
+  /** onde cadastrar os redirecionamentos nesta plataforma */
+  redirectWhere: string;
+  /** " Dica da plataforma." para o assunto, ou "" */
+  tip: (topic: Topic) => string;
+  /** " texto" só quando o site é WordPress */
+  wp: (text: string) => string;
+  /** trechos <url> para acrescentar a um sitemap existente */
+  sitemapEntries: (urls: string[]) => string;
+  /** endereço do sitemap que existe (ou o padrão) */
+  sitemapUrl: () => string;
   robotsFile: () => string;
   organizationJsonLd: () => string;
 }
@@ -98,23 +117,43 @@ function perPage(issue: Issue, h: ExtraHelpers, label: string, code: (p: PageDat
 
 const siteText = (label: string, code: string): FixItem[] => [{ label, kind: "text", code }];
 
+/** Marcador para a imagem de compartilhamento quando o site não tem nenhuma: nunca inventamos um arquivo. */
+export const OG_IMAGE_PLACEHOLDER = { pt: "URL_DA_IMAGEM_1200x630", en: "IMAGE_URL_1200x630" };
+
+/** A página é um artigo (schema de artigo)? Só aí og:type vira "article"; data de publicação sozinha não basta. */
+function isArticle(p: PageData): boolean {
+  if (/^article$/i.test(p.social?.["og:type"] ?? "")) return true;
+  return (p.schema ?? []).some((n) => /^(Article|BlogPosting|NewsArticle|Report|ScholarlyArticle|TechArticle)$/.test(n.type));
+}
+
+/** "pt-BR" -> "pt_BR", do <html lang> da própria página (não do idioma do relatório). */
+function ogLocale(p: PageData): string | null {
+  const m = p.lang?.trim().match(/^([a-z]{2,3})(?:[-_]([a-z]{2}))?/i);
+  if (!m) return null;
+  return m[2] ? `${m[1].toLowerCase()}_${m[2].toUpperCase()}` : m[1].toLowerCase();
+}
+
 function ogBlock(p: PageData, h: ExtraHelpers): string {
-  const img = p.social?.["og:image"] || p.images.find((i) => !i.src.startsWith("data:") && !/\.svg/i.test(i.src))?.src || `${h.crawl.origin}/og.png`;
-  const abs = (() => {
+  const s = p.social ?? {};
+  const abs = (u: string | undefined) => {
+    if (!u?.trim()) return undefined;
     try {
-      return new URL(img, p.url).toString();
+      return new URL(u, p.url).toString();
     } catch {
-      return img;
+      return undefined;
     }
-  })();
+  };
+  // reaproveita a imagem que o site já declara (og ou twitter); sem nenhuma, deixa um marcador explícito
+  const image = abs(s["og:image"]) ?? abs(s["twitter:image"]) ?? abs(s["twitter:image:src"]) ?? h.t(OG_IMAGE_PLACEHOLDER.pt, OG_IMAGE_PLACEHOLDER.en);
+  const locale = ogLocale(p);
   return [
-    `<meta property="og:type" content="${p.depth === 0 ? "website" : "article"}">`,
-    `<meta property="og:site_name" content="${escapeHtml(h.brand)}">`,
-    `<meta property="og:title" content="${escapeHtml(suggestTitle(p, h.brand, h.lang))}">`,
-    `<meta property="og:description" content="${escapeHtml(p.metaDescription || suggestDescription(p, h.brand, h.lang))}">`,
+    `<meta property="og:type" content="${escapeHtml(s["og:type"] || (isArticle(p) ? "article" : "website"))}">`,
+    `<meta property="og:site_name" content="${escapeHtml(s["og:site_name"] || h.brand)}">`,
+    `<meta property="og:title" content="${escapeHtml(s["og:title"] || p.title?.trim() || suggestTitle(p, h.brand, h.lang))}">`,
+    `<meta property="og:description" content="${escapeHtml(s["og:description"] || p.metaDescription || suggestDescription(p, h.brand, h.lang))}">`,
     `<meta property="og:url" content="${escapeHtml(p.canonical ?? p.url)}">`,
-    `<meta property="og:image" content="${escapeHtml(abs)}">`,
-    `<meta property="og:locale" content="${h.t("pt_BR", "en_US")}">`,
+    `<meta property="og:image" content="${escapeHtml(image)}">`,
+    ...(locale ? [`<meta property="og:locale" content="${locale}">`] : []),
     `<meta name="twitter:card" content="summary_large_image">`,
   ].join("\n");
 }
@@ -202,6 +241,124 @@ function robotsWithAiBots(h: ExtraHelpers): string {
   const allow = AI_SEARCH_BOTS.map((b) => `User-agent: ${b}\nAllow: /`).join("\n\n");
   const sitemaps = h.crawl.robots.sitemaps.length ? h.crawl.robots.sitemaps : [`${h.crawl.origin}/sitemap.xml`];
   return `${allow}\n\n${kept}\n\n${sitemaps.map((s) => `Sitemap: ${s}`).join("\n")}\n`;
+}
+
+// ---------- robots.txt: mudar só a regra culpada ----------
+
+/**
+ * O robots.txt de hoje sem as linhas Disallow que casam com `drop`, e só nos grupos dos
+ * robôs indicados. Todo o resto (outras regras, comentários, sitemaps) fica como está.
+ */
+export function robotsWithout(body: string, agents: string[], drop: (path: string) => boolean): string {
+  const want = new Set(agents.map((a) => a.toLowerCase()));
+  let group: string[] = [];
+  let inRules = false;
+  const out: string[] = [];
+  for (const line of body.split(/\r?\n/)) {
+    const m = line.replace(/#.*$/, "").trim().match(/^([a-z-]+)\s*:\s*(.*)$/i);
+    const key = m?.[1].toLowerCase();
+    if (key === "user-agent") {
+      if (inRules) group = [];
+      inRules = false;
+      group.push(m![2].trim().toLowerCase());
+    } else if (key === "allow" || key === "disallow") {
+      inRules = true;
+      if (key === "disallow" && group.some((a) => want.has(a)) && drop(m![2].trim())) continue;
+    }
+    out.push(line);
+  }
+  return `${out.join("\n").trim()}\n`;
+}
+
+/** Regra Disallow que decide o bloqueio de uma URL (a mais longa que casa, como faz o Google). */
+function blockingRule(h: ExtraHelpers, url: string): string | null {
+  // uma regra "casa" com a URL se, sozinha e como Disallow, ela bloquearia a URL
+  const matches = (path: string) => !!path && !isAllowedByRobots(h.crawl.robots, url, [{ allow: false, path }]);
+  let best: { allow: boolean; path: string } | null = null;
+  for (const r of h.crawl.robots.rules) {
+    if (!matches(r.path)) continue;
+    if (!best || r.path.length > best.path.length || (r.path.length === best.path.length && r.allow)) best = r;
+  }
+  return best && !best.allow ? best.path : null;
+}
+
+/** CSS e JS do próprio site que o robots.txt bloqueia, com a regra culpada e se carregam em segundo plano. */
+function blockedResources(issue: Issue, h: ExtraHelpers): { url: string; rule: string; background: boolean }[] {
+  const seen = new Map<string, { url: string; rule: string; background: boolean }>();
+  const host = new URL(h.crawl.origin).hostname.replace(/^www\./, "");
+  for (const p of h.pagesOf(issue)) {
+    const res = [
+      ...(p.scripts ?? []).map((x) => ({ url: x.src, background: !!(x.async || x.defer) })),
+      ...(p.stylesheets ?? []).map((x) => ({ url: x.href, background: false })),
+    ];
+    for (const r of res) {
+      let abs: URL;
+      try {
+        abs = new URL(r.url, p.url);
+      } catch {
+        continue;
+      }
+      if (abs.hostname.replace(/^www\./, "") !== host || isAllowedByRobots(h.crawl.robots, abs.toString())) continue;
+      const rule = blockingRule(h, abs.toString());
+      const key = abs.pathname;
+      const prev = seen.get(key);
+      if (rule) seen.set(key, { url: abs.toString(), rule, background: (prev?.background ?? true) && r.background });
+    }
+  }
+  return [...seen.values()];
+}
+
+/**
+ * Linhas Allow que liberam exatamente os arquivos bloqueados. Muitos arquivos na mesma pasta
+ * viram uma linha por pasta e extensão; cada linha é conferida contra as regras de hoje.
+ */
+function allowLinesFor(blocked: { url: string }[], h: ExtraHelpers): string[] {
+  const paths = [...new Set(blocked.map((b) => new URL(b.url).pathname))];
+  const wins = (lines: string[]) => {
+    const rules = [...h.crawl.robots.rules, ...lines.map((l) => ({ allow: true, path: l }))];
+    return paths.every((p) => isAllowedByRobots(h.crawl.robots, new URL(p, h.crawl.origin).toString(), rules));
+  };
+  if (paths.length > 5) {
+    const grouped = [
+      ...new Set(
+        paths.map((p) => {
+          const dir = p.slice(0, p.lastIndexOf("/") + 1);
+          const ext = p.match(/\.([a-z0-9]+)$/i)?.[1];
+          return ext ? `${dir}*.${ext}` : p;
+        }),
+      ),
+    ];
+    if (grouped.length < paths.length && wins(grouped)) return grouped;
+  }
+  return paths;
+}
+
+/** Campos do robots.txt que os buscadores conhecem (os mesmos do check). */
+const ROBOTS_KEYS = /^(user-agent|allow|disallow|sitemap|crawl-delay|host|clean-param|noindex|request-rate|visit-time)$/i;
+
+/** Linhas do robots.txt fora do formato "Campo: valor" ou com campo desconhecido. */
+function robotsInvalidLines(body: string): string[] {
+  return body
+    .split(/\r?\n/)
+    .map((l) => l.replace(/#.*$/, "").trim())
+    .filter((l) => l && (!/^[a-z-]+\s*:/i.test(l) || !ROBOTS_KEYS.test(l.split(":")[0].trim())));
+}
+
+/** Correção de sitemap que existe: lista os endereços a mexer, sem trocar o arquivo. */
+function sitemapListFix(why: { pt: string; en: string }, label: { pt: string; en: string }, line: (u: string, h: ExtraHelpers) => string = (u) => u): ExtraGenerator {
+  return (issue, h) => ({
+    howTo: h.t(
+      `${why.pt} Mexa só nesses endereços; o resto do sitemap fica como está.${h.tip("sitemapEdit")}`,
+      `${why.en} Change only these addresses; the rest of the sitemap stays as it is.${h.tip("sitemapEdit")}`,
+    ),
+    items: [
+      {
+        label: `${h.t(label.pt, label.en)} (${plural(issue.affectedUrls.length, h.t("endereço", "address"), h.t("endereços", "addresses"))})`,
+        kind: "text",
+        code: list(h.t, issue.affectedUrls.map((u) => line(u, h)), 20),
+      },
+    ],
+  });
 }
 
 /** Os exemplos que o check pôs no fim da descrição ("Exemplos: a; b" ou, em inglês, "Examples: a; b"). */
@@ -299,31 +456,39 @@ const schemaRuleFix: ExtraGenerator = (issue, h) => {
   };
 };
 
+const MISSING_PAGES_AUTO = sitemapListFix(
+  {
+    pt: "Estas páginas estão no ar, mas fora do sitemap. Como o sitemap é automático, veja se elas estão publicadas e liberadas para buscadores; se não deviam existir, despublique.",
+    en: "These pages are live but missing from the sitemap. Since the sitemap is automatic, check that they are published and open to search engines; if they shouldn't exist, unpublish them.",
+  },
+  { pt: "Páginas fora do sitemap", en: "Pages missing from the sitemap" },
+);
+
 export const EXTRA_GENERATORS: Record<string, ExtraGenerator> = {
   // ----- rastreamento -----
   "redirect-loop": (issue, h) => ({
     howTo: h.t(
-      "Estes endereços ficam redirecionando em círculo. Apague as regras de redirecionamento deles e crie uma só, apontando para a página certa. Abaixo deixamos a página inicial como destino: troque pelo endereço certo se houver um.",
-      "These addresses keep redirecting in a loop. Delete their redirect rules and create a single one pointing to the right page. Below we used the home page as the destination: replace it with the right address if there is one.",
+      `Estes endereços ficam redirecionando em círculo. Apague as regras de redirecionamento deles e crie uma só, apontando para a página certa. Abaixo deixamos a página inicial como destino: troque pelo endereço certo se houver um. ${h.redirectWhere}`,
+      `These addresses keep redirecting in a loop. Delete their redirect rules and create a single one pointing to the right page. Below we used the home page as the destination: replace it with the right address if there is one. ${h.redirectWhere}`,
     ),
-    items: issue.affectedUrls.map((u) => ({ url: u, label: h.t("Regra única de redirecionamento", "Single redirect rule"), kind: "server" as const, code: h.redirectRule(u, `${h.crawl.origin}/`) })),
+    items: issue.affectedUrls.map((u) => h.redirectItem(u, h.t("Regra única de redirecionamento", "Single redirect rule"), u, `${h.crawl.origin}/`)),
   }),
   "meta-refresh-redirect": (issue, h) => ({
     howTo: h.t(
-      "Apague a linha <meta http-equiv=\"refresh\"> do <head> e cole o redirecionamento 301 no .htaccess (ou peça para quem cuida do servidor).",
-      "Delete the <meta http-equiv=\"refresh\"> line from the <head> and paste the 301 redirect into .htaccess (or ask whoever manages the server).",
+      `Apague a linha <meta http-equiv="refresh"> do <head> e crie um redirecionamento 301 no lugar. ${h.redirectWhere}`,
+      `Delete the <meta http-equiv="refresh"> line from the <head> and create a 301 redirect instead. ${h.redirectWhere}`,
     ),
-    items: perPage(issue, h, h.t("Redirecionamento 301 no lugar do meta refresh", "301 redirect instead of the meta refresh"), (p) => {
+    items: h.pagesOf(issue).flatMap((p) => {
       const target = p.metaRefresh?.match(/url\s*=\s*['"]?([^'";]+)/i)?.[1];
-      return target ? h.redirectRule(p.url, new URL(target, p.url).toString()) : null;
-    }, "server"),
+      return target ? [h.redirectItem(p.url, h.t("Redirecionamento 301 no lugar do meta refresh", "301 redirect instead of the meta refresh"), p.url, new URL(target, p.url).toString())] : [];
+    }),
   }),
   "redirect-to-error": (issue, h) => ({
     howTo: h.t(
-      "O redirecionamento leva a uma página que não existe. Troque o destino por uma página que funciona (abaixo, a página inicial; troque pela mais parecida se houver).",
-      "The redirect leads to a page that doesn't exist. Change the destination to a working page (below, the home page; use the most similar page if there is one).",
+      `O redirecionamento leva a uma página que não existe. Troque o destino por uma página que funciona (abaixo, a página inicial; troque pela mais parecida se houver). ${h.redirectWhere}`,
+      `The redirect leads to a page that doesn't exist. Change the destination to a working page (below, the home page; use the most similar page if there is one). ${h.redirectWhere}`,
     ),
-    items: issue.affectedUrls.map((u) => ({ url: u, label: h.t("Redirecionamento corrigido", "Fixed redirect"), kind: "server" as const, code: h.redirectRule(u, `${h.crawl.origin}/`) })),
+    items: issue.affectedUrls.map((u) => h.redirectItem(u, h.t("Redirecionamento corrigido", "Fixed redirect"), u, `${h.crawl.origin}/`)),
   }),
   "soft-404": (issue, h) => ({
     howTo: h.t(
@@ -375,58 +540,173 @@ export const EXTRA_GENERATORS: Record<string, ExtraGenerator> = {
 
   // ----- robots.txt -----
   "robots-blocks-googlebot": (_i, h) => ({
-    howTo: h.t("Troque o robots.txt por este, que libera o Google e mantém o sitemap.", "Replace robots.txt with this one, which allows Google and keeps the sitemap."),
-    items: [{ label: "robots.txt", kind: "file", code: h.robotsFile() }],
+    howTo: h.t(
+      `No robots.txt, apague só a linha "Disallow: /" do grupo do Googlebot (ou o grupo inteiro, se ele não tiver outras regras). As outras regras ficam.${h.tip("robots")}`,
+      `In robots.txt, delete only the "Disallow: /" line in the Googlebot group (or the whole group, if it has no other rules). The other rules stay.${h.tip("robots")}`,
+    ),
+    items: [{ label: h.t("robots.txt de hoje, sem o bloqueio ao Google", "Today's robots.txt without the Google block"), kind: "file", code: robotsWithout(h.crawl.robots.body, ["googlebot"], (path) => path === "/") }],
   }),
   "robots-blocks-bing": (_i, h) => ({
-    howTo: h.t("Troque o robots.txt por este, que libera o Bing (e o Copilot).", "Replace robots.txt with this one, which allows Bing (and Copilot)."),
-    items: [{ label: "robots.txt", kind: "file", code: h.robotsFile() }],
-  }),
-  "robots-blocks-resources": (_i, h) => ({
     howTo: h.t(
-      "Remova do robots.txt as linhas Disallow que bloqueiam pastas de CSS e JavaScript (ex: /wp-includes/, /assets/, /static/). Se não tiver certeza, use este robots.txt simples.",
-      "Remove the Disallow lines in robots.txt that block CSS and JavaScript folders (e.g. /wp-includes/, /assets/, /static/). If you're not sure, use this simple robots.txt.",
+      `No robots.txt, apague só a linha "Disallow: /" do grupo do Bingbot. As outras regras ficam.${h.tip("robots")}`,
+      `In robots.txt, delete only the "Disallow: /" line in the Bingbot group. The other rules stay.${h.tip("robots")}`,
+    ),
+    items: [{ label: h.t("robots.txt de hoje, sem o bloqueio ao Bing", "Today's robots.txt without the Bing block"), kind: "file", code: robotsWithout(h.crawl.robots.body, ["bingbot"], (path) => path === "/") }],
+  }),
+  "robots-blocks-resources": (issue, h) => {
+    const blocked = blockedResources(issue, h);
+    if (!blocked.length) return null;
+    const allows = allowLinesFor(blocked, h);
+    const rules = [...new Set(blocked.map((b) => b.rule))];
+    const background = blocked.every((b) => b.background);
+    const shopify = h.stack.platform === "Shopify";
+    const n = plural(blocked.length, h.t("arquivo bloqueado", "blocked file"), h.t("arquivos bloqueados", "blocked files"));
+    const one = blocked.length === 1;
+    const ruleList = rules.map((r) => `"Disallow: ${r}"`).join(", ");
+    // a mesma regra pode estar em mais de um grupo (ex.: "*" e "Googlebot")
+    const repeated = rules.some((r) => h.crawl.robots.body.split(/\r?\n/).filter((l) => l.replace(/#.*$/, "").trim().replace(/\s+/g, "").toLowerCase() === `disallow:${r}`.toLowerCase()).length > 1);
+    return {
+      howTo: h.t(
+        `O Google não consegue baixar ${n} do próprio site por causa ${rules.length > 1 ? "das regras" : "da regra"} ${ruleList}. Não apague ${rules.length > 1 ? "essas regras" : "essa regra"} nem nenhuma outra: acrescente as linhas Allow abaixo no mesmo grupo (User-agent: *), que liberam só ${one ? "esse arquivo" : "esses arquivos"}.${repeated ? " A mesma regra aparece em mais de um grupo: acrescente as linhas Allow em cada um deles." : ""}${h.tip("robots")}${background ? ` ${one ? "Esse arquivo é um script carregado" : "Esses arquivos são scripts carregados"} em segundo plano (async/defer); se ${one ? "ele não muda" : "eles não mudam"} o que aparece na página, o impacto é pequeno e você pode deixar como está.` : ""} Depois, confira no Google Search Console (Inspecionar URL > Testar URL publicada > Mais informações > Recursos da página).`,
+        `Google can't download ${n} from your own site because of the ${rules.length > 1 ? "rules" : "rule"} ${ruleList}. Don't delete ${rules.length > 1 ? "those rules" : "that rule"} or any other: add the Allow lines below to the same group (User-agent: *); they unblock only ${one ? "that file" : "those files"}.${repeated ? " The same rule appears in more than one group: add the Allow lines to each of them." : ""}${h.tip("robots")}${background ? ` ${one ? "This file is a script loaded" : "These files are scripts loaded"} in the background (async/defer); if ${one ? "it doesn't" : "they don't"} change what the page shows, the impact is small and you can leave it as is.` : ""} Then check it in Google Search Console (URL Inspection > Test live URL > More info > Page resources).`,
+      ),
+      items: [
+        {
+          label: h.t("Arquivos bloqueados e a regra que bloqueia", "Blocked files and the rule that blocks them"),
+          kind: "text",
+          code: list(h.t, blocked.map((b) => `${pathOf(b.url)}   (Disallow: ${b.rule})`), 10),
+        },
+        shopify
+          ? {
+              label: h.t("Trecho para o robots.txt.liquid (Shopify)", "Snippet for robots.txt.liquid (Shopify)"),
+              kind: "file",
+              code: `{% for group in robots.default_groups %}\n  {{- group.user_agent }}\n  {%- for rule in group.rules -%}\n    {{ rule }}\n  {%- endfor -%}\n  {%- if group.user_agent.value == '*' -%}\n${allows.map((a) => `    {{ 'Allow: ${a}' }}`).join("\n")}\n  {%- endif -%}\n  {%- if group.sitemap != blank -%}\n    {{ group.sitemap }}\n  {%- endif -%}\n{% endfor %}`,
+            }
+          : {
+              label: h.t("Linhas para acrescentar no grupo User-agent: *", "Lines to add to the User-agent: * group"),
+              kind: "file",
+              code: `User-agent: *\n${allows.map((a) => `Allow: ${a}`).join("\n")}`,
+            },
+      ],
+    };
+  },
+  "robots-too-large": (_i, h) => ({
+    howTo: h.t(
+      "O Google só lê os primeiros 500 KB do robots.txt. Junte as regras parecidas numa regra de pasta (ex.: várias linhas \"Disallow: /busca?...\" viram \"Disallow: /busca\") e apague as que bloqueiam páginas que já não existem. Revise com calma: cada regra apagada libera páginas para o Google.",
+      "Google only reads the first 500 KB of robots.txt. Merge similar rules into a folder rule (e.g. many \"Disallow: /search?...\" lines become \"Disallow: /search\") and delete the ones that block pages that no longer exist. Review carefully: every rule you delete opens pages to Google.",
     ),
     items: [
       {
-        label: h.t("Linhas bloqueando arquivos (apague)", "Lines blocking files (delete them)"),
+        label: h.t("Tamanho hoje", "Size today"),
         kind: "text",
-        code: list(h.t, h.crawl.robots.rules.filter((r) => !r.allow).map((r) => `Disallow: ${r.path}`)) || h.t("(nenhuma regra encontrada)", "(no rules found)"),
+        code: h.t(
+          `${Math.round(h.crawl.robots.body.length / 1024)} KB, ${plural(h.crawl.robots.rules.length, "regra", "regras")} para o robô do Google`,
+          `${Math.round(h.crawl.robots.body.length / 1024)} KB, ${plural(h.crawl.robots.rules.length, "rule", "rules")} for Google's crawler`,
+        ),
       },
-      { label: h.t("robots.txt simples", "Simple robots.txt"), kind: "file", code: h.robotsFile() },
     ],
   }),
-  "robots-too-large": (_i, h) => ({
+  "robots-invalid-lines": (issue, h) => {
+    const bad = robotsInvalidLines(h.crawl.robots.body);
+    const cloudflare = bad.some((l) => /^content-signal\s*:/i.test(l));
+    return {
+      howTo: h.t(
+        `Apague ou corrija só as linhas que os buscadores não entendem; o resto do arquivo fica igual. Os campos que o Google usa são User-agent, Allow, Disallow e Sitemap.${cloudflare ? " As linhas Content-Signal são da Cloudflare: o Google ignora sem prejuízo, então pode deixá-las." : ""}${h.tip("robots")}`,
+        `Delete or fix only the lines search engines don't understand; the rest of the file stays the same. The fields Google uses are User-agent, Allow, Disallow and Sitemap.${cloudflare ? " Content-Signal lines come from Cloudflare: Google ignores them harmlessly, so you can keep them." : ""}${h.tip("robots")}`,
+      ),
+      items: [{ label: h.t("Linhas com problema", "Problem lines"), kind: "text", code: bad.length ? list(h.t, bad, 10) : issue.description.replace(/^.*robots\.txt: /, "") }],
+    };
+  },
+
+  // ----- sitemap (nunca trocar o arquivo inteiro por uma lista parcial) -----
+  "sitemap-invalid": (issue, h) => ({
     howTo: h.t(
-      "Troque as centenas de regras por regras de pasta. Comece por este modelo e acrescente só o que precisa bloquear.",
-      "Replace the hundreds of rules with folder rules. Start from this template and add only what you need to block.",
-    ),
-    items: [{ label: h.t("robots.txt enxuto", "Lean robots.txt"), kind: "file", code: h.robotsFile() }],
-  }),
-  "robots-invalid-lines": (issue, h) => ({
-    howTo: h.t(
-      "Apague ou corrija as linhas que os buscadores não entendem. Os campos válidos são User-agent, Allow, Disallow e Sitemap.",
-      "Delete or fix the lines search engines don't understand. The valid fields are User-agent, Allow, Disallow and Sitemap.",
+      `O arquivo existe, mas não é um XML válido. Abra-o no navegador para ver o erro, ou cole o endereço num validador de sitemap. Se ele é gerado por plugin ou pela plataforma, gere de novo pelo painel (não monte à mão).${h.tip("sitemap")}`,
+      `The file exists, but it isn't valid XML. Open it in the browser to see the error, or paste the address into a sitemap validator. If a plugin or the platform generates it, regenerate it from the dashboard (don't build it by hand).${h.tip("sitemap")}`,
     ),
     items: [
-      { label: h.t("Linhas com problema", "Problem lines"), kind: "text", code: issue.description.replace(/^.*robots\.txt: /, "") },
-      { label: h.t("Modelo correto", "Correct template"), kind: "file", code: h.robotsFile() },
+      { label: h.t("Sitemap com erro", "Sitemap with an error"), kind: "text", code: list(h.t, issue.affectedUrls) },
+      {
+        label: h.t("Formato mínimo esperado", "Minimum expected format"),
+        kind: "file",
+        code: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url>\n    <loc>${h.crawl.origin}/</loc>\n  </url>\n</urlset>`,
+      },
     ],
   }),
-
-  // ----- sitemap -----
-  ...Object.fromEntries(
-    ["sitemap-invalid", "sitemap-other-host", "sitemap-http-urls", "sitemap-missing-pages", "sitemap-repeated-urls", "sitemap-bad-lastmod", "sitemap-non-canonical", "sitemap-blocked-by-robots", "sitemap-too-large"].map((id) => [
-      id,
-      ((_i, h) => ({
-        howTo: h.t(
-          "Troque o seu sitemap.xml por este, gerado com as páginas indexáveis que encontramos (https, sem cópias, com data válida). No WordPress, Yoast ou Rank Math geram e atualizam sozinhos. Depois envie em Google Search Console > Sitemaps.",
-          "Replace your sitemap.xml with this one, built from the indexable pages we found (https, no duplicates, valid dates). On WordPress, Yoast or Rank Math generate and update it automatically. Then submit it in Google Search Console > Sitemaps.",
-        ),
-        items: [{ label: h.t("sitemap.xml corrigido", "Fixed sitemap.xml"), kind: "file", code: h.sitemapFile() }],
-      })) as ExtraGenerator,
-    ]),
+  "sitemap-other-host": sitemapListFix(
+    { pt: "O sitemap tem endereços de outro domínio, que o Google ignora. Tire-os deste sitemap (cada domínio precisa do próprio sitemap).", en: "The sitemap has addresses from another domain, which Google ignores. Remove them from this sitemap (each domain needs its own sitemap)." },
+    { pt: "Endereços para tirar do sitemap", en: "Addresses to remove from the sitemap" },
   ),
+  "sitemap-http-urls": sitemapListFix(
+    { pt: "Troque http:// por https:// nestes endereços do sitemap.", en: "Change http:// to https:// in these sitemap addresses." },
+    { pt: "Endereços para trocar", en: "Addresses to change" },
+    (u) => `${u}\n→ ${u.replace(/^http:/, "https:")}`,
+  ),
+  "sitemap-missing-pages": (issue, h) => {
+    // sitemap automático (Shopify, Wix...): não dá para colar nada nele
+    if (autoSitemap(h.stack.platform)) return MISSING_PAGES_AUTO(issue, h);
+    const origin =
+      h.tip("sitemapEdit") ||
+      h.t(
+        " Se o sitemap é gerado por plugin ou pela plataforma, veja por que essas páginas ficaram de fora (ex.: marcadas para não aparecer no sitemap) em vez de editar o arquivo.",
+        " If a plugin or the platform generates the sitemap, find out why these pages were left out (e.g. marked to stay out of the sitemap) instead of editing the file.",
+      );
+    const n = issue.affectedUrls.length;
+    return {
+      howTo: h.t(
+        `Acrescente estas páginas ao sitemap que você já tem, sem apagar nada dele.${origin}`,
+        `Add these pages to the sitemap you already have, without deleting anything from it.${origin}`,
+      ),
+      items: [
+        {
+          label: h.t(`Trechos para acrescentar (${plural(n, "página", "páginas")})`, `Entries to add (${plural(n, "page", "pages")})`),
+          kind: "file",
+          code: h.sitemapEntries(issue.affectedUrls.slice(0, 50)),
+        },
+      ],
+    };
+  },
+  "sitemap-repeated-urls": sitemapListFix(
+    { pt: "Estes endereços aparecem em mais de um sitemap. Deixe cada um em um só.", en: "These addresses appear in more than one sitemap. Keep each one in a single sitemap." },
+    { pt: "Endereços repetidos", en: "Repeated addresses" },
+  ),
+  "sitemap-bad-lastmod": sitemapListFix(
+    {
+      pt: "Use no <lastmod> a data real da última mudança da página, no formato AAAA-MM-DD (ex.: 2025-01-31). Se não houver como saber, é melhor tirar o <lastmod> do que pôr a data de hoje em tudo.",
+      en: "In <lastmod>, use the real date the page last changed, in YYYY-MM-DD format (e.g. 2025-01-31). If there is no way to know it, removing <lastmod> is better than putting today's date on everything.",
+    },
+    { pt: "Datas com problema hoje", en: "Problem dates today" },
+    (u, h) => `${u}   <lastmod>${h.crawl.sitemap.lastmod?.[u] ?? "?"}</lastmod>`,
+  ),
+  "sitemap-non-canonical": sitemapListFix(
+    {
+      pt: "Estas páginas dizem que a versão oficial é outra (canonical). No sitemap, troque cada uma pela versão oficial, ou corrija a canonical se a página do sitemap é que é a certa.",
+      en: "These pages say the official version is another one (canonical). In the sitemap, replace each one with the official version, or fix the canonical if the sitemap page is the right one.",
+    },
+    { pt: "Endereço no sitemap → versão oficial", en: "Address in the sitemap → official version" },
+    (u, h) => `${u}\n→ ${h.byUrl.get(u)?.canonical ?? "?"}`,
+  ),
+  "sitemap-blocked-by-robots": sitemapListFix(
+    {
+      pt: "O sitemap manda indexar páginas que o robots.txt proíbe. Se elas devem ficar fora do Google, tire-as do sitemap; se devem aparecer, ajuste a regra do robots.txt que as bloqueia.",
+      en: "The sitemap asks Google to index pages that robots.txt forbids. If they should stay out of Google, remove them from the sitemap; if they should appear, adjust the robots.txt rule that blocks them.",
+    },
+    { pt: "Endereços bloqueados pelo robots.txt", en: "Addresses blocked by robots.txt" },
+  ),
+  "sitemap-too-large": (issue, h) => ({
+    howTo: h.t(
+      `Divida o sitemap em arquivos de até 50.000 endereços e junte todos num índice de sitemaps; envie só o índice no Search Console.${h.tip("sitemap")}`,
+      `Split the sitemap into files of up to 50,000 addresses each and list them all in a sitemap index; submit only the index in Search Console.${h.tip("sitemap")}`,
+    ),
+    items: [
+      { label: h.t("Sitemap grande demais", "Sitemap that is too large"), kind: "text", code: list(h.t, issue.affectedUrls) },
+      {
+        label: h.t("Modelo de índice de sitemaps", "Sitemap index template"),
+        kind: "file",
+        code: `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <sitemap><loc>${h.crawl.origin}/sitemap-1.xml</loc></sitemap>\n  <sitemap><loc>${h.crawl.origin}/sitemap-2.xml</loc></sitemap>\n</sitemapindex>`,
+      },
+    ],
+  }),
 
   // ----- arquitetura e links -----
   "orphan-pages": (issue, h) => {
@@ -482,15 +762,15 @@ export const EXTRA_GENERATORS: Record<string, ExtraGenerator> = {
   }),
   "too-many-links": (issue, h) => ({
     howTo: h.t(
-      "Enxugue os menus e o rodapé: mantenha as 30 a 60 páginas mais importantes e agrupe o resto em páginas de categoria.",
-      "Trim the menus and footer: keep the 30 to 60 most important pages and group the rest into category pages.",
+      "Opcional: o Google não tem limite de links por página. Se os menus e o rodapé estiverem difíceis de usar, enxugue-os e agrupe o resto em páginas de categoria.",
+      "Optional: Google has no per-page link limit. If the menus and footer are hard to use, trim them and group the rest into category pages.",
     ),
     items: perPage(issue, h, h.t("Links na página hoje", "Links on the page today"), (p) => `${p.outlinks ?? p.links.length} links`, "text"),
   }),
   "https-links-to-http": (issue, h) => ({
     howTo: h.t(
-      "Troque http:// por https:// nestes links. No WordPress, o plugin Better Search Replace troca todos de uma vez no banco.",
-      "Change http:// to https:// in these links. On WordPress, the Better Search Replace plugin replaces them all at once in the database.",
+      `Troque http:// por https:// nestes links.${h.wp("No WordPress, o plugin Better Search Replace troca todos de uma vez no banco.")}`,
+      `Change http:// to https:// in these links.${h.wp("On WordPress, the Better Search Replace plugin replaces them all at once in the database.")}`,
     ),
     items: h
       .pagesOf(issue)
@@ -531,8 +811,8 @@ export const EXTRA_GENERATORS: Record<string, ExtraGenerator> = {
       id,
       ((issue, h) => ({
         howTo: h.t(
-          "Só mude endereços que ainda não têm muitos acessos. Para cada um: crie o endereço novo (abaixo) e redirecione o antigo com 301 para não perder visitas.",
-          "Only change addresses that don't get much traffic yet. For each one: create the new address (below) and redirect the old one with a 301 so you don't lose visits.",
+          `Só mude endereços que ainda não têm muitos acessos. Para cada um: crie o endereço novo (abaixo) e redirecione o antigo com 301 para não perder visitas. ${h.redirectWhere}`,
+          `Only change addresses that don't get much traffic yet. For each one: create the new address (below) and redirect the old one with a 301 so you don't lose visits. ${h.redirectWhere}`,
         ),
         items: issue.affectedUrls.map((u) => {
           const url = new URL(u);
@@ -546,7 +826,7 @@ export const EXTRA_GENERATORS: Record<string, ExtraGenerator> = {
             .split("/")
             .map((seg) => seg.split("-").filter(Boolean).slice(0, 6).join("-"))
             .join("/");
-          return { url: u, label: h.t("Endereço novo + redirecionamento", "New address + redirect"), kind: "server" as const, code: h.redirectRule(u, `${h.crawl.origin}${clean}`) };
+          return h.redirectItem(u, h.t("Endereço novo + redirecionamento", "New address + redirect"), u, `${h.crawl.origin}${clean}`);
         }),
       })) as ExtraGenerator,
     ]),
@@ -640,17 +920,14 @@ export const EXTRA_GENERATORS: Record<string, ExtraGenerator> = {
     ]),
   ),
   "html-lang-invalid": (_i, h) => ({
-    howTo: h.t("Troque a tag <html> do tema por esta.", "Replace the theme's <html> tag with this one (change \"en\" if the content is in another language)."),
+    howTo: h.t(
+      `Troque a tag <html> por esta, com o código do idioma do conteúdo (troque se o texto for de outro idioma).${h.tip("theme")}`,
+      `Replace the <html> tag with this one, using the content's language code (change it if the text is in another language).${h.tip("theme")}`,
+    ),
     items: [{ label: h.t("Tag <html> com idioma válido", "<html> tag with a valid language"), kind: "html", code: h.t(`<html lang="pt-BR">`, `<html lang="en">`) }],
   }),
 
   // ----- conteúdo -----
-  "title-same-as-h1": (issue, h) => ({
-    howTo: h.t(`${h.pasteInHead} Mantenha o H1 e use este título, que varia as palavras e leva a marca.`, `${h.pasteInHead} Keep the H1 and use this title, which varies the wording and includes the brand.`),
-    items: perPage(issue, h, h.t("Título novo", "New title"), (p) =>
-      `<title>${escapeHtml(truncate(`${pageTopic(p, h.brand)}: ${p.headings.find((x) => x.level === 2)?.text ?? h.t("guia completo", "complete guide")} | ${h.brand}`, 60))}</title>`,
-    ),
-  }),
   "description-same-as-title": (issue, h) => ({
     howTo: h.t(`${h.pasteInHead} Use esta descrição, que complementa o título.`, `${h.pasteInHead} Use this description, which complements the title.`),
     items: perPage(issue, h, h.t("Descrição nova", "New description"), (p) => `<meta name="description" content="${escapeHtml(suggestDescription(p, h.brand, h.lang))}">`),
@@ -719,27 +996,16 @@ export const EXTRA_GENERATORS: Record<string, ExtraGenerator> = {
       );
     }),
   }),
-  "low-text-ratio": (issue, h) => ({
-    howTo: h.t(
-      "Reduza código e aumente o texto útil: tire scripts e estilos embutidos, remova blocos ocultos e escreva pelo menos 300 palavras.",
-      "Cut code and add useful text: remove inline scripts and styles, delete hidden blocks and write at least 300 words.",
-    ),
-    items: perPage(issue, h, h.t("Peso hoje", "Weight today"), (p) => {
-      const kb = Math.round(p.fetch.bytes / 1024);
-      const pct = Math.round((p.textRatio ?? 0) * 100);
-      return h.t(`${kb} KB de HTML, ${p.wordCount} palavras de texto (${pct}%)`, `${kb} KB of HTML, ${p.wordCount} words of text (${pct}%)`);
-    }, "text"),
-  }),
   "lorem-ipsum": (issue, h) => ({
     howTo: h.t("Procure \"lorem ipsum\" no editor do site e troque pelo texto real.", "Search for \"lorem ipsum\" in the site editor and replace it with the real text."),
     items: perPage(issue, h, h.t("Página com texto de exemplo", "Page with placeholder text"), (p) => h.t(`Procure por "lorem ipsum" em ${p.url}`, `Search for "lorem ipsum" on ${p.url}`), "text"),
   }),
   "doctype-missing": (_i, h) => ({
-    howTo: h.t("Coloque esta linha como a PRIMEIRA linha do HTML (no tema, geralmente no header.php).", "Put this line as the FIRST line of the HTML (in the theme, usually in header.php)."),
+    howTo: h.t(`Coloque esta linha como a PRIMEIRA linha do HTML.${h.tip("theme")}`, `Put this line as the FIRST line of the HTML.${h.tip("theme")}`),
     items: [{ label: h.t("Primeira linha do HTML", "First line of the HTML"), kind: "html", code: "<!DOCTYPE html>" }],
   }),
   "charset-missing": (_i, h) => ({
-    howTo: h.t("Cole como primeira linha dentro do <head>.", "Paste it as the first line inside the <head>."),
+    howTo: h.t(`Cole como primeira linha dentro do <head>.${h.tip("theme")}`, `Paste it as the first line inside the <head>.${h.tip("theme")}`),
     items: [{ label: h.t("Codificação", "Character encoding"), kind: "html", code: `<meta charset="utf-8">` }],
   }),
   "deprecated-html": (issue, h) => ({
@@ -830,8 +1096,8 @@ export const EXTRA_GENERATORS: Record<string, ExtraGenerator> = {
   }),
   "too-many-scripts": (issue, h) => ({
     howTo: h.t(
-      "Revise a lista e remova o que não usa (pixels antigos, chats, plugins desativados). Num WordPress, plugins como Asset CleanUp desligam scripts por página.",
-      "Review the list and remove what you don't use (old pixels, chats, disabled plugins). On WordPress, plugins like Asset CleanUp turn scripts off per page.",
+      `Revise a lista e remova o que não usa (pixels antigos, chats, apps ou plugins desativados).${h.wp("No WordPress, plugins como Asset CleanUp desligam scripts por página.")}`,
+      `Review the list and remove what you don't use (old pixels, chats, disabled apps or plugins).${h.wp("On WordPress, plugins like Asset CleanUp turn scripts off per page.")}`,
     ),
     items: perPage(issue, h, h.t("Scripts carregados", "Scripts loaded"), (p) => list(h.t, (p.scripts ?? []).map((s) => s.src), 30), "text"),
   }),
@@ -855,8 +1121,8 @@ export const EXTRA_GENERATORS: Record<string, ExtraGenerator> = {
   }),
   "large-dom": (issue, h) => ({
     howTo: h.t(
-      "Simplifique a estrutura: page builders (Elementor, Divi) criam muitas camadas. Use seções mais simples, remova blocos ocultos no celular e pagine listas longas.",
-      "Simplify the structure: page builders (Elementor, Divi) create many layers. Use simpler sections, remove blocks hidden on mobile and paginate long lists.",
+      `Simplifique a estrutura: use seções mais simples, remova blocos ocultos no celular e pagine listas longas.${h.wp("No WordPress, construtores visuais como Elementor e Divi são a causa mais comum.")}`,
+      `Simplify the structure: use simpler sections, remove blocks hidden on mobile and paginate long lists.${h.wp("On WordPress, visual builders like Elementor and Divi are the most common cause.")}`,
     ),
     items: perPage(issue, h, h.t("Elementos na página", "Elements on the page"), (p) => h.t(`${p.domElements} elementos HTML (ideal: até 1.500)`, `${p.domElements} HTML elements (ideal: up to 1,500)`), "text"),
   }),
@@ -916,15 +1182,15 @@ export const EXTRA_GENERATORS: Record<string, ExtraGenerator> = {
   }),
   "img-too-heavy": (issue, h) => ({
     howTo: h.t(
-      "Comprima e redimensione estas imagens. Grátis: squoosh.app (escolha WebP, qualidade 75). WordPress: Smush, ShortPixel ou Imagify fazem em todas de uma vez.",
-      "Compress and resize these images. Free: squoosh.app (choose WebP, quality 75). WordPress: Smush, ShortPixel or Imagify do it for all images at once.",
+      `Comprima e redimensione estas imagens. Grátis: squoosh.app (escolha WebP, qualidade 75).${h.wp("No WordPress, Smush, ShortPixel ou Imagify fazem em todas de uma vez.")}`,
+      `Compress and resize these images. Free: squoosh.app (choose WebP, quality 75).${h.wp("On WordPress, Smush, ShortPixel or Imagify do it for all images at once.")}`,
     ),
     items: [{ label: h.t("Imagens pesadas", "Heavy images"), kind: "text", code: list(h.t, issueExamples(issue)) }],
   }),
   "img-legacy-format": (issue, h) => ({
     howTo: h.t(
-      "Converta para WebP (squoosh.app, ou plugin WebP Express/Imagify no WordPress) e use <picture> para manter um reserva:",
-      "Convert to WebP (squoosh.app, or the WebP Express/Imagify plugin on WordPress) and use <picture> to keep a fallback:",
+      `Converta para WebP (squoosh.app) e use <picture> para manter uma reserva:${h.wp("(no WordPress, os plugins WebP Express ou Imagify convertem todas de uma vez)")}`,
+      `Convert to WebP (squoosh.app) and use <picture> to keep a fallback:${h.wp("(on WordPress, the WebP Express or Imagify plugins convert them all at once)")}`,
     ),
     items: (() => {
       const src = issueExamples(issue).map((e) => e.replace(/ \(.*\)$/, ""))[0] ?? h.pagesOf(issue)[0]?.images.find((i) => /\.(jpe?g|png)/i.test(i.src))?.src;
@@ -958,18 +1224,18 @@ export const EXTRA_GENERATORS: Record<string, ExtraGenerator> = {
   }),
   "img-first-lazy": (issue, h) => ({
     howTo: h.t(
-      "Na primeira imagem da página, tire loading=\"lazy\" e coloque fetchpriority=\"high\":",
-      "On the first image of the page, remove loading=\"lazy\" and add fetchpriority=\"high\":",
+      "Na imagem principal do topo da página, tire loading=\"lazy\" e coloque fetchpriority=\"high\":",
+      "On the main image at the top of the page, remove loading=\"lazy\" and add fetchpriority=\"high\":",
     ),
-    items: perPage(issue, h, h.t("Primeira imagem", "First image"), (p) => {
-      const i = p.images.find((x) => x.src && !x.src.startsWith("data:"));
+    items: perPage(issue, h, h.t("Imagem principal", "Main image"), (p) => {
+      const i = lazyHeroImage(p);
       return i ? `<img src="${escapeHtml(i.src)}" alt="${escapeHtml(i.alt ?? "")}" fetchpriority="high">` : null;
     }),
   }),
   "img-not-responsive": (issue, h) => ({
     howTo: h.t(
-      "Gere 2 ou 3 tamanhos de cada imagem e use srcset. No WordPress, imagens inseridas pelo editor já fazem isso; o problema costuma vir de imagens coladas no tema ou page builder.",
-      "Generate 2 or 3 sizes of each image and use srcset. On WordPress, images inserted through the editor already do this; the problem usually comes from images placed in the theme or page builder.",
+      `Gere 2 ou 3 tamanhos de cada imagem e use srcset.${h.wp("No WordPress, imagens inseridas pelo editor já fazem isso; o problema costuma vir de imagens coladas no tema ou no page builder.")}`,
+      `Generate 2 or 3 sizes of each image and use srcset.${h.wp("On WordPress, images inserted through the editor already do this; the problem usually comes from images placed in the theme or page builder.")}`,
     ),
     items: perPage(issue, h, h.t("Imagem com srcset", "Image with srcset"), (p) => {
       const i = p.images.find((x) => /\.(jpe?g|png|gif)/i.test(x.src));
@@ -1002,8 +1268,8 @@ export const EXTRA_GENERATORS: Record<string, ExtraGenerator> = {
   "img-empty-src": (issue, h) => ({
     howTo: h.t("Preencha o src ou apague a tag <img> vazia.", "Fill in the src or delete the empty <img> tag."),
     items: perPage(issue, h, h.t("Imagens sem src", "Images without src"), (p) => {
-      const n = p.images.filter((i) => !i.src.trim()).length;
-      return h.t(`${n} tag(s) <img> com src vazio`, `${n} <img> tag(s) with an empty src`);
+      const n = p.images.filter((i) => i.emptySrc ?? !i.src.trim()).length;
+      return h.t(`${plural(n, "tag <img>", "tags <img>")} com src vazio`, `${plural(n, "<img> tag", "<img> tags")} with an empty src`);
     }, "text"),
   }),
 
@@ -1013,8 +1279,8 @@ export const EXTRA_GENERATORS: Record<string, ExtraGenerator> = {
       id,
       ((issue, h) => ({
         howTo: h.t(
-          `${h.pasteInHead} No WordPress, o Yoast/Rank Math preenche isso na aba "Social" de cada página. A imagem ideal tem 1200x630 px. Teste a prévia em developers.facebook.com/tools/debug.`,
-          `${h.pasteInHead} On WordPress, Yoast/Rank Math fill this in on each page's "Social" tab. The ideal image is 1200x630 px. Test the preview at developers.facebook.com/tools/debug.`,
+          `${h.pasteIn("social")} Mantivemos as tags que a página já tem e completamos as que faltam. Onde aparece ${OG_IMAGE_PLACEHOLDER.pt}, coloque o endereço de uma imagem real de 1200x630 px. Teste a prévia em developers.facebook.com/tools/debug.`,
+          `${h.pasteIn("social")} We kept the tags the page already has and filled in the missing ones. Where you see ${OG_IMAGE_PLACEHOLDER.en}, put the address of a real 1200x630 px image. Test the preview at developers.facebook.com/tools/debug.`,
         ),
         items: perPage(issue, h, h.t("Tags de compartilhamento (Open Graph + Twitter)", "Sharing tags (Open Graph + Twitter)"), (p) => ogBlock(p, h)),
       })) as ExtraGenerator,
@@ -1043,8 +1309,8 @@ export const EXTRA_GENERATORS: Record<string, ExtraGenerator> = {
     howTo: h.t("Adicione aria-label nos botões só de ícone. Exemplos comuns:", "Add aria-label to icon-only buttons. Common examples:"),
     items: perPage(issue, h, h.t("Botões com nome", "Buttons with a name"), (p) =>
       h.t(
-        `${p.buttonsWithoutText} botão(ões) sem nome. Exemplos:\n<button aria-label="Abrir menu">…</button>\n<button aria-label="Buscar">…</button>\n<button aria-label="Fechar">…</button>`,
-        `${p.buttonsWithoutText} button(s) without a name. Examples:\n<button aria-label="Open menu">…</button>\n<button aria-label="Search">…</button>\n<button aria-label="Close">…</button>`,
+        `${plural(p.buttonsWithoutText ?? 0, "botão", "botões")} sem nome. Exemplos:\n<button aria-label="Abrir menu">…</button>\n<button aria-label="Buscar">…</button>\n<button aria-label="Fechar">…</button>`,
+        `${plural(p.buttonsWithoutText ?? 0, "button", "buttons")} without a name. Examples:\n<button aria-label="Open menu">…</button>\n<button aria-label="Search">…</button>\n<button aria-label="Close">…</button>`,
       ),
     "html"),
   }),
@@ -1052,8 +1318,8 @@ export const EXTRA_GENERATORS: Record<string, ExtraGenerator> = {
     howTo: h.t("Ligue cada campo a um rótulo visível:", "Connect each field to a visible label:"),
     items: perPage(issue, h, h.t("Campo com rótulo", "Field with label"), (p) =>
       h.t(
-        `<!-- ${p.inputsWithoutLabel} campo(s) sem rótulo nesta página -->\n<label for="email">E-mail</label>\n<input id="email" name="email" type="email" autocomplete="email">`,
-        `<!-- ${p.inputsWithoutLabel} field(s) without a label on this page -->\n<label for="email">Email</label>\n<input id="email" name="email" type="email" autocomplete="email">`,
+        `<!-- ${plural(p.inputsWithoutLabel ?? 0, "campo", "campos")} sem rótulo nesta página -->\n<label for="email">E-mail</label>\n<input id="email" name="email" type="email" autocomplete="email">`,
+        `<!-- ${plural(p.inputsWithoutLabel ?? 0, "field", "fields")} without a label on this page -->\n<label for="email">Email</label>\n<input id="email" name="email" type="email" autocomplete="email">`,
       ),
     ),
   }),
@@ -1126,7 +1392,11 @@ export const EXTRA_GENERATORS: Record<string, ExtraGenerator> = {
     ),
     items: headerItems(h.t, [["Content-Security-Policy-Report-Only", "default-src 'self' https:; img-src 'self' https: data:; script-src 'self' 'unsafe-inline' https:; style-src 'self' 'unsafe-inline' https:; frame-ancestors 'self'"]]),
   }),
-  "no-referrer-policy": (_i, h) => ({ howTo: h.t(SEND_HEADER.pt, SEND_HEADER.en), items: headerItems(h.t, [["Referrer-Policy", "strict-origin-when-cross-origin"]]) }),
+  "no-referrer-policy": (_i, h) => ({
+    howTo: h.t(
+      `Opcional: sem o cabeçalho, os navegadores já usam strict-origin-when-cross-origin. Para deixar explícito: ${SEND_HEADER.pt}`,
+      `Optional: without the header, browsers already use strict-origin-when-cross-origin. To make it explicit: ${SEND_HEADER.en}`,
+    ), items: headerItems(h.t, [["Referrer-Policy", "strict-origin-when-cross-origin"]]) }),
   "server-version-exposed": (_i, h) => ({
     howTo: h.t("Esconda a versão do software do servidor.", "Hide the server software version."),
     items: [
@@ -1136,7 +1406,7 @@ export const EXTRA_GENERATORS: Record<string, ExtraGenerator> = {
     ],
   }),
   "insecure-cookies": (_i, h) => ({
-    howTo: h.t("Marque os cookies como seguros. No PHP/WordPress, use a configuração abaixo.", "Mark cookies as secure. On PHP/WordPress, use the configuration below."),
+    howTo: h.t("Marque os cookies como seguros (Secure, HttpOnly e SameSite). Use só a opção do seu servidor.", "Mark cookies as secure (Secure, HttpOnly and SameSite). Use only the option for your server."),
     items: [
       { label: h.t("PHP (php.ini ou .htaccess)", "PHP (php.ini or .htaccess)"), kind: "server", code: "session.cookie_secure = 1\nsession.cookie_httponly = 1\nsession.cookie_samesite = \"Lax\"" },
       { label: "Apache (.htaccess)", kind: "server", code: "Header edit Set-Cookie ^(.*)$ \"$1; Secure; HttpOnly; SameSite=Lax\"" },
@@ -1151,7 +1421,10 @@ export const EXTRA_GENERATORS: Record<string, ExtraGenerator> = {
     }),
   }),
   "unsafe-target-blank": (issue, h) => ({
-    howTo: h.t("Adicione rel=\"noopener\" aos links que abrem em nova aba:", "Add rel=\"noopener\" to links that open in a new tab:"),
+    howTo: h.t(
+      "Opcional: navegadores atuais já aplicam noopener sozinhos em target=\"_blank\". Para cobrir navegadores antigos, adicione rel=\"noopener\" aos links que abrem em nova aba:",
+      "Optional: current browsers already apply noopener to target=\"_blank\" on their own. To cover old browsers, add rel=\"noopener\" to links that open in a new tab:",
+    ),
     items: perPage(issue, h, h.t("Link seguro", "Safe link"), (p) => {
       const l = p.links.find((x) => !x.internal);
       return `<a href="${escapeHtml(l?.url ?? "https://...")}" target="_blank" rel="noopener">`;
@@ -1449,14 +1722,23 @@ export const EXTRA_GENERATORS: Record<string, ExtraGenerator> = {
     ],
   }),
   "large-html": (issue, h) => ({
-    howTo: h.t(
-      "Reduza o HTML: mova CSS e JavaScript embutidos para arquivos externos, remova dados JSON grandes da página e pagine listas longas.",
-      "Shrink the HTML: move inline CSS and JavaScript into external files, remove large JSON data from the page and paginate long lists.",
-    ),
+    howTo: h.stack.platform && isHosted(h.stack.platform)
+      ? h.t(
+          `Na plataforma ${platformName(h.stack.platform, h.t)}, o HTML é gerado pela própria plataforma e você não controla esse código. O que está nas suas mãos: tirar da página seções, apps e widgets que não usa, e dividir listas muito longas.`,
+          `On ${platformName(h.stack.platform, h.t)}, the HTML is generated by the platform itself and you don't control that code. What you can do: remove sections, apps and widgets you don't use from the page, and split very long lists.`,
+        )
+      : h.t(
+          "Reduza o HTML: mova CSS e JavaScript embutidos para arquivos externos, remova dados JSON grandes da página e pagine listas longas.",
+          "Shrink the HTML: move inline CSS and JavaScript into external files, remove large JSON data from the page and paginate long lists.",
+        ),
     items: perPage(issue, h, h.t("Tamanho hoje", "Size today"), (p) => {
       const kb = Math.round(p.fetch.bytes / 1024);
+      const wire = Math.round(htmlWireBytes(p) / 1024);
       const inline = Math.round(((p.inlineScriptBytes ?? 0) + (p.inlineStyleBytes ?? 0)) / 1024);
-      return h.t(`${kb} KB de HTML (${inline} KB são código embutido)`, `${kb} KB of HTML (${inline} KB is inline code)`);
+      return h.t(
+        `${wire} KB comprimido na rede, ${kb} KB aberto (${inline} KB são código embutido)`,
+        `${wire} KB compressed over the network, ${kb} KB uncompressed (${inline} KB is inline code)`,
+      );
     }, "text"),
   }),
   "structured-data-invalid": (issue, h) => ({
@@ -1465,6 +1747,119 @@ export const EXTRA_GENERATORS: Record<string, ExtraGenerator> = {
       "The JSON-LD on these pages has a typo (an extra comma, a missing quote) and is ignored entirely. Paste the block into validator.schema.org, fix the reported error and replace it.",
     ),
     items: perPage(issue, h, h.t("Bloco com erro", "Block with error"), (p) => p.jsonLd.filter((j) => !j.valid).map((j) => j.raw.slice(0, 600)).join("\n\n") || null, "text"),
+  }),
+
+  // ----- checks do motor v3 -----
+  "page-blocked-bot": (issue, h) => ({
+    howTo: h.t(
+      "Abra estas páginas no navegador. Se abrirem, o bloqueio é só para robôs: confira na Inspeção de URL do Google Search Console (Testar URL publicada) se o Google também é barrado. Se for, libere o Googlebot no firewall, na CDN ou no plugin de segurança. Se o Google acessa normalmente, não precisa fazer nada.",
+      "Open these pages in the browser. If they load, the block only affects bots: check in Google Search Console's URL Inspection (Test live URL) whether Google is blocked too. If it is, allow Googlebot in the firewall, CDN or security plugin. If Google can access them, nothing needs to change.",
+    ),
+    items: siteText(h.t("Páginas que recusaram o nosso robô", "Pages that refused our crawler"), list(h.t, issue.affectedUrls, 10)),
+  }),
+  "site-root-down": (issue, h) => {
+    const target = h.htmlPages.find((p) => p.depth === 0)?.url ?? h.crawl.origin;
+    const root = issue.affectedUrls[0] ?? `${h.crawl.origin}/`;
+    return {
+      howTo: h.t(
+        `Quem digita só o domínio cai numa página de erro. Coloque a raiz no ar de novo ou redirecione-a com 301 para a página principal do site. ${h.redirectWhere}`,
+        `Anyone who types just the domain lands on an error page. Bring the root back online or redirect it with a 301 to the site's main page. ${h.redirectWhere}`,
+      ),
+      items: [h.redirectItem(root, h.t("Redirecionamento da raiz para a página principal", "Redirect from the root to the main page"), root, target)],
+    };
+  },
+  "robots-4xx": (_issue, h) => ({
+    howTo: h.t(
+      `O endereço ${h.crawl.origin}/robots.txt responde ${h.crawl.robots.status}. Se o site tem um robots.txt, faça esse endereço responder 200 com o arquivo (confira firewall, proteção contra robôs e o plano da hospedagem). Se não precisa de regras, deixe responder 404 e declare o sitemap no Google Search Console.${h.tip("robots")}`,
+      `${h.crawl.origin}/robots.txt responds ${h.crawl.robots.status}. If the site has a robots.txt, make that address return 200 with the file (check the firewall, bot protection and hosting plan). If you don't need rules, let it return 404 and submit the sitemap in Google Search Console.${h.tip("robots")}`,
+    ),
+    items: [{ label: h.t("robots.txt mínimo", "Minimal robots.txt"), kind: "file", code: `User-agent: *\nDisallow:\n\nSitemap: ${h.sitemapUrl()}` }],
+  }),
+  "sitemap-declared-broken": (issue, h) => {
+    const ok = h.crawl.sitemap.sources.find((s) => s.origin === "guess" && s.status >= 200 && s.status < 300 && !s.error && !s.notSitemap);
+    return {
+      howTo: ok
+        ? h.t(
+            `No robots.txt, troque a linha Sitemap que aponta para o endereço quebrado por esta, com o sitemap que achamos funcionando.${h.tip("robots")}`,
+            `In robots.txt, replace the Sitemap line pointing to the broken address with this one, using the working sitemap we found.${h.tip("robots")}`,
+          )
+        : h.t(
+            `O sitemap declarado no robots.txt responde com erro e não achamos outro funcionando. Faça o sitemap voltar a responder 200 (gere de novo pelo plugin ou pela plataforma) e depois confira se a linha Sitemap do robots.txt aponta para ele.${h.tip("sitemap")}`,
+            `The sitemap declared in robots.txt responds with an error and we found no other working one. Make the sitemap return 200 again (regenerate it with the plugin or platform), then check that the robots.txt Sitemap line points to it.${h.tip("sitemap")}`,
+          ),
+      items: ok
+        ? [{ label: h.t("Linha para o robots.txt", "Line for robots.txt"), kind: "file", code: `Sitemap: ${ok.url}` }]
+        : siteText(h.t("Sitemap declarado com erro", "Declared sitemap with an error"), list(h.t, issue.affectedUrls)),
+    };
+  },
+  "sitemap-child-error": (issue, h) => ({
+    howTo: h.t(
+      `Abra cada arquivo abaixo no navegador. Se der erro, veja o plugin ou a rota que gera esse sitemap e faça-o responder 200; se o arquivo não deve mais existir, tire-o do índice de sitemaps.${h.tip("sitemap")}`,
+      `Open each file below in the browser. If it errors, check the plugin or route that generates that sitemap and make it return 200; if the file shouldn't exist anymore, remove it from the sitemap index.${h.tip("sitemap")}`,
+    ),
+    items: siteText(h.t("Sitemaps com erro", "Sitemaps with errors"), list(h.t, issue.affectedUrls, 10)),
+  }),
+  "soft-404-redirect": (issue, h) => ({
+    howTo: h.t(
+      "Endereços que não existem devem responder 404. Procure a regra que manda \"toda página não encontrada para a home\" (plugin de redirecionamento, regra genérica no servidor ou na plataforma) e desative. Redirecione só endereços antigos que têm uma página equivalente.",
+      "Addresses that don't exist should return 404. Find the rule that sends \"every page not found to the home page\" (redirect plugin, catch-all rule on the server or platform) and turn it off. Only redirect old addresses that have an equivalent page.",
+    ),
+    items: siteText(h.t("Endereço inventado que testamos", "Made-up address we tested"), issue.affectedUrls[0] ?? ""),
+  }),
+  "sitemap-lastmod-generated": (_issue, h) => ({
+    howTo: h.t(
+      `O <lastmod> de cada URL deve ser a data da última mudança real daquela página. Se o sitemap é gerado por plugin ou pela plataforma, veja se ele tem opção de usar a data de modificação do conteúdo; se não tiver essa informação, é melhor tirar o <lastmod> do que repetir a hora da geração.${h.tip("sitemap")}`,
+      `Each URL's <lastmod> should be the date that page really last changed. If a plugin or the platform generates the sitemap, see if it can use the content's modified date; if that information isn't available, removing <lastmod> is better than repeating the generation time.${h.tip("sitemap")}`,
+    ),
+    items: siteText(h.t("Sitemap", "Sitemap"), h.sitemapUrl()),
+  }),
+  "thank-you-indexable": (issue, h) => ({
+    howTo: h.t(
+      `Coloque noindex nestas páginas e tire-as do sitemap.${h.tip("noindex")}`,
+      `Add noindex to these pages and remove them from the sitemap.${h.tip("noindex")}`,
+    ),
+    items: perPage(issue, h, h.t("Tag para o <head>", "Tag for the <head>"), () => '<meta name="robots" content="noindex">'),
+  }),
+  "hreflang-to-noindex": (issue, h) => ({
+    howTo: h.t(
+      "Para cada par abaixo, decida: se a versão traduzida deve aparecer no Google, tire o noindex dela; se não deve, tire a linha hreflang que aponta para ela (nas duas páginas do par).",
+      "For each pair below, decide: if the translated version should show on Google, remove its noindex; if it shouldn't, remove the hreflang line pointing to it (on both pages of the pair).",
+    ),
+    items: perPage(issue, h, h.t("hreflang para página noindex", "hreflang to a noindex page"), (p) => {
+      const lines = p.hreflang
+        .filter((x) => {
+          const t = h.byUrl.get(new URL(x.href, p.url).href);
+          return !!t && !!(t.metaRobots && /noindex|none/i.test(t.metaRobots) || t.xRobotsTag && /noindex|none/i.test(t.xRobotsTag));
+        })
+        .map((x) => `<link rel="alternate" hreflang="${escapeHtml(x.lang)}" href="${escapeHtml(x.href)}">`);
+      return lines.length ? lines.join("\n") : null;
+    }, "text"),
+  }),
+  "h1-js-only": (issue, h) => ({
+    howTo: h.t(
+      "Abra cada página no navegador. Se ela mostra um título principal, faça ele sair já no HTML do servidor (renderização no servidor ou geração estática), sem depender do JavaScript. Se não mostra, acrescente um H1 que resuma a página, como o sugerido abaixo.",
+      "Open each page in the browser. If it shows a main heading, make it come in the server HTML (server rendering or static generation), without depending on JavaScript. If it doesn't, add an H1 that sums up the page, like the one suggested below.",
+    ),
+    items: perPage(issue, h, h.t("Título principal sugerido", "Suggested main heading"), (p) => `<h1>${escapeHtml(pageTopic(p, h.brand))}</h1>`),
+  }),
+  "schema-article-wrong-type": (issue, h) => ({
+    howTo: h.t(
+      "Nestas páginas, troque o bloco Article (que está sem título) pelo tipo que combina com a página, ou apague o bloco. Se o bloco vem de um plugin de SEO, mude o tipo de conteúdo da página nas configurações de schema dele.",
+      "On these pages, replace the Article block (which has no headline) with the type that fits the page, or delete the block. If an SEO plugin adds it, change the page's content type in its schema settings.",
+    ),
+    items: perPage(issue, h, h.t("Bloco sugerido no lugar do Article", "Suggested block instead of Article"), (p) =>
+      `<script type="application/ld+json">\n${JSON.stringify({ "@context": "https://schema.org", "@type": p.depth === 0 ? "WebSite" : "CollectionPage", name: pageTopic(p, h.brand), url: p.url }, null, 2)}\n</script>`,
+    ),
+  }),
+  "schema-type-missing": (issue, h) => ({
+    howTo: h.t(
+      "Em cada bloco JSON-LD listado, troque \"type\" por \"@type\" e acrescente \"@context\": \"https://schema.org\" no começo. Depois teste em search.google.com/test/rich-results.",
+      "In each listed JSON-LD block, change \"type\" to \"@type\" and add \"@context\": \"https://schema.org\" at the start. Then test it at search.google.com/test/rich-results.",
+    ),
+    items: perPage(issue, h, h.t("Tipos sem @type", "Types without @type"), (p) => {
+      const types = [...new Set(p.jsonLdUntyped ?? [])];
+      return types.length ? types.map((t) => `"type": "${t}"  →  "@context": "https://schema.org", "@type": "${t}"`).join("\n") : null;
+    }, "text"),
   }),
 
   // ----- velocidade real (PageSpeed) -----
@@ -1499,7 +1894,6 @@ export function extraSnippet(issueId: string, page: PageData | undefined, crawl:
 
 /** Checks v2 cuja correção é escrever texto (ganham também o prompt de redação). */
 export const EXTRA_CONTENT_CHECKS = [
-  "title-same-as-h1",
   "description-same-as-title",
   "title-keyword-stuffing",
   "h1-too-long",

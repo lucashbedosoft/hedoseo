@@ -2,13 +2,68 @@
  * Ampliação v2: peso e carregamento (scripts, CSS, DOM, cache) e imagens.
  * Os números de imagens/JS/CSS vêm de uma amostra checada por HEAD (crawl.resources).
  */
-import type { ResourceStatus } from "../crawler/types";
+import type { ImageRef, PageData, ResourceStatus } from "../crawler/types";
 import type { L } from "../lang";
+import { timingFinding } from "./performance";
 import { pagesWhere, v2, type CheckContext } from "./types";
 
 const KB = 1024;
 const RASTER = /\.(jpe?g|png|gif|bmp|tiff?)(\?|$)/i;
 const SKIP_IMG = (src: string) => !src || src.startsWith("data:") || /\.svg(\?|$)/i.test(src);
+
+/** O arquivo que o navegador baixa para a imagem (candidato do srcset/<picture>); dados antigos: o src. */
+const shown = (i: ImageRef) => i.effectiveSrc ?? i.src;
+
+/**
+ * Endereços de imagem que algum navegador de fato baixa. O src de reserva de um <img srcset> (ex.: o
+ * w=3840 do next/image) não entra: medir ele mostraria um peso que ninguém baixa.
+ */
+function downloadedImages(ctx: CheckContext): Set<string> {
+  const out = new Set<string>();
+  for (const p of ctx.htmlPages) for (const i of p.images) out.add(shown(i));
+  return out;
+}
+
+/**
+ * Serviços que entregam WebP/AVIF sozinhos quando o navegador aceita (o arquivo pode terminar em .jpg):
+ * otimizador do Next.js/Vercel, imgix/DatoCMS (auto=format), Cloudinary (f_auto), Shopify, Wix (enc_avif).
+ */
+const NEGOTIATED_FORMAT = /\/_next\/image\?|\/_vercel\/image\?|[?&]auto=[^&]*format|[?&]format=auto|[,/_]f_auto\b|[?&]fm=(webp|avif)|cdn\.shopify\.com|\/cdn\/shop\/|enc_(avif|webp)/i;
+
+/** Recurso do próprio site (mesmo domínio ou subdomínio dele): o dono consegue mudar a configuração. */
+function ownResource(url: string, origin: string): boolean {
+  try {
+    const host = (u: string) => new URL(u).hostname.toLowerCase().replace(/^www\./, "");
+    const h = host(url);
+    const base = host(origin);
+    return h === base || h.endsWith(`.${base}`);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * A imagem que deve ser o banner da página (candidata a LCP), se ela estiver com loading="lazy".
+ * Ordem: a que o site marcou com fetchpriority="high"; a pré-carregada com <link rel="preload">;
+ * senão, a primeira imagem grande do topo (antes da segunda seção, fora de menu, rodapé, tabela e
+ * depoimento, e que não é ícone, avatar, logo ou selo). Sem medir no navegador, é uma suspeita.
+ */
+export function lazyHeroImage(p: PageData): ImageRef | null {
+  const imgs = p.images.filter((i) => !SKIP_IMG(shown(i)));
+  const high = imgs.find((i) => i.fetchPriority === "high");
+  if (high) return high.lazy ? high : null;
+  const preload = new Set(p.preloadImages ?? []);
+  if (preload.size) {
+    const isPre = (i: ImageRef) => preload.has(shown(i)) || preload.has(i.src);
+    const pre = imgs.find((i) => isPre(i) && i.heroCandidate !== false);
+    if (pre) return pre.lazy ? pre : null;
+    // o arquivo pré-carregado não é uma <img> da página (fundo em CSS): o banner já está priorizado
+    if (!imgs.some(isPre)) return null;
+  }
+  // dados antigos (sem heroCandidate): primeira imagem fora de cabeçalho, menu e rodapé
+  const first = imgs.find((i) => i.heroCandidate ?? !i.inChrome);
+  return first?.lazy ? first : null;
+}
 
 function resources(ctx: CheckContext, kind: ResourceStatus["kind"], pred: (r: ResourceStatus, url: string) => boolean) {
   const out: [string, ResourceStatus][] = [];
@@ -80,11 +135,23 @@ export const assetChecks = [
   v2({
     id: "large-dom",
     category: "performance",
-    severity: "warning",
+    // não é fator de ranqueamento: só pesa se o INP real estiver ruim (MDN, Vercel e g1 passam no INP)
+    severity: "notice",
     title: "Página com elementos HTML demais (> 1.500)",
-    description: "Páginas com muitos elementos ficam lentas para desenhar e responder ao toque, principalmente no celular (afeta o INP).",
-    recommendation: "Simplifique o layout: menos divs aninhadas, carregue listas longas por partes.",
-    run: (ctx) => pagesWhere(ctx, (p) => (p.domElements ?? 0) > 1500),
+    description: "Páginas com muitos elementos podem demorar para desenhar e responder ao toque em celulares fracos (INP). Não é fator de ranqueamento: só vale mexer se o INP medido no PageSpeed estiver ruim.",
+    recommendation: "Se o INP estiver ruim, simplifique o layout: menos divs aninhadas, carregue listas longas por partes.",
+    run: (ctx) => {
+      const pages = ctx.htmlPages.filter((p) => (p.domElements ?? 0) > 1500).sort((a, b) => (b.domElements ?? 0) - (a.domElements ?? 0));
+      if (!pages.length) return { affectedUrls: [] };
+      const ex = pages.slice(0, 3);
+      return {
+        affectedUrls: pages.map((p) => p.url),
+        description: {
+          pt: `Páginas com mais de 1.500 elementos HTML (${ex.map((p) => `${p.url}: ${(p.domElements ?? 0).toLocaleString("pt-BR")}`).join("; ")}). Muitos elementos podem demorar para desenhar e responder ao toque em celulares fracos (INP). Não é fator de ranqueamento: só vale mexer se o INP medido no PageSpeed estiver ruim.`,
+          en: `Pages with more than 1,500 HTML elements (${ex.map((p) => `${p.url}: ${(p.domElements ?? 0).toLocaleString("en-US")}`).join("; ")}). Many elements can be slow to draw and respond to taps on low-end phones (INP). It isn't a ranking factor: only worth changing if the INP measured in PageSpeed is poor.`,
+        },
+      };
+    },
   }),
   v2({
     id: "slow-page-download",
@@ -93,7 +160,7 @@ export const assetChecks = [
     title: "Página demora mais de 3 segundos para baixar",
     description: "Só o HTML da página levou mais de 3 s para chegar. Somado a imagens e scripts, o visitante espera ainda mais.",
     recommendation: "Ative cache de página/CDN e reduza o tamanho do HTML.",
-    run: (ctx) => pagesWhere(ctx, (p) => p.fetch.totalMs > 3000),
+    run: (ctx) => timingFinding(ctx, "total", 3000),
   }),
   v2({
     id: "too-many-requests",
@@ -128,14 +195,17 @@ export const assetChecks = [
     category: "performance",
     severity: "warning",
     title: "JavaScript e CSS sem compressão",
-    description: "Estes arquivos chegam sem gzip/brotli, gastando até 70% mais banda.",
+    description: "Estes arquivos do seu site chegam sem gzip/brotli, gastando até 70% mais banda.",
     recommendation: "Ative gzip ou brotli no servidor ou CDN para .js e .css.",
-    run: (ctx) =>
-      resourceFinding(
-        [...resources(ctx, "script", (r) => r.status === 200 && !r.encoding && (r.bytes ?? 0) > 2 * KB), ...resources(ctx, "style", (r) => r.status === 200 && !r.encoding && (r.bytes ?? 0) > 2 * KB)],
-        { pt: "Arquivos sem compressão.", en: "Uncompressed files." },
+    run: (ctx) => {
+      // só arquivos do próprio site: scripts de terceiros (AdSense, chat, pixel) o dono não controla
+      const plain = (r: ResourceStatus, u: string) => r.status === 200 && !r.encoding && (r.bytes ?? 0) > 2 * KB && ownResource(u, ctx.crawl.origin);
+      return resourceFinding(
+        [...resources(ctx, "script", plain), ...resources(ctx, "style", plain)],
+        { pt: "Arquivos do site sem compressão.", en: "Site files without compression." },
         kb,
-      ),
+      );
+    },
   }),
   v2({
     id: "no-browser-cache",
@@ -160,7 +230,7 @@ export const assetChecks = [
     recommendation: "Corrija o endereço do arquivo ou remova a referência.",
     run: (ctx) =>
       resourceFinding(
-        [...resources(ctx, "script", (r) => r.status === 404 || r.status === 410 || r.status >= 500), ...resources(ctx, "style", (r) => r.status === 404 || r.status === 410 || r.status >= 500)],
+        [...resources(ctx, "script", (r) => r.status === 404 || r.status === 410 || (r.status >= 500 && r.status <= 599)), ...resources(ctx, "style", (r) => r.status === 404 || r.status === 410 || (r.status >= 500 && r.status <= 599))],
         { pt: "Arquivos que responderam com erro.", en: "Files that responded with an error." },
         (r) => ` (${r.status})`,
       ),
@@ -170,12 +240,19 @@ export const assetChecks = [
   v2({
     id: "img-broken",
     category: "images",
-    severity: "critical",
+    severity: "warning",
     title: "Imagens quebradas",
     description: "A página mostra imagens que não existem mais (erro 404 ou servidor fora). O visitante vê um ícone de imagem quebrada.",
     recommendation: "Suba a imagem de novo, corrija o endereço ou remova a tag <img>.",
-    run: (ctx) =>
-      resourceFinding(resources(ctx, "image", (r) => r.status === 404 || r.status === 410 || r.status >= 500), { pt: "Imagens que responderam com erro.", en: "Images that responded with an error." }, (r) => ` (${r.status})`),
+    run: (ctx) => {
+      // só o arquivo que o navegador baixa: um src de reserva quebrado com srcset bom ninguém vê
+      const used = downloadedImages(ctx);
+      return resourceFinding(
+        resources(ctx, "image", (r, u) => used.has(u) && (r.status === 404 || r.status === 410 || (r.status >= 500 && r.status <= 599))),
+        { pt: "Imagens que responderam com erro.", en: "Images that responded with an error." },
+        (r) => ` (${r.status})`,
+      );
+    },
   }),
   v2({
     id: "img-too-heavy",
@@ -183,8 +260,19 @@ export const assetChecks = [
     severity: "warning",
     title: "Imagens pesadas (> 200 KB)",
     description: "Imagens grandes são o principal motivo de site lento no celular e pioram o LCP (Core Web Vitals).",
-    recommendation: "Redimensione para o tamanho exibido e comprima (WebP/AVIF, qualidade 75-80). No WordPress, plugins como Smush ou ShortPixel fazem isso sozinhos.",
-    run: (ctx) => resourceFinding(resources(ctx, "image", (r) => (r.bytes ?? 0) > 200 * KB), { pt: "Imagens com mais de 200 KB.", en: "Images over 200 KB." }, kb),
+    recommendation: "Redimensione para o tamanho exibido e comprima (WebP/AVIF, qualidade 75-80). Plugins e CDNs de imagem fazem isso sozinhos.",
+    run: (ctx) => {
+      // mede a versão que um computador baixa (candidato do srcset ou WebP/AVIF do <picture>)
+      const used = downloadedImages(ctx);
+      // serviço que escolhe o formato pelo navegador (auto=format): sem pedir como navegador, vem o
+      // PNG/JPEG original (Nubank: 713 KB em PNG, 23 KB em AVIF). Só vale o peso medido em WebP/AVIF.
+      const trusted = (r: ResourceStatus, u: string) => !NEGOTIATED_FORMAT.test(u) || /image\/(webp|avif)/i.test(r.contentType ?? "");
+      return resourceFinding(
+        resources(ctx, "image", (r, u) => used.has(u) && trusted(r, u) && (r.bytes ?? 0) > 200 * KB),
+        { pt: "Imagens com mais de 200 KB.", en: "Images over 200 KB." },
+        kb,
+      );
+    },
   }),
   v2({
     id: "img-legacy-format",
@@ -194,30 +282,61 @@ export const assetChecks = [
     description: "WebP e AVIF deixam a mesma imagem 25% a 50% mais leve, e todos os navegadores atuais suportam.",
     recommendation: "Converta as imagens para WebP ou AVIF (ou ative a conversão automática na CDN).",
     run: (ctx) => {
-      const found = resources(ctx, "image", (r, u) => r.status === 200 && (/image\/(jpeg|png|gif|bmp)/i.test(r.contentType ?? "") || (!r.contentType && RASTER.test(u))) && (r.bytes ?? 50 * KB) > 30 * KB);
-      if (found.length) return resourceFinding(found, { pt: "Imagens que poderiam ser WebP/AVIF.", en: "Images that could be WebP/AVIF." }, kb);
-      // sem amostra de recursos: usa a extensão do arquivo no HTML
-      return pagesWhere(ctx, (p) => p.images.filter((i) => RASTER.test(i.src)).length >= 3);
+      const used = downloadedImages(ctx);
+      const found = resources(
+        ctx,
+        "image",
+        (r, u) =>
+          used.has(u) &&
+          !NEGOTIATED_FORMAT.test(u) &&
+          r.status === 200 &&
+          (/image\/(jpeg|png|gif|bmp)/i.test(r.contentType ?? "") || (!r.contentType && RASTER.test(u))) &&
+          (r.bytes ?? 50 * KB) > 30 * KB,
+      );
+      // com amostra de imagens checadas, vale o que a amostra mostrou (o nome .png pode vir como WebP)
+      const sampled = [...(ctx.crawl.resources?.values() ?? [])].some((r) => r.kind === "image");
+      if (found.length || sampled) return resourceFinding(found, { pt: "Imagens que poderiam ser WebP/AVIF.", en: "Images that could be WebP/AVIF." }, kb);
+      // sem amostra de recursos: usa a extensão do arquivo que o navegador baixa
+      return pagesWhere(ctx, (p) => p.images.filter((i) => RASTER.test(shown(i)) && !NEGOTIATED_FORMAT.test(shown(i))).length >= 3);
     },
   }),
   v2({
     id: "img-no-dimensions",
     category: "images",
     severity: "notice",
-    title: "Imagens sem largura e altura definidas",
-    description: "Sem width e height, a página \"pula\" quando a imagem carrega (piora o CLS, uma das Core Web Vitals) e o visitante clica no lugar errado.",
-    recommendation: "Coloque width e height (o tamanho original) em cada <img>; o CSS continua deixando a imagem responsiva.",
-    run: (ctx) => pagesWhere(ctx, (p) => p.images.filter((i) => !SKIP_IMG(i.src) && i.hasDimensions === false).length >= 2),
+    title: "Imagens sem largura e altura no HTML",
+    description: "Estas imagens não têm width e height no HTML nem tamanho no atributo style. Se o CSS do site não reservar o espaço delas, a página \"pula\" quando a imagem carrega (piora o CLS).",
+    recommendation: "Coloque width e height (o tamanho original) em cada <img>; o CSS continua deixando a imagem responsiva. Se o CSS já reserva o espaço (aspect-ratio na classe), pode ignorar.",
+    run: (ctx) => {
+      // na página medida pelo Google, o lh-image-aspect (que lê o CSS de verdade) já responde isso
+      const measured = ctx.crawl.pageSpeed?.url;
+      return pagesWhere(ctx, (p) => p.url !== measured && p.images.filter((i) => !SKIP_IMG(shown(i)) && !i.decorative && i.hasDimensions === false).length >= 2);
+    },
   }),
   v2({
     id: "img-first-lazy",
     category: "images",
-    severity: "warning",
-    title: "Primeira imagem da página com carregamento tardio",
-    description: "A primeira imagem (geralmente o banner) tem loading=\"lazy\". Ela é a maior coisa da tela e só começa a baixar depois de tudo, atrasando o LCP.",
-    recommendation: "Tire loading=\"lazy\" da primeira imagem (e coloque fetchpriority=\"high\" nela).",
-    // primeira imagem do conteúdo (fora de cabeçalho, menu e rodapé, onde ficam logo e ícones)
-    run: (ctx) => pagesWhere(ctx, (p) => !!p.images.find((i) => !SKIP_IMG(i.src) && !i.inChrome)?.lazy),
+    severity: "notice",
+    title: "Imagem do topo da página com carregamento tardio",
+    description: "A imagem que parece ser o banner do topo tem loading=\"lazy\". Se ela aparece na primeira tela, o navegador só começa a baixar depois do resto, e o maior elemento da tela (LCP) demora mais.",
+    recommendation: "Se essa imagem aparece sem rolar a página, tire o loading=\"lazy\" dela e coloque fetchpriority=\"high\". Se ela fica mais abaixo, pode ignorar.",
+    run: (ctx) => {
+      // na página medida pelo Google, o lh-lcp-image (medição real) já diz isso: não repete o palpite
+      const measured = ctx.crawl.pageSpeed?.url;
+      const found = ctx.htmlPages
+        .filter((p) => p.url !== measured)
+        .map((p) => [p, lazyHeroImage(p)] as const)
+        .filter((x): x is readonly [PageData, ImageRef] => !!x[1]);
+      if (!found.length) return { affectedUrls: [] };
+      const ex = found.slice(0, 3).map(([p, i]) => `${p.url} → ${shown(i)}`).join("; ");
+      return {
+        affectedUrls: found.map(([p]) => p.url),
+        description: {
+          pt: `A imagem que parece ser o banner do topo tem loading="lazy". Se ela aparece na primeira tela, o navegador só começa a baixar depois do resto, e o maior elemento da tela (LCP) demora mais. Exemplos: ${ex}`,
+          en: `The image that looks like the top banner has loading="lazy". If it shows on the first screen, the browser only starts downloading it after everything else, and the largest element on the screen (LCP) takes longer. Examples: ${ex}`,
+        },
+      };
+    },
   }),
   v2({
     id: "img-not-responsive",
@@ -225,7 +344,7 @@ export const assetChecks = [
     severity: "notice",
     title: "Imagens sem versões para celular (srcset)",
     description: "Sem srcset, o celular baixa a mesma imagem enorme do computador.",
-    recommendation: "Use srcset/sizes ou <picture> para servir tamanhos menores no celular (WordPress já faz isso nas imagens do editor).",
+    recommendation: "Use srcset/sizes ou <picture> para servir tamanhos menores no celular.",
     run: (ctx) => pagesWhere(ctx, (p) => p.images.filter((i) => RASTER.test(i.src) && i.responsive === false).length >= 3),
   }),
   v2({
@@ -249,10 +368,11 @@ export const assetChecks = [
   v2({
     id: "img-empty-src",
     category: "images",
-    severity: "warning",
-    title: "Imagens sem endereço (src vazio)",
-    description: "Tags <img> sem src fazem o navegador pedir a própria página de novo e mostram um espaço quebrado.",
-    recommendation: "Preencha o src ou remova a tag.",
-    run: (ctx) => pagesWhere(ctx, (p) => p.images.some((i) => !i.src.trim())),
+    severity: "notice",
+    title: "Imagens com src vazio",
+    description: "Há tags <img src=\"\"> sem endereço nem srcset. É HTML inválido: se o script que deveria preencher a imagem falhar, o visitante vê o ícone de imagem quebrada.",
+    recommendation: "Preencha o src, use um placeholder (data-src para lazy-load) ou remova a tag.",
+    // só src="" escrito no HTML; <img> sem src e com data-src é placeholder de lazy-load, não erro
+    run: (ctx) => pagesWhere(ctx, (p) => p.images.some((i) => i.emptySrc ?? !i.src.trim())),
   }),
 ];

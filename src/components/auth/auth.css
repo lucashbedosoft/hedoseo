@@ -6,6 +6,8 @@
   background: radial-gradient(closest-side, rgba(var(--brass-rgb), 0.09), transparent);
 }
 .hp .auth-grid { position: relative; display: grid; grid-template-columns: 1fr minmax(0, 480px); gap: 80px; align-items: center; }
+/* No HTML o cartão (com o h1) vem antes do texto de apoio (h2); no computador o texto fica à esquerda. */
+.hp .auth-grid .auth-intro { order: -1; }
 .hp .auth-single { position: relative; display: grid; justify-items: center; }
 .hp .auth-single .auth-card { width: 100%; max-width: 480px; }
 
@@ -35,8 +37,10 @@
 .hp .auth-tabs a:hover { color: var(--ivory); }
 .hp .auth-tabs a[aria-current="page"] { color: var(--ivory); }
 .hp .auth-tabs a[aria-current="page"]::after { transform: scaleX(1); }
-.hp .auth-back { display: inline-block; font-size: 14px; color: var(--stone); transition: color 0.45s ease; }
+.hp .auth-back { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 14px; color: var(--stone); transition: color 0.45s ease; }
 .hp .auth-back:hover { color: var(--ivory); }
+.hp .auth-card h1:focus { outline: none; }
+.hp .auth-sub strong { font-weight: 500; color: var(--ivory); }
 
 .hp .notice { margin-top: 22px; padding: 14px 16px; font-size: 14.5px; line-height: 1.5; border-left: 2px solid; }
 .hp .notice.err { border-color: #d9826b; background: rgba(217, 130, 107, 0.1); color: #f0c4b6; }
@@ -44,16 +48,51 @@
 
 .hp .auth-form { display: grid; gap: 20px; margin-top: 28px; }
 .hp .field { display: grid; gap: 10px; }
+/* Borda com 3,7:1 e texto de exemplo com 5,4:1 sobre o fundo do campo (WCAG 1.4.11 e 1.4.3) */
 .hp .field input {
-  width: 100%; min-height: 52px; padding: 0 16px; border: 1px solid var(--hair-2); border-radius: 0;
+  width: 100%; min-height: 52px; padding: 0 16px; border: 1px solid rgba(var(--ivory-rgb), 0.45); border-radius: 0;
   background: rgba(20, 19, 17, 0.6); color: var(--ivory); font: 400 16px/1 var(--body);
   transition: border-color 0.35s ease, background-color 0.35s ease;
 }
-.hp .field input::placeholder { color: rgba(var(--ivory-rgb), 0.32); }
+.hp .field input::placeholder { color: rgba(var(--ivory-rgb), 0.58); opacity: 1; }
 .hp .field input:hover { border-color: var(--stone); }
-.hp .field input:focus { outline: none; border-color: var(--brass); background: var(--bg); }
+.hp .field input:focus { outline: none; border-color: var(--brass); background: var(--bg); box-shadow: 0 0 0 1px var(--brass); }
 .hp .field input:-webkit-autofill { -webkit-text-fill-color: var(--ivory); box-shadow: 0 0 0 100px var(--bg) inset; caret-color: var(--ivory); }
+.hp .field input[aria-invalid="true"] { border-color: #d9826b; }
+.hp .field input[aria-invalid="true"]:focus { box-shadow: 0 0 0 1px #d9826b; }
+.hp .field .hint { margin-top: -2px; font-size: 14px; line-height: 1.45; color: var(--stone); }
+.hp .field .field-err { margin-top: -2px; font-size: 14px; line-height: 1.45; color: #e89680; }
+
+/* Senha com o botão "mostrar" dentro do campo */
+.hp .pw { position: relative; }
+.hp .pw input { padding-right: 56px; }
+.hp .pw-toggle {
+  position: absolute; top: 0; right: 0; bottom: 0; width: 52px; display: grid; place-items: center;
+  border: 0; background: none; color: var(--stone); cursor: pointer; transition: color 0.35s ease;
+}
+.hp .pw-toggle:hover, .hp .pw-toggle[aria-pressed="true"] { color: var(--ivory); }
+.hp .pw-toggle:focus-visible { outline-offset: -6px; }
+.hp .pw-toggle svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+
 .hp .auth-form .btn { margin-top: 6px; }
+.hp .auth-terms { font-size: 13.5px; line-height: 1.55; color: var(--stone); }
+.hp .auth-terms a, .hp .auth-sent a { color: var(--ivory); text-decoration: underline; text-decoration-color: rgba(var(--brass-rgb), 0.7); text-underline-offset: 3px; }
+.hp .auth-terms a:hover { text-decoration-color: var(--ivory); }
+
+/* Depois de enviado o link (ou criada a conta com confirmação por e-mail): o formulário some */
+.hp .auth-sent { display: grid; gap: 14px; margin-top: 6px; }
+.hp .auth-sent .notice { margin-top: 16px; }
+.hp .auth-sent-to { font-size: 15px; color: var(--stone); overflow-wrap: anywhere; }
+.hp .auth-sent-to strong { font-weight: 500; color: var(--ivory); }
+.hp .auth-sent .btn { margin-top: 8px; }
+
+/* "Entrar com o Google" (só aparece com AUTH_GOOGLE_ENABLED=1) */
+.hp .auth-oauth { margin-top: 28px; }
+.hp .auth-oauth .btn { gap: 12px; }
+.hp .auth-oauth .g-logo { width: 18px; height: 18px; stroke: none; }
+.hp .auth-or { display: flex; align-items: center; gap: 14px; margin-top: 22px; font-size: 13px; color: var(--stone); }
+.hp .auth-or::before, .hp .auth-or::after { content: ""; flex: 1; height: 1px; background: var(--hair-2); }
+.hp .auth-or + .auth-form { margin-top: 18px; }
 
 .hp .auth-alt { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 12px; margin-top: 22px; font-size: 14.5px; color: var(--stone); }
 .hp .auth-alt a { color: var(--ivory); border-bottom: 1px solid var(--hair-2); transition: border-color 0.35s ease; }
@@ -61,11 +100,12 @@
 
 @media (max-width: 1000px) {
   .hp .auth-grid { grid-template-columns: 1fr; gap: 48px; max-width: 560px; margin: 0 auto; }
-  .hp .auth-card { order: -1; }
+  .hp .auth-grid .auth-intro { order: 0; }
   .hp .auth-intro h2 { font-size: clamp(30px, 6vw, 40px); }
 }
 @media (max-width: 760px) {
-  .hp .auth-main { padding: 40px 0 80px; }
+  /* O cabeçalho tem 64 px e fica por cima (position: absolute): o cartão começa abaixo dele. */
+  .hp .auth-main { padding: 88px 0 80px; }
   .hp .auth-card { padding: 28px 20px 34px; }
   .hp .auth-card h1 { margin-top: 24px; }
 }

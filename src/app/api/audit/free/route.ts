@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { runAudit } from "@/lib/audit";
+import { PLANS } from "@/lib/billing/plans";
 import { auditErrorResponse } from "@/lib/audit-errors";
 import { normalizeInputUrl } from "@/lib/crawler/url";
 import { toFreePreview } from "@/lib/free-preview";
@@ -53,7 +54,7 @@ export async function POST(req: Request) {
     );
   }
   try {
-    const report = await runAudit(parsed.data.url, {}, {}, lang);
+    const report = await runAudit(parsed.data.url, { maxPages: PLANS.free.limits.maxPagesPerAudit }, {}, lang);
     await track("audit_free");
     const preview = toFreePreview(report);
     // Resumo assinado: volta no formulário de e-mail e vira o relatório enviado (ver lib/leads.ts).

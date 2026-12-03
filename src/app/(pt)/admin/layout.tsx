@@ -5,7 +5,7 @@ import { SiteFoot, SiteTop } from "@/components/hedo/chrome";
 import { hedoFonts } from "@/components/hedo/fonts";
 
 export const metadata: Metadata = {
-  title: "Métricas — Hedoseo",
+  title: "Métricas",
   robots: { index: false, follow: false },
 };
 

@@ -7,6 +7,33 @@ const og = (p: PageData, k: string) => p.social?.[k]?.trim() || "";
 const shareable = (ctx: CheckContext, pred: (p: PageData) => boolean) => pagesWhere(ctx, (p) => isIndexable(p) && pred(p));
 const header = (p: PageData | undefined, k: string) => p?.fetch.headers[k] ?? null;
 
+/**
+ * Forma comparável de uma URL: acentos e %C3%A9 viram a mesma coisa, host em minúsculas, sem porta
+ * padrão, sem # e sem barra final. "https://site.com/a-marca/" e "https://Site.com/a-marca" são iguais.
+ */
+export function sameUrlKey(raw: string, base: string): string {
+  try {
+    const u = new URL(raw.trim(), base);
+    u.hash = "";
+    let path = u.pathname;
+    try {
+      path = decodeURIComponent(path);
+    } catch {
+      // %xx inválido: compara como está
+    }
+    path = path.normalize("NFC").replace(/\/+$/, "");
+    let search = u.search;
+    try {
+      search = decodeURIComponent(search);
+    } catch {
+      // idem
+    }
+    return `${u.protocol}//${u.host.toLowerCase()}${path}${search}`;
+  } catch {
+    return raw.trim().replace(/\/+$/, "");
+  }
+}
+
 function homeHeaderMissing(ctx: CheckContext, pred: (h: Record<string, string>) => boolean) {
   return homeIf(ctx, (p) => p.url.startsWith("https:") && pred(p.fetch.headers));
 }
@@ -60,8 +87,8 @@ export const socialA11ySecurityChecks = [
       shareable(ctx, (p) => {
         const u = og(p, "og:url");
         if (!u) return false;
-        const strip = (x: string) => x.replace(/\/$/, "");
-        return strip(u) !== strip(p.canonical ?? p.url) && strip(u) !== strip(p.url);
+        const o = sameUrlKey(u, p.url);
+        return o !== sameUrlKey(p.canonical ?? p.url, p.url) && o !== sameUrlKey(p.url, p.url);
       }),
   }),
   v2({
@@ -167,7 +194,20 @@ export const socialA11ySecurityChecks = [
     recommendation: "Redirecione todo acesso http:// para https:// com 301.",
     run: ({ crawl }) => {
       const h = crawl.probes?.http;
-      return { affectedUrls: h && h.status === 200 && h.finalUrl.startsWith("http:") ? [h.url] : [] };
+      if (!h || h.status !== 200 || !h.finalUrl.startsWith("http:")) return { affectedUrls: [] };
+      // http:// responde 200, mas a página aponta a canonical para https:// e o https:// manda HSTS:
+      // o Google indexa o https e o navegador que já visitou o site vai direto para ele. Falta só o 301.
+      const hsts = !!crawl.pages[0]?.fetch.headers["strict-transport-security"];
+      if (h.canonical?.startsWith("https://") && hsts)
+        return {
+          affectedUrls: [h.url],
+          severity: "warning",
+          description: {
+            pt: `A versão http:// (${h.url}) responde 200 em vez de redirecionar. O estrago é pequeno: a página aponta a canonical para https:// e o site manda HSTS, então o Google fica com a versão https e quem já visitou o site é levado a ela. Falta só o redirecionamento 301 para quem chega pela primeira vez.`,
+            en: `The http:// version (${h.url}) returns 200 instead of redirecting. The damage is small: the page's canonical points to https:// and the site sends HSTS, so Google keeps the https version and returning visitors are taken to it. Only the 301 redirect for first-time visitors is missing.`,
+          },
+        };
+      return { affectedUrls: [h.url] };
     },
   }),
   v2({
@@ -260,8 +300,10 @@ export const socialA11ySecurityChecks = [
     category: "security",
     severity: "notice",
     title: "Sem Referrer-Policy",
-    description: "Sem essa política, o endereço completo das suas páginas (com parâmetros) pode ser enviado a outros sites.",
-    recommendation: "Envie Referrer-Policy: strict-origin-when-cross-origin.",
+    // desde 2021 Chrome, Firefox e Safari já usam strict-origin-when-cross-origin quando o site não diz nada
+    advisory: true,
+    description: "O site não declara Referrer-Policy. Os navegadores atuais já usam um padrão seguro (outros sites só recebem o domínio, não o endereço completo), então isto é só uma garantia a mais.",
+    recommendation: "Se quiser deixar explícito, envie Referrer-Policy: strict-origin-when-cross-origin.",
     run: (ctx) => homeHeaderMissing(ctx, (h) => !h["referrer-policy"]),
   }),
   v2({
@@ -306,8 +348,10 @@ export const socialA11ySecurityChecks = [
     category: "security",
     severity: "notice",
     title: "Links externos em nova aba sem rel=\"noopener\"",
-    description: "Links target=\"_blank\" para outros sites sem noopener deixam o site de destino controlar a sua aba em navegadores antigos.",
-    recommendation: "Adicione rel=\"noopener\" aos links que abrem em nova aba.",
+    // Chrome 88+, Firefox 79+ e Safari 12.1+ já aplicam noopener em target=_blank por padrão
+    advisory: true,
+    description: "Há links target=\"_blank\" para outros sites sem rel=\"noopener\". Os navegadores atuais já protegem a sua aba nesses links por padrão; o risco fica só em navegadores muito antigos.",
+    recommendation: "Se quiser garantir também nos navegadores antigos, adicione rel=\"noopener\" aos links que abrem em nova aba.",
     run: (ctx) => pagesWhere(ctx, (p) => (p.unsafeBlankLinks ?? 0) > 0),
   }),
 

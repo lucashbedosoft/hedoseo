@@ -1,25 +1,35 @@
+import { countByImpact } from "./loss";
 import type { AuditReport, FreeAuditPreview, Issue, Severity } from "./report-types";
 
 /** [SUPOSIÇÃO] Quantos problemas a auditoria grátis mostra por completo. */
 export const FREE_ISSUE_LIMIT = 3;
 
+/** Conta só problemas: dicas (advisory) não são problema e ficam à parte. */
 function countBySeverity(issues: Issue[]) {
   const out: Record<Severity, number> = { critical: 0, warning: 0, notice: 0 };
-  for (const i of issues) out[i.severity]++;
-  return { issues: issues.length, ...out };
+  const problems = issues.filter((i) => !i.advisory);
+  for (const i of problems) out[i.severity]++;
+  return { issues: problems.length, ...out };
 }
 
-/** Corta o relatório completo na prévia grátis. `report.issues` já vem em ordem de prioridade. */
+/**
+ * Corta o relatório completo na prévia grátis. `report.issues` já vem em ordem de prioridade
+ * (problemas antes das dicas). Os detalhes vão só para os primeiros problemas; dicas nunca ocupam
+ * esse espaço.
+ */
 export function toFreePreview(report: AuditReport, limit = FREE_ISSUE_LIMIT): FreeAuditPreview {
-  const shown = report.issues.slice(0, limit);
-  const hidden = report.issues.slice(limit);
+  const problems = report.issues.filter((i) => !i.advisory);
+  const tips = report.issues.filter((i) => i.advisory);
+  const shown = problems.slice(0, limit);
+  const hidden = [...problems.slice(limit), ...tips];
   return {
     url: report.url,
     scannedAt: report.scannedAt,
     pagesCrawled: report.pagesCrawled,
     score: report.score,
     categories: report.categories,
-    totals: countBySeverity(report.issues),
+    totals: { ...countBySeverity(report.issues), advisory: tips.length },
+    impact: countByImpact(problems),
     topIssues: shown.map((i) => ({
       id: i.id,
       category: i.category,
@@ -29,13 +39,20 @@ export function toFreePreview(report: AuditReport, limit = FREE_ISSUE_LIMIT): Fr
       recommendation: i.recommendation,
       affectedCount: i.affectedUrls.length,
       exampleUrl: i.affectedUrls[0] ?? null,
+      ...(i.impact && { impact: i.impact }),
     })),
-    // Dos demais vai só o nome e a gravidade: a pessoa vê a lista inteira do que foi achado,
-    // mas a explicação, as páginas e a correção ficam para depois do cadastro.
-    otherIssues: hidden.map((i) => ({ severity: i.severity, category: i.category, title: i.title })),
+    // Dos demais vai só o nome, a gravidade e o impacto: a pessoa vê a lista inteira do que foi
+    // achado, mas a explicação, as páginas e a correção ficam para depois do cadastro.
+    otherIssues: hidden.map((i) => ({
+      severity: i.severity,
+      category: i.category,
+      title: i.title,
+      ...(i.impact && { impact: i.impact }),
+      ...(i.advisory && { advisory: true }),
+    })),
     locked: countBySeverity(hidden),
     geo: report.geo,
-    loss: report.loss && { minBRL: report.loss.minBRL, maxBRL: report.loss.maxBRL, headline: report.loss.headline },
+    ...(report.loss && { loss: { minBRL: report.loss.minBRL, maxBRL: report.loss.maxBRL, headline: report.loss.headline } }),
     checksRun: report.checksRun,
     planAdvice: report.planAdvice,
     lang: report.lang,

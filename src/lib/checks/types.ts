@@ -19,6 +19,10 @@ export interface CheckFinding {
    * Use `{ pt, en }` para sair nos dois idiomas; uma string só vale para o português.
    */
   description?: string | L;
+  /** Gravidade menor que a do check quando os dados mostram um caso mais brando (ex.: HSTS já protege). */
+  severity?: Severity;
+  /** Vira dica (sem peso na nota) quando os dados mostram que o caso não atrapalha. */
+  advisory?: boolean;
 }
 
 /**
@@ -39,11 +43,16 @@ export interface Check {
    * como "problema novo" algo que só passou a ser verificado agora.
    */
   since?: number;
+  /**
+   * Dica, não problema: boa prática sem efeito comprovado no ranking (ex.: llms.txt). Sai no
+   * relatório como sugestão, sem tirar pontos nem entrar na perda estimada.
+   */
+  advisory?: boolean;
   run(ctx: CheckContext): CheckFinding | Promise<CheckFinding>;
 }
 
 /** Versão atual do conjunto de checks. Suba quando adicionar checks em lote. */
-export const ENGINE_VERSION = 2;
+export const ENGINE_VERSION = 3;
 
 export function defineCheck(check: Check): Check {
   return check;
@@ -57,11 +66,12 @@ export function toIssue(check: Check, finding: CheckFinding, lang: Lang = "pt"):
   return {
     id: check.id,
     category: check.category,
-    severity: check.severity,
+    severity: finding.severity ?? check.severity,
     title: en?.title ?? check.title,
     description: dynamic ?? en?.description ?? check.description,
     affectedUrls: [...new Set(finding.affectedUrls)],
     recommendation: en?.recommendation ?? check.recommendation,
+    ...((finding.advisory ?? check.advisory) && { advisory: true }),
   };
 }
 

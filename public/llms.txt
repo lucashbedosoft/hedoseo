@@ -1,33 +1,57 @@
 # Hedoseo
 
-> Ferramenta de SEO em português. Faz a auditoria técnica de um site, mostra quanto cada erro custa em R$ por mês e entrega a correção pronta, com código para colar e prompts para IA.
+> Ferramenta de SEO técnico feita no Brasil, em português e em inglês. Faz a auditoria de um site, explica o impacto de cada problema e entrega a correção pronta, com código para colar e prompts para IA.
 
-A Hedoseo analisa indexação, títulos, links, velocidade, segurança, celular, dados estruturados e o preparo do site para buscas com IA (GEO): /llms.txt, Schema JSON-LD e liberação de GPTBot, ClaudeBot e Google-Extended no robots.txt.
+A Hedoseo analisa indexação, títulos, links, velocidade, segurança, celular, dados estruturados e o acesso técnico das IAs ao site (GEO): /llms.txt, Schema JSON-LD e robôs como GPTBot, ClaudeBot e Google-Extended no robots.txt. Ela não consulta as IAs e não promete posição no Google.
+
+A auditoria é feita pelo robô Hedoseo-Bot, só quando alguém pede (ou na reauditoria semanal de quem assina). Detalhes em https://hedoseo.com.br/bot.
 
 ## Páginas principais
 
 - [Início](https://hedoseo.com.br/): o que é a Hedoseo e análise grátis do site
-- [Auditoria de SEO grátis](https://hedoseo.com.br/auditoria): analisa um site e mostra a nota, os problemas e a perda estimada
-- [Planos e preços](https://hedoseo.com.br/precos): Grátis, Starter (R$ 50/mês), Pro (R$ 127/mês) e Agência (R$ 297/mês)
+- [Auditoria de SEO grátis](https://hedoseo.com.br/auditoria): analisa um site e mostra a nota, os problemas e o que corrigir primeiro
+- [Planos e preços](https://hedoseo.com.br/precos): Grátis, Starter (R$ 50/mês ou R$ 390/ano), Pro (R$ 127/mês ou R$ 990/ano) e Agência (R$ 297/mês ou R$ 1.990/ano)
+- [Sobre a Hedoseo](https://hedoseo.com.br/sobre): quem mantém, o que a auditoria verifica e o que ela não promete
+- [Hedoseo-Bot](https://hedoseo.com.br/bot): o robô da auditoria, quando visita, em que ritmo e como bloquear
+- [Entrar ou criar conta](https://hedoseo.com.br/entrar): conta grátis, sem cartão, para salvar as auditorias
 
 ## Guias
 
 - [Guias de SEO](https://hedoseo.com.br/guia): lista de guias
-- [Auditoria de SEO](https://hedoseo.com.br/guia/auditoria-de-seo)
-- [Como analisar o SEO de um site](https://hedoseo.com.br/guia/como-analisar-o-seo-de-um-site)
-- [Ferramentas de SEO](https://hedoseo.com.br/guia/ferramentas-de-seo)
-- [Checklist de SEO técnico](https://hedoseo.com.br/guia/checklist-seo-tecnico)
-- [Meu site não aparece no Google](https://hedoseo.com.br/guia/site-nao-aparece-no-google)
-- [Como aparecer no Google](https://hedoseo.com.br/guia/como-aparecer-no-google)
-- [Title e meta description](https://hedoseo.com.br/guia/title-e-meta-description)
-- [Site lento e Core Web Vitals](https://hedoseo.com.br/guia/site-lento-core-web-vitals)
-- [Como aparecer no ChatGPT e nas IAs (GEO)](https://hedoseo.com.br/guia/como-aparecer-no-chatgpt)
-
-## Sobre
-
-- [Sobre a Hedoseo](https://hedoseo.com.br/sobre): quem mantém, o que a auditoria verifica e como a perda em R$ é estimada
+- [Auditoria de SEO: o que é e como fazer passo a passo](https://hedoseo.com.br/guia/auditoria-de-seo)
+- [Como analisar o SEO de um site grátis em 5 passos](https://hedoseo.com.br/guia/como-analisar-o-seo-de-um-site)
+- [Ferramentas de SEO: as melhores grátis e pagas em 2026](https://hedoseo.com.br/guia/ferramentas-de-seo)
+- [Checklist de SEO técnico: 25 itens para revisar no seu site](https://hedoseo.com.br/guia/checklist-seo-tecnico)
+- [Meu site não aparece no Google: 9 motivos e como resolver](https://hedoseo.com.br/guia/site-nao-aparece-no-google)
+- [Como aparecer no Google: guia para pequenas empresas](https://hedoseo.com.br/guia/como-aparecer-no-google)
+- [Title e meta description: como escrever para ganhar cliques](https://hedoseo.com.br/guia/title-e-meta-description)
+- [Site lento: como medir e melhorar os Core Web Vitals](https://hedoseo.com.br/guia/site-lento-core-web-vitals)
+- [Como aparecer no ChatGPT, Gemini e Perplexity (GEO)](https://hedoseo.com.br/guia/como-aparecer-no-chatgpt)
 
 ## Legal
 
 - [Termos de uso](https://hedoseo.com.br/termos)
 - [Política de privacidade](https://hedoseo.com.br/privacidade)
+
+## English
+
+Hedoseo is also available in English. Prices are shown in US dollars for reference and charged in Brazilian reais.
+
+- [Home](https://hedoseo.com.br/en): what Hedoseo is, with a free site check
+- [Free SEO audit](https://hedoseo.com.br/en/audit): audits a site and shows the score, the issues and what to fix first
+- [Plans and pricing](https://hedoseo.com.br/en/pricing): Free, Starter, Pro and Agency, monthly or annual
+- [About Hedoseo](https://hedoseo.com.br/en/about): who runs it, what the audit checks and what it doesn't promise
+- [Hedoseo-Bot](https://hedoseo.com.br/en/bot): the audit crawler, when it visits, how fast and how to block it
+- [Log in or sign up](https://hedoseo.com.br/en/login): free account, no card needed, to save your audits
+- [SEO guides](https://hedoseo.com.br/en/guides): list of guides
+- [SEO audit: what it is and how to do one, step by step](https://hedoseo.com.br/en/guides/seo-audit)
+- [How to analyze a website's SEO for free in 5 steps](https://hedoseo.com.br/en/guides/how-to-analyze-website-seo)
+- [SEO tools: the best free and paid options in 2026](https://hedoseo.com.br/en/guides/seo-tools)
+- [Technical SEO checklist: 25 things to review on your site](https://hedoseo.com.br/en/guides/technical-seo-checklist)
+- [Website not showing up on Google: 9 reasons and how to fix them](https://hedoseo.com.br/en/guides/site-not-showing-on-google)
+- [How to show up on Google: a guide for small businesses](https://hedoseo.com.br/en/guides/how-to-show-up-on-google)
+- [Title tags and meta descriptions: how to write them to get clicks](https://hedoseo.com.br/en/guides/title-tag-and-meta-description)
+- [Slow website: how to measure and improve Core Web Vitals](https://hedoseo.com.br/en/guides/slow-website-core-web-vitals)
+- [How to show up on ChatGPT, Gemini and Perplexity (GEO)](https://hedoseo.com.br/en/guides/how-to-show-up-on-chatgpt)
+- [Terms of use](https://hedoseo.com.br/en/terms)
+- [Privacy policy](https://hedoseo.com.br/en/privacy)

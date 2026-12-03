@@ -18,9 +18,10 @@ export const linksExtraChecks = [
     id: "too-many-links",
     category: "links",
     severity: "notice",
-    title: "Links demais na página (> 250)",
-    description: "Com centenas de links, cada um passa pouca força e o visitante se perde.",
-    recommendation: "Enxugue menus e rodapés gigantes; mantenha os links realmente úteis.",
+    advisory: true,
+    title: "Muitos links na página (> 250)",
+    description: "Estas páginas têm mais de 250 links. O Google não tem limite de links por página e isso não é erro; a dica é de usabilidade: menus e rodapés enormes dificultam achar o que importa.",
+    recommendation: "Se os menus e o rodapé estiverem difíceis de usar, enxugue-os e agrupe o resto em páginas de categoria. Se a página é um índice ou mapa do site, pode ignorar.",
     run: (ctx) => pagesWhere(ctx, (p) => (p.outlinks ?? p.links.length) > 250),
   }),
   v2({

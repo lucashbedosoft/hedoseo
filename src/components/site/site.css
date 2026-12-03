@@ -1,7 +1,5 @@
 /* Peças comuns das páginas que usam Shell (guias, 404, retorno). Cores e fontes vêm de src/components/hedo/hedo.css (.hp). */
-.hp .skip { position: absolute; left: 16px; top: -80px; z-index: 100; background: var(--ivory); color: var(--bg); padding: 12px 18px; font-weight: 600; transition: top 0.2s; }
-.hp .skip:focus { top: 16px; }
-.hp main:focus { outline: none; }
+/* o link "pular para o conteúdo" e o foco do <main> ficam em hedo.css, comuns a todas as páginas */
 
 /* ---------- Página simples (404, retorno) ---------- */
 .hp .plain { position: relative; overflow: hidden; padding: 120px 0 140px; }
@@ -15,12 +13,34 @@
 .hp .plain .links { display: grid; gap: 4px; margin-top: 56px; padding-top: 28px; border-top: 1px solid var(--hair); list-style: none; }
 .hp .plain .links a { display: inline-flex; min-height: 44px; align-items: center; color: var(--text-2); border-bottom: 1px solid transparent; transition: color 0.35s ease; }
 .hp .plain .links a:hover { color: var(--ivory); }
+.hp .nf-form { display: grid; gap: 10px; max-width: 560px; margin-top: 40px; }
+.hp .nf-field { display: flex; border: 1px solid var(--hair-2); background: var(--bg); }
+.hp .nf-field:focus-within { border-color: rgba(var(--brass-rgb), 0.75); outline: 2px solid rgba(var(--brass-rgb), 0.3); outline-offset: 2px; }
+.hp .nf-field input { flex: 1; min-width: 0; height: 56px; padding: 0 18px; border: 0; background: transparent; color: var(--ivory); font: 400 16px var(--body); }
+.hp .nf-field input::placeholder { color: var(--stone); opacity: 1; }
+.hp .nf-field input:focus { outline: none; }
+.hp .nf-field .btn { width: auto; min-height: 56px; padding: 0 26px; }
+.hp .plain .actions { margin-top: 28px; }
+.hp .nf-h2 { margin-top: 56px; font: 600 12px/1.3 var(--body); letter-spacing: 0.18em; text-transform: uppercase; color: var(--stone); }
+.hp .nf-h2 + .links { margin-top: 12px; }
+
+/* ---------- Sobre: quem faz ---------- */
+.hp .founder { margin-top: 48px; }
+.hp .founder h2 { font: 400 clamp(26px, 2.6vw, 32px)/1.2 var(--display); }
+.hp .founder-card { display: flex; gap: 28px; align-items: flex-start; margin-top: 20px; padding: 28px; border: 1px solid var(--hair); background: linear-gradient(170deg, var(--surface), var(--bg)); }
+.hp .founder-photo { flex: none; width: 120px; height: 120px; object-fit: cover; }
+.hp .founder-name { font: 400 24px/1.2 var(--display); }
+.hp .founder-meta { margin-top: 6px; font-size: 14px; color: var(--stone); }
+.hp .founder-bio { margin-top: 14px; max-width: 60ch; color: var(--text-2); }
+.hp .founder-links { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 12px; list-style: none; }
+.hp .founder-links a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ivory); text-decoration: underline; text-decoration-color: rgba(var(--brass-rgb), 0.7); text-underline-offset: 3px; }
 
 /* ---------- Guias ---------- */
 .hp .g-main { padding: 88px 0 120px; }
 .hp .g-main .wrap { max-width: 800px; }
-.hp .crumbs { display: flex; flex-wrap: wrap; gap: 8px; font-size: 13.5px; color: var(--stone); }
-.hp .crumbs a { transition: color 0.35s ease; }
+.hp .crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 13.5px; color: var(--stone); }
+/* área de toque de pelo menos 24 px de altura (WCAG 2.5.8) */
+.hp .crumbs a { display: inline-flex; align-items: center; min-height: 32px; transition: color 0.35s ease; }
 .hp .crumbs a:hover { color: var(--ivory); }
 .hp .g-head h1 { margin-top: 22px; font: 300 clamp(36px, 4.6vw, 58px)/1.08 var(--display); letter-spacing: -0.02em; }
 .hp .g-head .g-lead { margin-top: 20px; font-size: 18px; color: var(--stone); max-width: 36em; }
@@ -35,10 +55,14 @@
 .hp .g-card h2 { font: 400 clamp(22px, 2.2vw, 28px)/1.2 var(--display); }
 .hp .g-card p { margin-top: 10px; color: var(--stone); }
 
-.hp .prose { margin-top: 48px; font-size: 18px; line-height: 1.75; color: var(--text-2); }
+/* ~66 caracteres por linha (60ch na Hanken, que é mais estreita que o "0" usado pelo ch) */
+.hp .prose { max-width: 60ch; margin-top: 48px; font-size: 18px; line-height: 1.75; color: var(--text-2); }
 .hp .prose > * + * { margin-top: 1.1em; }
 .hp .prose h2 { margin-top: 2.2em; font: 400 clamp(26px, 2.6vw, 32px)/1.2 var(--display); color: var(--ivory); }
+/* o reset do Tailwind tira o marcador das listas: devolve aqui */
 .hp .prose ul, .hp .prose ol { padding-left: 1.3em; }
+.hp .prose ul { list-style: disc; }
+.hp .prose ol { list-style: decimal; }
 .hp .prose li + li { margin-top: 0.5em; }
 .hp .prose li::marker { color: var(--brass); }
 .hp .prose strong { font-weight: 600; color: var(--ivory); }
@@ -49,7 +73,7 @@
 .hp .faq h2, .hp .more h2 { font: 400 clamp(26px, 2.6vw, 32px)/1.2 var(--display); }
 .hp .faq dl { display: grid; gap: 28px; margin-top: 28px; }
 .hp .faq dt { font-weight: 600; font-size: 17px; }
-.hp .faq dd { margin-top: 8px; color: var(--stone); }
+.hp .faq dd { max-width: 66ch; margin-top: 8px; color: var(--stone); }
 
 .hp .g-cta { position: relative; margin-top: 72px; padding: 40px 40px 44px; background: rgba(var(--brass-rgb), 0.55); --cut: polygon(0 0, 100% 0, 100% calc(100% - 40px), calc(100% - 20px) 100%, 0 100%); clip-path: var(--cut); }
 .hp .g-cta::before { content: ""; position: absolute; inset: 1px; clip-path: var(--cut); background: linear-gradient(170deg, var(--raise), var(--surface)); }
@@ -66,9 +90,50 @@
 .hp .more svg { width: 16px; height: 16px; flex: none; fill: none; stroke: var(--brass); stroke-width: 1.8; }
 
 @media (max-width: 760px) {
-  .hp .plain { padding: 72px 0 96px; }
-  .hp .g-main { padding: 56px 0 88px; }
+  /* o cabeçalho tem 64 px e fica por cima: o conteúdo começa abaixo dele */
+  .hp .plain { padding: 104px 0 96px; }
+  .hp .g-main { padding: 104px 0 88px; }
   .hp .prose { font-size: 17px; }
   .hp .g-card { padding: 24px 22px 30px; }
   .hp .g-cta { padding: 30px 24px 36px; }
+  .hp .nf-field { flex-direction: column; }
+  .hp .nf-field input { flex: none; height: 54px; }
+  .hp .nf-field .btn { width: 100%; }
+  .hp .founder-card { flex-direction: column; padding: 22px 18px; }
 }
+
+/* ---------- Guias em papel: cabeçalho em faixa noite, sumário e convite no meio ---------- */
+.hp .g-main.paper { padding-top: 48px; }
+.hp .g-main.paper .g-card::before { background: var(--surface); }
+.hp .g-main.paper .g-card:hover { background: var(--brass); }
+.hp .g-main.paper .g-cta { background: var(--brass); }
+.hp .g-main.paper .g-cta::before { background: var(--paper-2); }
+.hp .g-main.paper .crumbs a:hover { color: var(--ink); }
+.hp .g-main.paper .prose a { text-decoration-color: var(--brass-ink); }
+.hp .g-toc { max-width: 60ch; margin-top: 32px; padding: 18px 22px; border: 1px solid var(--hair-2); background: var(--surface); }
+.hp .g-toc ol { display: grid; gap: 2px; margin-top: 10px; padding-left: 1.3em; list-style: decimal; font-size: 15.5px; }
+.hp .g-toc li::marker { color: var(--brass); }
+.hp .g-toc a { display: inline-flex; min-height: 30px; align-items: center; color: var(--ink-2); text-decoration: underline; text-decoration-color: var(--hair-2); text-underline-offset: 3px; }
+.hp .g-toc a:hover { color: var(--ink); text-decoration-color: var(--ink); }
+.hp .prose h2 { scroll-margin-top: 24px; }
+.hp .prose .g-cta-mid { margin: 2em 0; padding: 18px 20px; border-left: 3px solid var(--brass); background: var(--paper-2); font-size: 16px; }
+.hp .prose .g-cta-mid p { margin: 0; color: var(--ink-2); }
+.hp .prose .g-cta-mid a { display: inline-flex; align-items: center; min-height: 40px; margin-top: 8px; font-weight: 600; color: var(--ink); }
+@media (max-width: 760px) {
+  .hp .g-main.paper { padding-top: 32px; }
+}
+@media print {
+  .hp .g-toc, .hp .g-cta, .hp .g-cta-mid, .hp .more { display: none; }
+}
+
+/* ---------- Retorno da assinatura ---------- */
+.hp .plain.paper { padding-top: 64px; }
+.hp .plain.paper::before { display: none; }
+.hp .ret-box { margin-top: 32px; padding: 22px 24px; border: 1px solid var(--hair-2); background: var(--surface); }
+.hp .ret-box h2 { font: 400 24px/1.25 var(--display); }
+.hp .ret-box p { margin-top: 8px; color: var(--ink-2); }
+.hp .ret-status { font-weight: 600; color: var(--ink) !important; }
+.hp .ret-status.ok { color: var(--ok) !important; }
+.hp .ret-note { font-size: 14px; }
+.hp .ret-box .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
+.hp .ret-box .actions .btn { width: auto; padding: 0 24px; }
