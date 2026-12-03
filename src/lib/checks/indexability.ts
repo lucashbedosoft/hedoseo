@@ -20,6 +20,10 @@ function sameWithoutQuery(url: string, canonical: string): boolean {
   }
 }
 
+/** Página de erro servida com 200 ("Page not found", /404): noindex nela é o certo. */
+const ERROR_PAGE = (p: { url: string; title: string | null }) =>
+  /\/404\/?$/.test(new URL(p.url).pathname) || /\b404\b|not found|n[ãa]o encontrad|p[áa]gina inexistente/i.test(p.title ?? "");
+
 export const indexabilityChecks = [
   defineCheck({
     id: "noindex",
@@ -28,7 +32,8 @@ export const indexabilityChecks = [
     title: "Páginas marcadas como noindex",
     description: "Estas páginas pedem para não aparecer no Google (meta robots ou cabeçalho X-Robots-Tag).",
     recommendation: "Confirme que é intencional. Se a página deve ranquear, remova o noindex.",
-    run: (ctx) => pagesWhere(ctx, (p) => (isNoindex(p.metaRobots) || isNoindex(p.xRobotsTag)) && !PRIVATE_PATH.test(new URL(p.url).pathname)),
+    run: (ctx) =>
+      pagesWhere(ctx, (p) => (isNoindex(p.metaRobots) || isNoindex(p.xRobotsTag)) && !PRIVATE_PATH.test(new URL(p.url).pathname) && !ERROR_PAGE(p)),
   }),
   defineCheck({
     id: "noindex-in-sitemap",

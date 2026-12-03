@@ -175,10 +175,25 @@ export const schemaChecks: Check[] = [
     title: "Datas em formato inválido nos dados estruturados",
     description: "Datas como \"10/05/2024\" não são entendidas. O schema exige o formato ISO (2024-05-10).",
     recommendation: "Use datas no formato AAAA-MM-DD (ou AAAA-MM-DDTHH:MM:SS-03:00).",
-    run: (ctx) =>
-      pagesWhere(ctx, (p) =>
-        nodes(p).some((n) => DATE_KEYS.some((k) => typeof n.props[k] === "string" && !ISO_DATE.test((n.props[k] as string).trim()))),
-      ),
+    run: (ctx) => {
+      // campo vazio ("dateModified": "") não é data em formato errado: o Google só ignora o campo
+      const bad = (p: PageData) =>
+        nodes(p).flatMap((n) =>
+          DATE_KEYS.filter((k) => typeof n.props[k] === "string" && (n.props[k] as string).trim() !== "" && !ISO_DATE.test((n.props[k] as string).trim())).map(
+            (k) => `${k}: "${String(n.props[k]).trim().slice(0, 40)}"`,
+          ),
+        );
+      const pages = ctx.htmlPages.filter((p) => bad(p).length > 0);
+      if (!pages.length) return { affectedUrls: [] };
+      const ex = [...new Set(pages.flatMap(bad))].slice(0, 3).join(", ");
+      return {
+        affectedUrls: pages.map((p) => p.url),
+        description: {
+          pt: `Datas fora do formato ISO (AAAA-MM-DD) nos dados estruturados: ${ex}. O Google não entende essas datas e ignora o campo.`,
+          en: `Dates outside the ISO format (YYYY-MM-DD) in structured data: ${ex}. Google doesn't understand these dates and ignores the field.`,
+        },
+      };
+    },
   }),
   v2({
     id: "schema-rating-out-of-range",

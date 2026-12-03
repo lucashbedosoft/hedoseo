@@ -155,7 +155,8 @@ export async function crawlSite(input: string, options: Partial<CrawlOptions> = 
     timeoutMs: opts.timeoutMs,
     userAgent: opts.userAgent,
     allowPrivateHosts: opts.allowPrivateHosts,
-    acceptLanguage: opts.acceptLanguage ?? (opts.pageSpeedLocale === "en" ? ACCEPT_LANGUAGE.en : ACCEPT_LANGUAGE.pt),
+    // sem preferência de idioma, como o Googlebot: o relatório vê a versão que o Google indexa
+    acceptLanguage: opts.acceptLanguage ?? ACCEPT_LANGUAGE.googlebot,
   };
   /** Busca uma página; erro de rede ou 5xx ganha uma segunda tentativa (evita nota que oscila). */
   const fetchPage = async (url: string): Promise<FetchResult> => {

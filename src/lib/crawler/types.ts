@@ -397,8 +397,8 @@ export interface CrawlOptions {
   maxSitemaps?: number;
   // ---- motor v3 (crawler) ----
   /**
-   * Accept-Language das páginas. Padrão: conforme o idioma do relatório (pageSpeedLocale):
-   * "pt-BR,pt;q=0.9,en;q=0.8" ou "en-US,en;q=0.9". Nunca "*" (o fetch do Node manda "*" se faltar).
+   * Accept-Language das páginas. Padrão: vazio, como o Googlebot (sites que escolhem o idioma pelo
+   * navegador entregam a versão principal). Nunca "*" (o fetch do Node manda "*" se faltar).
    */
   acceptLanguage?: string;
 }

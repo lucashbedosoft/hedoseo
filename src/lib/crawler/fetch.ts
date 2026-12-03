@@ -14,8 +14,10 @@ export interface FetchOpts {
   /** cabeçalho Accept (padrão: o de um navegador pedindo página) */
   accept?: string;
   /**
-   * Accept-Language (padrão: português do Brasil). Sempre enviado: sem ele o fetch do Node manda
-   * "*", e há sites (web.dev) que respondem a "*" com redirecionamento para idiomas aleatórios.
+   * Accept-Language (padrão: vazio, como o Googlebot, que rastreia sem preferência de idioma).
+   * Sempre enviado: sem ele o fetch do Node manda "*", e há sites (web.dev) que respondem a "*"
+   * com redirecionamento para idiomas aleatórios. Com "pt-BR", web.dev e MDN mandam para a
+   * tradução (?hl=pt-br, /pt-BR/), que não é a versão que o Google indexa como principal.
    */
   acceptLanguage?: string;
 }
@@ -24,7 +26,7 @@ export interface FetchOpts {
 export const ACCEPT_HTML = "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8";
 /** Accept de navegador para imagens (com ele, CDNs entregam WebP/AVIF como para o visitante). */
 export const ACCEPT_IMAGE = "image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8";
-export const ACCEPT_LANGUAGE = { pt: "pt-BR,pt;q=0.9,en;q=0.8", en: "en-US,en;q=0.9" } as const;
+export const ACCEPT_LANGUAGE = { googlebot: "", pt: "pt-BR,pt;q=0.9,en;q=0.8", en: "en-US,en;q=0.9" } as const;
 
 function headersToObject(h: Headers): Record<string, string> {
   const out: Record<string, string> = {};
@@ -89,7 +91,7 @@ export async function fetchUrl(url: string, opts: FetchOpts): Promise<FetchResul
         headers: {
           "user-agent": opts.userAgent,
           accept: opts.accept ?? ACCEPT_HTML,
-          "accept-language": opts.acceptLanguage ?? ACCEPT_LANGUAGE.pt,
+          "accept-language": opts.acceptLanguage ?? ACCEPT_LANGUAGE.googlebot,
           "accept-encoding": "gzip, deflate, br",
         },
       });

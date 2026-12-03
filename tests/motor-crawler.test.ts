@@ -137,18 +137,18 @@ describe("links externos (o mesmo servidor com outro nome de host = outro site)"
 });
 
 describe("cabeçalhos de navegador (web.dev com Accept-Language: *)", () => {
-  it("páginas pedem HTML e o idioma do relatório; nunca '*'", async () => {
+  it("páginas pedem HTML sem preferência de idioma, como o Googlebot; nunca '*'", async () => {
     const site = await startSite({ "/": page(`<a href="/sobre">Sobre</a>`), "/sobre": page("<h1>Sobre</h1>") });
     await audit(site, { maxPages: 2 });
     const pages = site.log.filter((l) => l.method === "GET" && (l.path === "/" || l.path === "/sobre"));
     expect(pages.length).toBeGreaterThan(0);
     for (const l of pages) {
-      expect(l.headers["accept-language"]).toBe("pt-BR,pt;q=0.9,en;q=0.8");
+      expect(l.headers["accept-language"]).toBe("");
       expect(l.headers.accept).toMatch(/^text\/html,application\/xhtml\+xml/);
     }
     site.log.length = 0;
     await audit(site, { maxPages: 2, pageSpeedLocale: "en" });
-    expect(site.log.find((l) => l.path === "/")?.headers["accept-language"]).toBe("en-US,en;q=0.9");
+    expect(site.log.find((l) => l.path === "/")?.headers["accept-language"]).toBe("");
     expect(site.log.every((l) => l.headers["accept-language"] !== "*")).toBe(true);
   });
 
