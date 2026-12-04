@@ -1047,7 +1047,7 @@ window.HEDO_T = {
     images: 'Images', social: 'Social', accessibility: 'Accessibility', 'ai-search': 'AI search' },
   SEV: { critical: 'Critical', warning: 'Warning', notice: 'Notice' },
   IMPACT: { high: 'High impact', medium: 'Medium impact', low: 'Low impact' },
-  GEO: { pass: 'Ready', warn: 'Partial', fail: 'Fix', unknown: 'No data' },
+  GEO: { pass: 'Ready', warn: 'Partial', fail: 'Fix', unknown: 'No data', optional: 'Optional' },
   tip: 'Tip',
   verdict: n => n >= 90 ? 'Excellent' : n >= 75 ? 'Good, needs tweaks' : n >= 50 ? 'Needs attention' : 'Critical',
   plural: (n, one, many) => n.toLocaleString('en-US') + ' ' + (n === 1 ? one : many),
@@ -1290,7 +1290,7 @@ window.HEDO_T = {
         : '';
     const geo = r.geo
       ? '<p class="rep-sub">' + R.geoTitle + '</p><p class="rep-sub-note">' + esc(R.geoNote(r.geo.passed, r.geo.total)) + '</p><ul class="rows geo">' +
-        r.geo.items.map(i => '<li><span class="chips"><span class="' + i.status + ' dot">' + T.GEO[i.status] + '</span></span><span><b>' + esc(i.label) + '</b>' +
+        r.geo.items.map(i => '<li><span class="chips"><span class="' + i.status + ' dot">' + T.GEO[i.optional && i.status === 'warn' ? 'optional' : i.status] + '</span></span><span><b>' + esc(i.label) + '</b>' +
           '<span class="d">' + esc(i.detail) + '</span></span></li>').join('') + '</ul>'
       : '';
     const L = r.locked || { issues: 0 };

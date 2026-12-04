@@ -158,6 +158,18 @@ function blocked(crawl: CrawlResult, agents: string[]): string[] {
 function searchBotsItem(crawl: CrawlResult, lang: Lang): GeoItem {
   const t = tr(lang);
   const base = { id: "robots-ai-search", label: t("robots.txt libera os robôs de busca das IAs", "robots.txt allows AI search crawlers") };
+  // Sem robots.txt nada bloqueia as IAs, mas dizer "robots.txt libera" contradiz o problema "robots.txt ausente".
+  if (!crawl.robots.exists) {
+    return {
+      ...base,
+      label: t("Sem robots.txt (robôs de busca das IAs liberados por padrão)", "No robots.txt (AI search crawlers allowed by default)"),
+      status: "pass",
+      detail: t(
+        "O site não tem robots.txt, então os robôs do ChatGPT, do Perplexity e do Claude podem ler o site por padrão. Criar um robots.txt torna essa regra explícita.",
+        "The site has no robots.txt, so the ChatGPT, Perplexity and Claude crawlers can read it by default. Adding a robots.txt makes the rule explicit.",
+      ),
+    };
+  }
   const b = blocked(crawl, GEO_SEARCH_BOTS.map((x) => x.agent));
   if (!b.length) {
     return {
@@ -183,6 +195,17 @@ function searchBotsItem(crawl: CrawlResult, lang: Lang): GeoItem {
 function trainingBotsItem(crawl: CrawlResult, lang: Lang): GeoItem {
   const t = tr(lang);
   const base = { id: "robots-ai-training", label: t("Robôs de treino de IA (opcional)", "AI training crawlers (optional)"), optional: true };
+  if (!crawl.robots.exists) {
+    return {
+      ...base,
+      label: t("Sem robots.txt (robôs de treino de IA liberados por padrão, opcional)", "No robots.txt (AI training crawlers allowed by default, optional)"),
+      status: "pass",
+      detail: t(
+        "Sem robots.txt, GPTBot, ClaudeBot e Google-Extended podem ler o site por padrão: o conteúdo pode entrar no treino dos modelos. Para impedir isso, crie um robots.txt.",
+        "With no robots.txt, GPTBot, ClaudeBot and Google-Extended can read the site by default: the content may be used to train the models. To prevent that, create a robots.txt.",
+      ),
+    };
+  }
   const b = blocked(crawl, GEO_TRAINING_BOTS);
   if (!b.length) {
     return {

@@ -108,6 +108,7 @@ const COPY = {
       text: "Conferimos robots.txt, llms.txt e dados estruturados. Não consultamos as IAs: isto mostra se o acesso técnico está liberado. As correções estão na lista, na área Busca com IA.",
       ready: "itens prontos",
       status: { pass: "Pronto", warn: "Parcial", fail: "Corrigir", unknown: "Sem dados" },
+      optionalMissing: "Opcional",
     },
     next: "Próximo passo",
     nextItems: {
@@ -194,6 +195,7 @@ const COPY = {
       text: "We check robots.txt, llms.txt and structured data. We don't query the AI tools: this shows whether technical access is open. The fixes are in the list, under AI search.",
       ready: "items ready",
       status: { pass: "Ready", warn: "Partial", fail: "Fix", unknown: "No data" },
+      optionalMissing: "Optional",
     },
     next: "Next step",
     nextItems: {
@@ -442,7 +444,7 @@ function GeoBlock({ geo, lang }: { geo: GeoSummary; lang: Lang }) {
       <ul>
         {geo.items.map((i) => (
           <li key={i.id} className={`geo-${i.status}`}>
-            <span className="geo-tag">{g.status[i.status]}</span>
+            <span className="geo-tag">{i.optional && i.status === "warn" ? g.optionalMissing : g.status[i.status]}</span>
             <div>
               <b>{i.label}</b>
               <p>{i.detail}</p>
