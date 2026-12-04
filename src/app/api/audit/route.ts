@@ -4,6 +4,7 @@ import { runAudit } from "@/lib/audit";
 import { auditErrorResponse } from "@/lib/audit-errors";
 import { getBilling } from "@/lib/billing";
 import { billingErrorResponse } from "@/lib/billing/http";
+import { reportForOwner } from "@/lib/billing/muted-site";
 import { normalizeInputUrl } from "@/lib/crawler/url";
 import { saveAudit, upsertSite } from "@/lib/history/save";
 import { getCurrentUser } from "@/lib/supabase/server";
@@ -101,7 +102,9 @@ export async function POST(req: Request) {
       parsed.data.business,
       lang,
     );
-    const visible = applyFixAccess(report, plan.id, lang);
+    // Logado: a visão do dono tira os avisos que ele silenciou neste site (o histórico guarda o relatório inteiro)
+    const accessible = applyFixAccess(report, plan.id, lang);
+    const visible = session ? await reportForOwner(billing, session.id, accessible) : accessible;
     await track("audit", { plan: plan.id });
     const headers = {
       "x-plan": plan.id,

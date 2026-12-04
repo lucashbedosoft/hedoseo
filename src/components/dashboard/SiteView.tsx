@@ -3,6 +3,8 @@ import { notFound, redirect } from "next/navigation";
 import { Report } from "@/components/report/Report";
 import { compareAudits } from "@/lib/history/compare";
 import type { AuditRow, SiteRow } from "@/lib/history/save";
+import { getBilling } from "@/lib/billing";
+import { reportForOwner } from "@/lib/billing/muted-site";
 import { PLANS } from "@/lib/billing/plans";
 import { PRICES_USD } from "@/lib/billing/prices-usd";
 import { href } from "@/lib/i18n";
@@ -109,6 +111,16 @@ export async function SiteView({ id, lang }: { id: string; lang: Lang }) {
   ]);
   const rows = (history ?? []) as HistoryRow[];
   const [last, prev] = (latestTwo ?? []) as AuditRow[];
+  // Avisos silenciados saem da nota e da lista; se o banco de cobrança falhar, o relatório aparece inteiro
+  const accessible = last ? applyFixAccess(last.report, plan, lang) : null;
+  let ownerReport = accessible;
+  if (accessible) {
+    try {
+      ownerReport = await reportForOwner(getBilling(), user.id, accessible);
+    } catch (err) {
+      console.error("[painel] avisos silenciados indisponíveis", err);
+    }
+  }
   const comparison = last && prev ? compareAudits(prev.report, last.report) : null;
 
   return (
@@ -172,7 +184,7 @@ export async function SiteView({ id, lang }: { id: string; lang: Lang }) {
           )}
 
           <div className="site-report">
-            <Report report={applyFixAccess(last.report, plan, lang)} showHead={false} lang={lang} />
+            <Report report={ownerReport ?? last.report} showHead={false} lang={lang} />
           </div>
 
           <h2 className="app-h2">{t.history}</h2>

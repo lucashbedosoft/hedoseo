@@ -432,6 +432,8 @@
 .hp .r-group summary b { font: 400 18px/1.3 var(--display); }
 .hp .r-group summary small { font-size: 13px; color: var(--stone); }
 .hp .r-group > .r-list { padding: 0 8px 8px; }
+.hp .r-mute { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.hp .r-mute .side-note { margin: 0; }
 .hp .paper .r-geo { background: var(--surface); }
 .hp .r-next-grid { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
 .hp .r-next-grid .btn { width: auto; min-height: 46px; padding: 0 20px; }

@@ -254,4 +254,19 @@ export class PostgresBillingStore implements BillingStore {
       select data from stripe_events where email = ${email} and processed_at is null order by created_at`;
     return rows.map((r) => reviveStripeEvent(r.data));
   }
+
+  async listMutedIssues(accountId: string, siteHost: string) {
+    const rows = await this.sql<{ check_id: string }[]>`
+      select check_id from muted_issues where account_id = ${accountId} and site_host = ${siteHost} order by check_id`;
+    return rows.map((r) => r.check_id);
+  }
+  async muteIssue(accountId: string, siteHost: string, checkId: string) {
+    await this.sql`
+      insert into muted_issues (account_id, site_host, check_id) values (${accountId}, ${siteHost}, ${checkId})
+      on conflict do nothing`;
+  }
+  async unmuteIssue(accountId: string, siteHost: string, checkId: string) {
+    await this.sql`
+      delete from muted_issues where account_id = ${accountId} and site_host = ${siteHost} and check_id = ${checkId}`;
+  }
 }
