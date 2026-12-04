@@ -52,12 +52,11 @@ export default function Terms() {
       <h2>4. Plans and payment</h2>
       <p>
         Plans, limits and prices are listed on the <Link href={href("en", "pricing")}>pricing page</Link>. The Free plan
-        doesn&apos;t require a card. Paid plans are processed by Kiwify and charged in Brazilian reais (BRL), with instant activation:
+        doesn&apos;t require a card. On this English site, paid plans are processed by Stripe and charged in US dollars (USD), with
+        instant activation. The subscription renews automatically (every month, or once a year on the annual plan) until you
+        cancel, and you can cancel at any time in the Stripe customer portal, which you can open from your dashboard.
+        (Customers in Brazil pay in reais through Kiwify on the Portuguese site, under the terms published there.)
       </p>
-      <ul>
-        <li>by card, the subscription renews on its own (monthly, or once a year on annual) until you cancel;</li>
-        <li>by Pix (Brazil&apos;s instant payment system), a payment unlocks the paid period (30 days, or 1 year on annual).</li>
-      </ul>
       <p>
         If your card is in another currency, your card issuer sets the exchange rate and any fees. If a plan&apos;s price
         changes, we will email you at least 30 days in advance, and the new price only applies from your next renewal.
@@ -65,7 +64,7 @@ export default function Terms() {
 
       <h2>5. Cancellation and refunds</h2>
       <p>
-        You can cancel at any time, from your dashboard or by writing to <Mail />. Your plan stays active until the end of
+        You can cancel at any time, from your dashboard (through the Stripe customer portal) or by writing to <Mail />. Your plan stays active until the end of
         the period you already paid for and then reverts to Free.
       </p>
       <p>

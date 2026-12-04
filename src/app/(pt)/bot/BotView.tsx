@@ -1,18 +1,12 @@
 import Link from "next/link";
 import { Shell } from "@/components/site/Shell";
 import { Mail } from "@/components/site/Legal";
+import { formatBudget } from "@/lib/billing/format";
 import { BOT_FACTS, BOT_PATH, BOT_UPDATED } from "@/content/bot";
 import { formatDate, formatNumber, href } from "@/lib/i18n";
 import type { Lang } from "@/lib/lang";
 import { SITE_URL, organizationJsonLd } from "@/lib/site";
 import "./bot.css";
-
-/** Prazo da auditoria em texto: "45 segundos", "4,5 minutos". */
-function duration(seconds: number, lang: Lang): string {
-  if (seconds < 90) return lang === "en" ? `${seconds} seconds` : `${seconds} segundos`;
-  const min = formatNumber(seconds / 60, lang === "en" ? "en" : "pt-BR", 1);
-  return lang === "en" ? `${min} minutes` : `${min} minutos`;
-}
 
 /** Lista "250, 1.000 ou 2.500" / "250, 1,000 or 2,500". */
 function list(nums: number[], lang: Lang): string {
@@ -128,8 +122,8 @@ function Portuguese() {
           maior plano). Cada pedido espera no máximo {f.timeoutSeconds} segundos pela resposta.
         </li>
         <li>
-          A auditoria inteira tem prazo: {duration(f.freeBudgetSeconds, "pt")} na grátis e até{" "}
-          {duration(f.maxBudgetSeconds, "pt")} nos planos maiores. Terminado o prazo, o robô para, mesmo que falte
+          A auditoria inteira tem prazo: {formatBudget(f.freeBudgetMs)} na grátis e até{" "}
+          {formatBudget(f.maxBudgetMs)} nos planos maiores. Terminado o prazo, o robô para, mesmo que falte
           página.
         </li>
         <li>
@@ -222,8 +216,8 @@ function English() {
           plan). Each request waits at most {f.timeoutSeconds} seconds for a response.
         </li>
         <li>
-          The whole audit has a time limit: {duration(f.freeBudgetSeconds, "en")} for a free audit and up to{" "}
-          {duration(f.maxBudgetSeconds, "en")} on the larger plans. When time is up, the crawler stops, even if pages are
+          The whole audit has a time limit: {formatBudget(f.freeBudgetMs)} for a free audit and up to{" "}
+          {formatBudget(f.maxBudgetMs)} on the larger plans. When time is up, the crawler stops, even if pages are
           left.
         </li>
         <li>

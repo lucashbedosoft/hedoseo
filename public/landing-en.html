@@ -36,12 +36,12 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <!-- JSON-LD: Organization equal to organizationJsonLd() (src/lib/site.ts); Service + Offer as on /auditoria
      (no SoftwareApplication: Google asks for ratings or reviews, and we won't make them up). Prices from
-     src/lib/billing/plans.ts, charged in BRL. -->
+     src/lib/billing/prices-usd.ts, charged in USD through Stripe. -->
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[
 {"@type":"Organization","@id":"https://hedoseo.com.br/#org","name":"Hedoseo","url":"https://hedoseo.com.br/","logo":{"@type":"ImageObject","url":"https://hedoseo.com.br/logo.png","width":512,"height":512},"email":"suporte@hedoseo.com.br","contactPoint":{"@type":"ContactPoint","contactType":"customer support","email":"suporte@hedoseo.com.br","availableLanguage":["Portuguese","English"]}},
 {"@type":"WebSite","@id":"https://hedoseo.com.br/en#site","name":"Hedoseo","alternateName":"Hedoseo SEO","url":"https://hedoseo.com.br/en","inLanguage":"en","publisher":{"@id":"https://hedoseo.com.br/#org"},"description":"SEO tool with a free technical SEO audit, the likely impact of each issue and a ready-to-paste fix."},
 {"@type":"WebPage","@id":"https://hedoseo.com.br/en#page","url":"https://hedoseo.com.br/en","name":"Free SEO audit","inLanguage":"en","isPartOf":{"@id":"https://hedoseo.com.br/en#site"},"about":{"@id":"https://hedoseo.com.br/en#service"},"publisher":{"@id":"https://hedoseo.com.br/#org"}},
-{"@type":"Service","@id":"https://hedoseo.com.br/en#service","name":"Hedoseo: technical SEO audit","serviceType":"Technical SEO audit","url":"https://hedoseo.com.br/en","description":"Technical SEO audit: indexing, titles, broken links, speed, HTTPS, structured data and AI crawler access, with a ready-to-paste fix for each issue.","provider":{"@id":"https://hedoseo.com.br/#org"},"offers":[{"@type":"Offer","name":"Free","price":"0","priceCurrency":"BRL"},{"@type":"Offer","name":"Starter (monthly)","price":"50.00","priceCurrency":"BRL"},{"@type":"Offer","name":"Starter (yearly)","price":"390.00","priceCurrency":"BRL"},{"@type":"Offer","name":"Pro (monthly)","price":"127.00","priceCurrency":"BRL"},{"@type":"Offer","name":"Pro (yearly)","price":"990.00","priceCurrency":"BRL"},{"@type":"Offer","name":"Agency (monthly)","price":"297.00","priceCurrency":"BRL"},{"@type":"Offer","name":"Agency (yearly)","price":"1990.00","priceCurrency":"BRL"}]}
+{"@type":"Service","@id":"https://hedoseo.com.br/en#service","name":"Hedoseo: technical SEO audit","serviceType":"Technical SEO audit","url":"https://hedoseo.com.br/en","description":"Technical SEO audit: indexing, titles, broken links, speed, HTTPS, structured data and AI crawler access, with a ready-to-paste fix for each issue.","provider":{"@id":"https://hedoseo.com.br/#org"},"offers":[{"@type":"Offer","name":"Free","price":"0","priceCurrency":"USD"},{"@type":"Offer","name":"Starter (monthly)","price":"9.00","priceCurrency":"USD"},{"@type":"Offer","name":"Starter (yearly)","price":"70.00","priceCurrency":"USD"},{"@type":"Offer","name":"Pro (monthly)","price":"24.00","priceCurrency":"USD"},{"@type":"Offer","name":"Pro (yearly)","price":"189.00","priceCurrency":"USD"},{"@type":"Offer","name":"Agency (monthly)","price":"59.00","priceCurrency":"USD"},{"@type":"Offer","name":"Agency (yearly)","price":"399.00","priceCurrency":"USD"}]}
 ]}</script>
 <script>document.documentElement.classList.add('js')</script>
 <link rel="preload" href="/fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
@@ -788,7 +788,7 @@
           <span class="badge">Recommended</span>
           <h3 id="p-starter">Starter</h3>
           <p class="price"><b data-price>$9</b> <small data-per>/mo</small></p>
-          <p class="price-note" data-note>Billed as R$50/mo. Or $5.83/mo on the yearly plan.</p>
+          <p class="price-note" data-note>Billed monthly in USD. Or $5.83/mo on the yearly plan.</p>
           <p class="for">For people who run their own site.</p>
           <ul>
             <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span><small>Audits</small><strong>Unlimited</strong> on 1 site</span></li>
@@ -797,13 +797,13 @@
             <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span><strong>AI prompts</strong>: code editor, ChatGPT or Gemini, server and copy</span></li>
             <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Weekly re-audit with email alerts</li>
           </ul>
-          <a class="btn btn-ink" href="https://pay.kiwify.com.br/0b2QuaB" data-checkout="starter">Get Starter</a>
+          <a class="btn btn-ink" href="/en/pricing#plans" data-checkout="starter">Get Starter</a>
         </article>
 
         <article class="plan" aria-labelledby="p-pro" data-plan="pro">
           <h3 id="p-pro">Pro</h3>
           <p class="price"><b data-price>$24</b> <small data-per>/mo</small></p>
-          <p class="price-note" data-note>Billed as R$127/mo. Or $15.75/mo on the yearly plan.</p>
+          <p class="price-note" data-note>Billed monthly in USD. Or $15.75/mo on the yearly plan.</p>
           <p class="for">For large sites or several sites.</p>
           <ul>
             <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span><small>Audits</small><strong>200 a month</strong> across up to 10 sites</span></li>
@@ -811,13 +811,13 @@
             <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span><strong>Everything in Starter</strong>, on each of the 10 sites</span></li>
             <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Weekly re-audit of every site</li>
           </ul>
-          <a class="btn btn-ghost" href="https://pay.kiwify.com.br/8MnImGG" data-checkout="pro">Get the Pro plan</a>
+          <a class="btn btn-ghost" href="/en/pricing#plans" data-checkout="pro">Get the Pro plan</a>
         </article>
 
         <article class="plan" aria-labelledby="p-agency" data-plan="agency">
           <h3 id="p-agency">Agency</h3>
           <p class="price"><b data-price>$59</b> <small data-per>/mo</small></p>
-          <p class="price-note" data-note>Billed as R$297/mo. Or $33.25/mo on the yearly plan.</p>
+          <p class="price-note" data-note>Billed monthly in USD. Or $33.25/mo on the yearly plan.</p>
           <p class="for">For people who manage several clients.</p>
           <ul>
             <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span><small>Audits</small><strong>1,000 a month</strong> across up to 50 sites</span></li>
@@ -825,10 +825,10 @@
             <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span><strong>Everything in Pro</strong>, on each of the 50 sites</span></li>
             <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span>Reports with your brand <span class="soon">coming soon</span></span></li>
           </ul>
-          <a class="btn btn-ghost" href="https://pay.kiwify.com.br/Ec6va2V" data-checkout="agency">Get the Agency plan</a>
+          <a class="btn btn-ghost" href="/en/pricing#plans" data-checkout="agency">Get the Agency plan</a>
         </article>
       </div>
-      <p class="plans-note">Card payment through Kiwify, with instant activation. Prices in dollars are approximate: you're billed the amount in Brazilian reais (BRL), and your card's bank converts it and may charge a fee. Plans renew automatically and you can cancel anytime. On your first purchase you have 7 days to change your mind and get your money back (<a href="/en/terms">Terms of use</a>). Details on <a href="/en/pricing">Plans and pricing</a>.</p>
+      <p class="plans-note">Card payment in US dollars (USD) through Stripe, with instant activation. If your card is in another currency, your bank converts it and may charge a fee. Plans renew automatically (monthly or yearly) until you cancel, and you can cancel anytime in the Stripe customer portal. On your first purchase you have 7 days to change your mind and get your money back (<a href="/en/terms">Terms of use</a>). Details on <a href="/en/pricing">Plans and pricing</a>.</p>
 
       <div class="unlock">
         <div class="unlock-head">
@@ -1008,30 +1008,19 @@ Instructions:
 /* English copy for the home page. The logic below is the same in both versions. */
 window.HEDO_T = {
   lang: 'en', locale: 'en-US',
-  // the API returns reais; shown in dollars at the same reference rate as USD_PER_BRL in src/lib/i18n.ts
+  // the loss estimate API returns reais; shown in dollars at the same reference rate as USD_PER_BRL in src/lib/i18n.ts
   money: n => '$' + Math.round(n * 0.18).toLocaleString('en-US'),
   login: (email, url) => '/en/login?mode=signup&email=' + encodeURIComponent(email) + (url ? '&url=' + encodeURIComponent(url) : ''),
   plansHref: '#plans',
   menuOpen: 'Open menu', menuClose: 'Close menu',
   copy: 'Copy', copied: 'Copied', copyFail: 'Select and copy', copyPrompt: 'Copy prompt',
-  /* plans: [big price, period, note] per cycle; yearly shows the monthly equivalent (charged in BRL) */
-  checkout: {
-    starter: { month: 'https://pay.kiwify.com.br/0b2QuaB', year: 'https://pay.kiwify.com.br/2xZqE2c' },
-    pro: { month: 'https://pay.kiwify.com.br/8MnImGG', year: 'https://pay.kiwify.com.br/UpFoMLT' },
-    agency: { month: 'https://pay.kiwify.com.br/Ec6va2V', year: 'https://pay.kiwify.com.br/deofi3Y' },
-  },
+  /* plans: [big price, period, note] per cycle, in USD (charged by Stripe); yearly shows the monthly equivalent.
+     Same numbers as PRICES_USD in src/lib/billing/prices-usd.ts, checked by a test (tests/stripe.test.ts) */
   view: {
-    starter: { month: ['$9', '/mo', 'Billed as R$50/mo. Or $5.83/mo on the yearly plan.'], year: ['$5.83', '/mo', '$70 billed once a year (R$390): 35% less than monthly.'] },
-    pro: { month: ['$24', '/mo', 'Billed as R$127/mo. Or $15.75/mo on the yearly plan.'], year: ['$15.75', '/mo', '$189 billed once a year (R$990): 34% less than monthly.'] },
-    agency: { month: ['$59', '/mo', 'Billed as R$297/mo. Or $33.25/mo on the yearly plan.'], year: ['$33.25', '/mo', '$399 billed once a year (R$1,990): 43% less than monthly.'] },
-  },
-  /* same prices when Stripe (USD) is on: USD_PRICES in src/lib/billing/prices-usd.ts, checked by a test */
-  viewUsd: {
     starter: { month: ['$9', '/mo', 'Billed monthly in USD. Or $5.83/mo on the yearly plan.'], year: ['$5.83', '/mo', '$70 billed once a year: 35% less than monthly.'] },
     pro: { month: ['$24', '/mo', 'Billed monthly in USD. Or $15.75/mo on the yearly plan.'], year: ['$15.75', '/mo', '$189 billed once a year: 34% less than monthly.'] },
     agency: { month: ['$59', '/mo', 'Billed monthly in USD. Or $33.25/mo on the yearly plan.'], year: ['$33.25', '/mo', '$399 billed once a year: 43% less than monthly.'] },
   },
-  plansNoteUsd: 'Card payment in US dollars through Stripe, with instant activation. If your card is in another currency, your bank converts it and may charge a fee. Plans renew automatically and you can cancel anytime. On your first purchase you have 7 days to change your mind and get your money back (<a href="/en/terms">Terms of use</a>). Details on <a href="/en/pricing">Plans and pricing</a>.',
   checkoutFail: 'We couldn\'t open the payment page. Try again.',
   annualParam: /(^|[?&])cycle=(annual|yearly)/,
   invalid: 'Enter a valid address, for example yoursite.com',
@@ -1108,41 +1097,34 @@ window.HEDO_T = {
   const hasIO = 'IntersectionObserver' in window;
   const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
-  /* ---------- planos: seletor mensal/anual, checkout da Kiwify e e-mail de quem está logado ---------- */
+  /* ---------- plans: monthly/yearly switch and Stripe checkout (USD) ---------- */
   (() => {
     const btns = $$('[data-cycle]');
-    let cycle = 'month', email = '', usd = false;
+    let cycle = 'month', email = '';
+    const pricing = () => '/en/pricing' + (cycle === 'year' ? '?cycle=annual' : '') + '#plans';
     function paint() {
       btns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.cycle === cycle)));
       $$('[data-plan]').forEach(card => {
-        const id = card.dataset.plan, v = (usd ? T.viewUsd : T.view)[id] && (usd ? T.viewUsd : T.view)[id][cycle];
+        const id = card.dataset.plan, v = T.view[id] && T.view[id][cycle];
         if (!v) return;
         $('[data-price]', card).textContent = v[0];
         $('[data-per]', card).textContent = v[1];
         $('[data-note]', card).textContent = v[2];
         const a = $('[data-checkout]', card);
-        if (a) a.href = T.checkout[id][cycle] + (email ? '?email=' + encodeURIComponent(email) : '');
+        if (a) a.href = pricing();
       });
     }
     btns.forEach(b => b.addEventListener('click', () => { cycle = b.dataset.cycle; paint(); }));
-    // Stripe (USD) ligado? Só então o botão abre o checkout em dólar; se falhar, o link da Kiwify segue valendo.
-    fetch('/api/billing/stripe/status').then(r => (r.ok ? r.json() : null)).then(d => {
-      if (!d || !d.enabled) return;
-      usd = true;
-      const note = $('.plans-note'); if (note) note.innerHTML = T.plansNoteUsd;
-      paint();
-    }).catch(() => {});
+    // The button opens Stripe's checkout in USD. Without a known email, or if Stripe doesn't answer, the pricing page takes over.
     $$('[data-checkout]').forEach(a => a.addEventListener('click', e => {
-      if (!usd) return;
       e.preventDefault();
       const plan = a.dataset.checkout;
-      // sem e-mail conhecido, a página de planos pede o e-mail antes de abrir o pagamento
-      if (!email) { location.assign('/en/pricing' + (cycle === 'year' ? '?cycle=annual' : '') + '#plans'); return; }
+      if (!email) { location.assign(pricing()); return; }
       fetch('/api/billing/stripe/checkout', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ plan, interval: cycle, email: email || undefined }) })
+        body: JSON.stringify({ plan, interval: cycle, email }) })
         .then(r => (r.ok ? r.json() : null))
-        .then(d => { location.assign(d && d.url ? d.url : a.href); })
-        .catch(() => { location.assign(a.href); });
+        .then(d => { location.assign(d && d.url ? d.url : pricing()); })
+        .catch(() => { location.assign(pricing()); });
     }));
     fetch('/api/me', { credentials: 'same-origin' })
       .then(r => (r.ok ? r.json() : null))

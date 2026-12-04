@@ -1,15 +1,13 @@
 import Link from "next/link";
-import { displayPrices } from "@/lib/billing/display-prices";
+import { annualDiscount, displayPrices, maxAnnualDiscount } from "@/lib/billing/display-prices";
 import { PLANS, type PaidPlanId, type PlanId } from "@/lib/billing/plans";
-import { annualSavingUsd } from "@/lib/billing/prices-usd";
-import { isStripeConfigured } from "@/lib/billing/stripe";
 import { href } from "@/lib/i18n";
 import type { Lang } from "@/lib/lang";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 import { Arrow, Check, Dash, JsonLd, SiteFoot, SiteTop } from "@/components/hedo/chrome";
 import { CheckoutButton, CycleToggle, PlanPrice, PricingProvider, StickyBar, type PriceText } from "./CheckoutButtons";
 import { PromptTabs } from "./PromptTabs";
-import { BILLED_TITLE, formatters, getCopy, type Cell } from "./copy";
+import { formatters, getCopy, type Cell } from "./copy";
 
 const ORDER: PlanId[] = ["free", "starter", "pro", "agency"];
 const PAID: PaidPlanId[] = ["starter", "pro", "agency"];
@@ -40,7 +38,7 @@ function CellView({ v, t }: { v: Cell; t: Copy }) {
 function prices(id: PaidPlanId, lang: Lang, t: Copy): { month: PriceText; year: PriceText | null } {
   const { money } = formatters(lang);
   const { month: priceMonth, year: priceYear } = displayPrices(id, lang);
-  const { priceBRL, annualPriceBRL } = PLANS[id];
+  const { priceBRL } = PLANS[id];
   const billedNote = t.price.billedNote;
   const month: PriceText = {
     amount: money(priceMonth),
@@ -53,7 +51,7 @@ function prices(id: PaidPlanId, lang: Lang, t: Copy): { month: PriceText; year: 
   const was = money(priceMonth) !== money(perMonth) ? money(priceMonth) : undefined;
   return {
     month,
-    year: { amount: money(perMonth), unit: t.perMonth, was, wasLabel: t.price.was, note: t.price.yearly(priceYear, annualPriceBRL ?? 0) },
+    year: { amount: money(perMonth), unit: t.perMonth, was, wasLabel: t.price.was, note: t.price.yearly(priceYear, annualDiscount(id, lang)) },
   };
 }
 
@@ -64,20 +62,15 @@ function prices(id: PaidPlanId, lang: Lang, t: Copy): { month: PriceText; year: 
  */
 export function PricingView({ lang }: { lang: Lang }) {
   const en = lang === "en";
-  // Em inglês, com o Stripe configurado, a cobrança é em dólar; sem ele, a Kiwify (reais) segue valendo.
-  const usdBilling = en && isStripeConfigured();
-  const t = getCopy(lang, usdBilling);
+  // Inglês: cobrança em dólar pelo Stripe. Português: reais pela Kiwify.
+  const t = getCopy(lang);
   const { money } = formatters(lang);
   const name = t.planName;
   const pricing = href(lang, "pricing");
   const altHref = href(en ? "pt" : "en", "pricing");
   const pv = Object.fromEntries(PAID.map((id) => [id, prices(id, lang, t)])) as Record<PaidPlanId, ReturnType<typeof prices>>;
-  /** Menor desconto anual entre os planos, para o seletor não prometer mais do que entrega. */
-  const saving = (id: PaidPlanId) => {
-    const { month, year } = displayPrices(id, lang);
-    return year ? en ? annualSavingUsd(id) : Math.floor(((month * 12 - year) / (month * 12)) * 100) : 100;
-  };
-  const minSaving = Math.min(...PAID.map(saving));
+  /** "até X%" no seletor: X é o maior desconto anual entre os planos (cada cartão mostra o seu). */
+  const maxSaving = maxAnnualDiscount(PAID, lang);
   const label = (id: PaidPlanId) => ({ month: t.ctaPaid(name[id], false), year: t.ctaPaid(name[id], true) });
   const loginHref = `${href(lang, "login")}?next=${encodeURIComponent(pricing)}`;
 
@@ -131,7 +124,7 @@ export function PricingView({ lang }: { lang: Lang }) {
     <div className="hp pricing">
       <JsonLd data={jsonLd} />
       <PricingProvider
-        stripe={usdBilling}
+        stripe={en}
         text={{
           ...t.checkout,
           title: { starter: t.checkout.title(name.starter), pro: t.checkout.title(name.pro), agency: t.checkout.title(name.agency) },
@@ -154,7 +147,7 @@ export function PricingView({ lang }: { lang: Lang }) {
             </h2>
             <div className="wrap">
               <div className="p-bar">
-                <CycleToggle label={t.cycle.label} monthly={t.cycle.monthly} annual={t.cycle.annual(minSaving)} />
+                <CycleToggle label={t.cycle.label} monthly={t.cycle.monthly} annual={t.cycle.annual(maxSaving)} />
                 <div className="includes">
                   <p className="vlabel">{t.includesTitle}</p>
                   <ul>
@@ -203,10 +196,10 @@ export function PricingView({ lang }: { lang: Lang }) {
                 </article>
                 {card("starter", t.cards.starter.items)}
                 {card("pro", t.cards.pro.items)}
-                {card("agency", t.cards.agency.items, <p className="plan-note">{t.cards.agency.note}</p>)}
+                {card("agency", t.cards.agency.items, PLANS.agency.comingSoon.whiteLabel ? <p className="plan-note">{t.cards.agency.note}</p> : undefined)}
               </div>
               {en && t.currency && (
-                <p className="p-currency" title={BILLED_TITLE}>
+                <p className="p-currency">
                   <strong>{t.currency.title}:</strong> {t.currency.text}
                 </p>
               )}

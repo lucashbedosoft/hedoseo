@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { formatBudget } from "@/lib/billing/format";
+import { PLANS } from "@/lib/billing/plans";
 import { Arrow, Check, Constellation } from "@/components/hedo/chrome";
 import { Report } from "@/components/report/Report";
 import { formatDate, href, localeOf } from "@/lib/i18n";
@@ -57,7 +59,7 @@ const COPY = {
     ],
     note0: "No plano Grátis, a análise costuma terminar em menos de 1 minuto. Não feche a página.",
     note30: "Ainda rastreando. Quanto mais páginas o site tem, mais demora.",
-    note60: "Sites grandes levam até 4 min no Pro, que rastreia mais páginas. Pode deixar esta aba aberta.",
+    note60: `Sites grandes levam até ${formatBudget(PLANS.pro.limits.crawl.budgetMs)} no Pro, que rastreia mais páginas. Pode deixar esta aba aberta.`,
     invalid: "Digite um endereço válido, por exemplo: seusite.com.br",
     again: "Nova análise",
     restored: (d: string) => `Último relatório desta aba, de ${d}. Ele fica só neste navegador até você fechar a aba.`,
@@ -134,7 +136,7 @@ const COPY = {
     ],
     note0: "On the Free plan, the audit usually finishes in under a minute. Don't close the page.",
     note30: "Still crawling. The more pages a site has, the longer it takes.",
-    note60: "Large sites take up to 4 min on Pro, which crawls more pages. You can leave this tab open.",
+    note60: `Large sites take up to ${formatBudget(PLANS.pro.limits.crawl.budgetMs)} on Pro, which crawls more pages. You can leave this tab open.`,
     invalid: "Enter a valid address, for example: yoursite.com",
     again: "New audit",
     restored: (d: string) => `Last report from this tab, from ${d}. It stays only in this browser until you close the tab.`,

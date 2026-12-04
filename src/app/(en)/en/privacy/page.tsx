@@ -39,8 +39,10 @@ export default function Privacy() {
           them with &quot;STOP&quot;.
         </li>
         <li>
-          <strong>Subscription:</strong> plan, payment status and Kiwify identifiers. Card details stay with Kiwify
-          and never pass through our servers.
+          <strong>Subscription:</strong> plan, payment status and Stripe identifiers (customer and subscription).
+          Payments are processed by Stripe, which handles your card details, billing details such as name, email and
+          billing address, and the payment history and fraud-prevention data needed to charge you. Card details never
+          pass through our servers; we only receive the status of the payment.
         </li>
         <li>
           <strong>Technical data:</strong> IP address and access logs, used for security and to prevent abuse. Hedoseo
@@ -72,7 +74,7 @@ export default function Privacy() {
       <ul>
         <li>Vercel: website hosting;</li>
         <li>Supabase: login and database;</li>
-        <li>Kiwify: payments;</li>
+        <li>Stripe: payments in US dollars (card), subscription billing and the customer portal;</li>
         <li>Resend: sending emails.</li>
       </ul>
       <p>

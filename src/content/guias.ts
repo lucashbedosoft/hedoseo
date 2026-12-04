@@ -2,6 +2,7 @@
  * Guias de SEO em português. Cada um mira uma busca que quem precisa do Hedoseo faz no Google/Bing.
  * Formato do corpo: parágrafos separados por linha em branco, "## " para subtítulo e "- " para lista.
  */
+import { PLANS } from "@/lib/billing/plans";
 
 export interface Guia {
   slug: string;
@@ -93,7 +94,7 @@ Não tente corrigir tudo de uma vez. Primeiro o que impede a indexação (robots
       },
       {
         q: "Auditoria de SEO grátis funciona?",
-        a: "Sim, para encontrar os problemas técnicos mais comuns. A versão grátis da Hedoseo analisa até 25 páginas e mostra os erros por prioridade.",
+        a: `Sim, para encontrar os problemas técnicos mais comuns. A versão grátis da Hedoseo analisa até ${PLANS.free.limits.maxPagesPerAudit} páginas e mostra os erros por prioridade.`,
       },
       {
         q: "Depois da auditoria, quanto tempo para subir no Google?",
@@ -136,7 +137,7 @@ Se o site é seu, essas duas ferramentas gratuitas mostram dados que nenhuma out
 
 ## O que fazer com o resultado
 
-Anote os problemas, corrija primeiro o que impede a indexação e depois o que afeta mais páginas. Volte a analisar depois de cada mudança grande. Com uma conta na Hedoseo, o site é reauditado toda semana e você recebe um e-mail quando algo piora. No plano Pro, cada problema vem com a correção pronta para colar.`,
+Anote os problemas, corrija primeiro o que impede a indexação e depois o que afeta mais páginas. Volte a analisar depois de cada mudança grande. Nos planos pagos da Hedoseo (a partir do Starter), o site é reauditado toda semana e você recebe um e-mail quando algo piora, e cada problema vem com a correção pronta para colar.`,
     faq: [
       {
         q: "Posso analisar o SEO do site de um concorrente?",

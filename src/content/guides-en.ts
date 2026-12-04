@@ -6,6 +6,7 @@
  * Importing this module registers every pair in TRANSLATED_PATHS (src/lib/i18n.ts), so hreflang tags and the
  * sitemap pick up the translation. Any module that calls languageAlternates() for a guide path must import it.
  */
+import { PLANS } from "@/lib/billing/plans";
 import { registerTranslation } from "@/lib/i18n";
 import type { Guia } from "./guias";
 
@@ -89,7 +90,7 @@ Don't try to fix everything at once. Start with what blocks indexing (robots.txt
       },
       {
         q: "Is a free SEO audit any good?",
-        a: "Yes, for finding the most common technical problems. The free version of Hedoseo checks up to 25 pages and lists the errors by priority.",
+        a: `Yes, for finding the most common technical problems. The free version of Hedoseo checks up to ${PLANS.free.limits.maxPagesPerAudit} pages and lists the errors by priority.`,
       },
       {
         q: "After an audit, how long until rankings improve?",
@@ -134,7 +135,7 @@ If the site is yours, these two free tools show data you can't get anywhere else
 
 ## What to do with the results
 
-Write down the issues. Fix what blocks indexing first, then what affects the most pages. Analyze the site again after every major change. With a Hedoseo account, the site is re-audited every week and you get an email when something gets worse. On the Pro plan, every issue comes with a ready-to-paste fix.`,
+Write down the issues. Fix what blocks indexing first, then what affects the most pages. Analyze the site again after every major change. On Hedoseo's paid plans (from Starter), the site is re-audited every week and you get an email when something gets worse, and every issue comes with a ready-to-paste fix.`,
     faq: [
       {
         q: "Can I analyze a competitor's SEO?",

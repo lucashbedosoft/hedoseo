@@ -40,7 +40,7 @@ const jsonLd = {
       url: URL_,
       description: "A free check of a website's technical SEO: indexing, titles, broken links, speed, HTTPS and structured data.",
       provider: { "@id": `${SITE_URL}/#org` },
-      offers: { "@type": "Offer", price: "0", priceCurrency: "BRL" },
+      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
     },
     organizationJsonLd(),
   ],

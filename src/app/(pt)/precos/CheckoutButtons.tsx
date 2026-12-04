@@ -29,6 +29,8 @@ export interface CheckoutText {
   loginHint: string;
   login: string;
   loginHref: string;
+  /** só no Stripe (inglês): quando o checkout não abre */
+  payError?: string;
 }
 
 interface Ctx {
@@ -36,6 +38,8 @@ interface Ctx {
   setCycle: (c: BillingInterval) => void;
   checkout: (plan: PaidPlanId, interval: BillingInterval) => void;
   email: string | null;
+  /** inglês: cobrança em dólar pelo Stripe, sem queda para a Kiwify (que cobra em reais) */
+  stripe: boolean;
 }
 
 const PricingCtx = createContext<Ctx | null>(null);
@@ -59,6 +63,7 @@ export function PricingProvider({ children, text, stripe = false }: { children: 
   const [pending, setPending] = useState<{ plan: PaidPlanId; interval: BillingInterval } | null>(null);
   const [typed, setTyped] = useState("");
   const [error, setError] = useState(false);
+  const [payFailed, setPayFailed] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -75,10 +80,15 @@ export function PricingProvider({ children, text, stripe = false }: { children: 
     trackClick("checkout_click", { plan, interval, method: "kiwify" });
     window.location.assign(kiwifyCheckoutUrl(plan, interval, mail));
   };
-  /** Inglês com Stripe ligado: checkout em dólar. Qualquer falha (inclusive 503 de Stripe sem configurar) cai na Kiwify. */
+  /** Inglês: checkout em dólar pelo Stripe. Se falhar, avisa e deixa tentar de novo (a Kiwify cobraria em reais). */
   const go = (plan: PaidPlanId, interval: BillingInterval, mail: string) => {
     if (!stripe) return goKiwify(plan, interval, mail);
     trackClick("checkout_click", { plan, interval, method: "stripe" });
+    const fail = () => {
+      setPending({ plan, interval });
+      setPayFailed(true);
+      dialog.current?.showModal();
+    };
     fetch("/api/billing/stripe/checkout", {
       method: "POST",
       credentials: "same-origin",
@@ -86,8 +96,8 @@ export function PricingProvider({ children, text, stripe = false }: { children: 
       body: JSON.stringify({ plan, interval, email: mail }),
     })
       .then((r) => (r.ok ? r.json() : null))
-      .then((d: { url?: string } | null) => (d?.url ? window.location.assign(d.url) : goKiwify(plan, interval, mail)))
-      .catch(() => goKiwify(plan, interval, mail));
+      .then((d: { url?: string } | null) => (d?.url ? window.location.assign(d.url) : fail()))
+      .catch(fail);
   };
 
   const checkout = useCallback(
@@ -95,6 +105,7 @@ export function PricingProvider({ children, text, stripe = false }: { children: 
       if (email) return go(plan, interval, email);
       setPending({ plan, interval });
       setError(false);
+      setPayFailed(false);
       dialog.current?.showModal();
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -108,12 +119,13 @@ export function PricingProvider({ children, text, stripe = false }: { children: 
       setError(true);
       return;
     }
+    setPayFailed(false);
     dialog.current?.close();
     go(pending.plan, pending.interval, mail);
   }
 
   return (
-    <PricingCtx.Provider value={{ cycle, setCycle, checkout, email }}>
+    <PricingCtx.Provider value={{ cycle, setCycle, checkout, email, stripe }}>
       {children}
       <dialog ref={dialog} className="co-dialog paper" aria-labelledby="co-title" onClose={() => setPending(null)}>
         <form onSubmit={onSubmit} noValidate>
@@ -137,6 +149,11 @@ export function PricingProvider({ children, text, stripe = false }: { children: 
             aria-invalid={error}
             aria-describedby={error ? "co-err" : undefined}
           />
+          {payFailed && text.payError && (
+            <p className="co-err" role="alert">
+              {text.payError}
+            </p>
+          )}
           {error && (
             <p id="co-err" className="co-err" role="alert">
               {text.invalid}
@@ -205,7 +222,7 @@ export function PlanPrice({ month, year, compact = false }: { month: PriceText; 
 }
 
 /**
- * Botão de assinar: leva ao checkout da Kiwify no ciclo escolhido. É um link de verdade (funciona sem JS);
+ * Botão de assinar: leva ao checkout no ciclo escolhido (Kiwify em reais; no inglês, Stripe em dólar). É um link de verdade (funciona sem JS);
  * com JS e sem e-mail conhecido, pede o e-mail antes.
  */
 export function CheckoutButton({
@@ -223,12 +240,12 @@ export function CheckoutButton({
   /** o plano tem ciclo anual */
   annual?: boolean;
 }) {
-  const { cycle, checkout, email } = usePricing();
+  const { cycle, checkout, email, stripe } = usePricing();
   const interval: BillingInterval = cycle === "year" && annual ? "year" : "month";
   return (
     <div className="actions">
       <a
-        href={kiwifyCheckoutUrl(plan, interval, email)}
+        href={stripe ? `/en/pricing${interval === "year" ? "?cycle=annual" : ""}#plans` : kiwifyCheckoutUrl(plan, interval, email)}
         onClick={(e) => {
           e.preventDefault();
           checkout(plan, interval);
