@@ -12,13 +12,23 @@ function countBySeverity(issues: Issue[]) {
   return { issues: problems.length, ...out };
 }
 
+const IMPACT_RANK = { high: 0, medium: 1, low: 2 } as const;
+
+/**
+ * "Comece por aqui" abre pelo maior impacto, como no relatório completo. Dentro do mesmo impacto
+ * fica a ordem de prioridade do relatório (o sort é estável).
+ */
+function byImpact(a: Issue, b: Issue): number {
+  return (a.impact ? IMPACT_RANK[a.impact] : 3) - (b.impact ? IMPACT_RANK[b.impact] : 3);
+}
+
 /**
  * Corta o relatório completo na prévia grátis. `report.issues` já vem em ordem de prioridade
  * (problemas antes das dicas). Os detalhes vão só para os primeiros problemas; dicas nunca ocupam
  * esse espaço.
  */
 export function toFreePreview(report: AuditReport, limit = FREE_ISSUE_LIMIT): FreeAuditPreview {
-  const problems = report.issues.filter((i) => !i.advisory);
+  const problems = report.issues.filter((i) => !i.advisory).sort(byImpact);
   const tips = report.issues.filter((i) => i.advisory);
   const shown = problems.slice(0, limit);
   const hidden = [...problems.slice(limit), ...tips];

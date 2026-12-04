@@ -121,8 +121,9 @@ describe("prévia grátis: dicas à parte", () => {
   const p = toFreePreview(report);
 
   it("os problemas em destaque nunca são dicas", () => {
-    expect(p.topIssues.map((i) => i.id)).toEqual(["a", "b", "c"]);
-    expect(p.topIssues[1].impact).toBe("high");
+    // Abre pelo maior impacto: "b" (alto) vem antes de "a" (médio).
+    expect(p.topIssues.map((i) => i.id)).toEqual(["b", "a", "c"]);
+    expect(p.topIssues[0].impact).toBe("high");
   });
   it("totais e trancados contam só problemas; dicas e impacto vêm à parte", () => {
     expect(p.totals).toEqual({ issues: 4, critical: 1, warning: 1, notice: 2, advisory: 2 });
