@@ -626,3 +626,29 @@
   .hp .price-c .price b { font-size: 19px; }
   .hp .p-end { padding: 72px 0; }
 }
+
+/* ---------- Seguranca no celular (390 px): nada vaza para a direita, o menu cabe e as colunas nao quebram palavra ---------- */
+.hp { overflow-x: clip; }
+.hp :is(h1, h2, h3, p, li, dd, dt) { overflow-wrap: break-word; }
+.hp [class*="grid"] > *, .hp [class*="-in"] > * { min-width: 0; }
+@media (max-width: 760px) {
+  .hp .top { max-width: 100vw; }
+  .hp .logo { padding: 0 40px 0 14px; min-width: 0; }
+  .hp .logo b { font-size: 16px; }
+  .hp .nav { gap: 10px; padding-right: 10px; min-width: 0; }
+  .hp .nav a.lang-switch { padding: 6px 8px; font-size: 11px; letter-spacing: 0.06em; }
+  .hp .auth-grid, .hp .auth-card, .hp .auth-single { max-width: 100%; min-width: 0; }
+  .hp h1 { max-width: 100%; }
+}
+@media (max-width: 420px) {
+  /* o link da conta tambem esta no menu: em telas estreitas sobra so o idioma e o MENU */
+  .hp .nav a:not(.lang-switch) { display: none; }
+}
+@media (max-width: 700px) {
+  /* nome do plano inteiro no cabecalho da tabela: letra menor, sem quebrar no meio da palavra */
+  .hp .cmp.four .cmp-row.head span { font-size: 10.5px; letter-spacing: 0.04em; overflow-wrap: normal; word-break: normal; hyphens: none; }
+  .hp .cmp.four .cmp-row.head > * { padding-left: 4px; padding-right: 4px; }
+}
+/* Mobile: o italico do titulo pode quebrar linha em vez de estourar a largura */
+@media (max-width: 760px) { .hp .hero h1 em { white-space: normal; } }
+

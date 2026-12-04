@@ -112,7 +112,7 @@ export function getCopy(lang: Lang, usdBilling = false) {
           </>
         ),
       },
-      cycle: { label: "Ciclo de pagamento", monthly: "Mensal", annual: (pct: number) => <>Anual <span>−{pct}%</span></> },
+      cycle: { label: "Ciclo de pagamento", monthly: "Mensal", annual: (pct: number) => <>Anual <span>até −{pct}%</span></> },
       plansLabel: "Planos",
       includesTitle: "Todos os planos incluem",
       includes: [
@@ -334,7 +334,7 @@ export function getCopy(lang: Lang, usdBilling = false) {
           </>
         ),
       },
-      cycle: { label: "Billing cycle", monthly: "Monthly", annual: (pct: number) => <>Annual <span>−{pct}%</span></> },
+      cycle: { label: "Billing cycle", monthly: "Monthly", annual: (pct: number) => <>Annual <span>up to −{pct}%</span></> },
       plansLabel: "Plans",
       includesTitle: "Every plan includes",
       includes: [

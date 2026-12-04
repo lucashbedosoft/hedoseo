@@ -51,9 +51,11 @@ function prices(id: PaidPlanId, lang: Lang, t: Copy): { month: PriceText; year: 
   const perMonth = Math.round((priceYear / 12) * 100) / 100;
   // o arredondamento pode empatar os dois números: aí não há o que riscar
   const was = money(priceMonth) !== money(perMonth) ? money(priceMonth) : undefined;
+  const pct = lang === "en" ? annualSavingUsd(id) : Math.floor(((priceMonth * 12 - priceYear) / (priceMonth * 12)) * 100);
+  const saving = pct > 0 ? (lang === "en" ? ` ${pct}% less than monthly.` : ` ${pct}% a menos que o mensal.`) : "";
   return {
     month,
-    year: { amount: money(perMonth), unit: t.perMonth, was, wasLabel: t.price.was, note: t.price.yearly(priceYear, annualPriceBRL ?? 0) },
+    year: { amount: money(perMonth), unit: t.perMonth, was, wasLabel: t.price.was, note: `${t.price.yearly(priceYear, annualPriceBRL ?? 0)}${saving}` },
   };
 }
 
@@ -72,12 +74,12 @@ export function PricingView({ lang }: { lang: Lang }) {
   const pricing = href(lang, "pricing");
   const altHref = href(en ? "pt" : "en", "pricing");
   const pv = Object.fromEntries(PAID.map((id) => [id, prices(id, lang, t)])) as Record<PaidPlanId, ReturnType<typeof prices>>;
-  /** Menor desconto anual entre os planos, para o seletor não prometer mais do que entrega. */
+  /** Maior economia do anual entre os planos pagos: a mesma que a home mostra ("até 44%"). */
   const saving = (id: PaidPlanId) => {
     const { month, year } = displayPrices(id, lang);
-    return year ? en ? annualSavingUsd(id) : Math.floor(((month * 12 - year) / (month * 12)) * 100) : 100;
+    return year ? (en ? annualSavingUsd(id) : Math.floor(((month * 12 - year) / (month * 12)) * 100)) : 0;
   };
-  const minSaving = Math.min(...PAID.map(saving));
+  const minSaving = Math.max(...PAID.map(saving));
   const label = (id: PaidPlanId) => ({ month: t.ctaPaid(name[id], false), year: t.ctaPaid(name[id], true) });
   const loginHref = `${href(lang, "login")}?next=${encodeURIComponent(pricing)}`;
 

@@ -105,3 +105,25 @@ describe("GEO: acesso técnico das IAs", () => {
     expect(geo.passed).toBe(1);
   });
 });
+
+describe("GEO: sem robots.txt nao diz que o robots.txt libera", () => {
+  it("robots.txt ausente: rotulo proprio, sem afirmar que o arquivo libera os robos", () => {
+    const c = crawl({ robots: null, pages: [orgHome] });
+    const search = item(c, "robots-ai-search");
+    expect(search.status).toBe("pass");
+    expect(search.label).toMatch(/Sem robots\.txt/);
+    expect(search.label).not.toMatch(/^robots\.txt libera/);
+    expect(item(c, "robots-ai-training").label).toMatch(/Sem robots\.txt/);
+  });
+
+  it("robots.txt presente mantem o rotulo original", () => {
+    const c = crawl({ robots: "User-agent: *\nDisallow: /admin/\n", pages: [orgHome] });
+    expect(item(c, "robots-ai-search").label).toMatch(/^robots\.txt libera/);
+  });
+
+  it("llms.txt ausente continua opcional (a tela mostra Opcional, nao Parcial)", () => {
+    const it = item(crawl({ llms: { status: 404 } }), "llms-txt");
+    expect(it.optional).toBe(true);
+    expect(it.status).toBe("warn");
+  });
+});

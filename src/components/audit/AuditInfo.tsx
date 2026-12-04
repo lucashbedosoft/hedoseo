@@ -213,7 +213,7 @@ export function AuditInfo({ lang }: { lang: Lang }) {
                   <span role="rowheader">{p[lang]}</span>
                   <span role="cell">{n(l.maxPagesPerAudit)}</span>
                   <span role="cell">{n(l.maxSitesPerMonth)}</span>
-                  <span role="cell">{secs < 120 ? `${secs} s` : `${n(Math.round(secs / 6) / 10)} min`}</span>
+                  <span role="cell">{secs < 120 ? `${secs} s` : `${formatNumber(Math.round(secs / 6) / 10, loc, 1)} min`}</span>
                 </div>
               );
             })}

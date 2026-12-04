@@ -468,3 +468,5 @@
   .hp .restored-note, .hp .r-tools, .hp .r-next, .hp .cb-btn, .hp .r-chev { display: none !important; }
 }
 .hp .r-host:focus { outline: none; }
+.hp .aud-gets .aud-sample { display: grid; justify-items: start; gap: 8px; margin-top: 16px; }
+.hp .aud-gets .aud-sample small { font-size: 13.5px; color: var(--stone); }

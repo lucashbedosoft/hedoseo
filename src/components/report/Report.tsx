@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import type { AuditReport, Category, FixItem, FixPrompt, GeoSummary, Impact, Issue, LossRange, Severity } from "@/lib/report-types";
 import { categoryLabel, impactLabel, scoreBand } from "@/lib/report-meta";
 import { computeImpact, countByImpact, estimateLoss } from "@/lib/loss";
+import { issuesToCsv, reportToMarkdown } from "@/lib/export-report";
 import { PRICES_USD } from "@/lib/billing/prices-usd";
 import { PLANS } from "@/lib/billing/plans";
 import { formatMoney, href } from "@/lib/i18n";
@@ -109,12 +110,16 @@ const COPY = {
       text: "Conferimos robots.txt, llms.txt e dados estruturados. Não consultamos as IAs: isto mostra se o acesso técnico está liberado. As correções estão na lista, na área Busca com IA.",
       ready: "itens prontos",
       status: { pass: "Pronto", warn: "Parcial", fail: "Corrigir", unknown: "Sem dados" },
+      optionalMissing: "Opcional",
     },
     next: "Próximo passo",
     nextItems: {
       monitor: "Monitorar toda semana",
       account: "Criar conta e guardar",
       print: "Imprimir ou salvar PDF",
+      aiBrief: "Copiar resumo para IA (Markdown)",
+      aiBriefDone: "Resumo copiado",
+      csv: "Exportar CSV",
     },
   },
   en: {
@@ -195,12 +200,16 @@ const COPY = {
       text: "We check robots.txt, llms.txt and structured data. We don't query the AI tools: this shows whether technical access is open. The fixes are in the list, under AI search.",
       ready: "items ready",
       status: { pass: "Ready", warn: "Partial", fail: "Fix", unknown: "No data" },
+      optionalMissing: "Optional",
     },
     next: "Next step",
     nextItems: {
       monitor: "Monitor every week",
       account: "Create an account and keep it",
       print: "Print or save as PDF",
+      aiBrief: "Copy AI brief (Markdown)",
+      aiBriefDone: "Brief copied",
+      csv: "Export CSV",
     },
   },
 };
@@ -221,6 +230,38 @@ function CopyButton({ text, label, t, ghost = false }: { text: string; label?: s
   );
 }
 
+/** Exportações do relatório: resumo em Markdown para colar numa IA e CSV para planilha. */
+function ExportActions({ report, lang, t }: { report: AuditReport; lang: Lang; t: Copy }) {
+  const [done, setDone] = useState(false);
+  const host = report.url.replace(/^https?:\/\//, "").replace(/\/.*$/, "").replace(/[^a-z0-9.-]/gi, "-");
+  const copyBrief = () => {
+    navigator.clipboard?.writeText(reportToMarkdown(report, lang)).then(() => {
+      setDone(true);
+      window.setTimeout(() => setDone(false), 2000);
+    });
+  };
+  const downloadCsv = () => {
+    const url = URL.createObjectURL(new Blob([issuesToCsv(report, lang)], { type: "text/csv;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `hedoseo-${host}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+  return (
+    <>
+      <button type="button" className="btn btn-ghost" onClick={copyBrief}>
+        {done ? t.nextItems.aiBriefDone : t.nextItems.aiBrief}
+      </button>
+      <span className="sr-only" role="status">
+        {done ? t.copiedLive : ""}
+      </span>
+      <button type="button" className="btn btn-ghost" onClick={downloadCsv}>
+        {t.nextItems.csv}
+      </button>
+    </>
+  );
+}
 /** Um trecho de código em bloco escuro, com o botão Copiar no cabeçalho (não cobre o texto). */
 function CodeBlock({ item, t }: { item: FixItem; t: Copy }) {
   return (
@@ -443,7 +484,7 @@ function GeoBlock({ geo, lang }: { geo: GeoSummary; lang: Lang }) {
       <ul>
         {geo.items.map((i) => (
           <li key={i.id} className={`geo-${i.status}`}>
-            <span className="geo-tag">{g.status[i.status]}</span>
+            <span className="geo-tag">{i.optional && i.status === "warn" ? g.optionalMissing : g.status[i.status]}</span>
             <div>
               <b>{i.label}</b>
               <p>{i.detail}</p>
@@ -823,6 +864,7 @@ export function Report({
                 {t.nextItems.account}
               </a>
             )}
+            <ExportActions report={report} lang={lang} t={t} />
             <button type="button" className="btn btn-ghost" onClick={() => window.print()}>
               {t.nextItems.print}
             </button>

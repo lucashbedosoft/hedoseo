@@ -57,7 +57,14 @@ export const structuredDataChecks = [
     title: "Páginas sem dados estruturados",
     description: "Sem schema.org (JSON-LD ou microdata que descreva o conteúdo), a página perde chances de rich results (estrelas, breadcrumbs, produto).",
     recommendation: "Adicione JSON-LD do tipo adequado: Organization/WebSite na home, Article, Product, BreadcrumbList...",
-    run: (ctx) => pagesWhere(ctx, (p) => isIndexable(p) && !hasStructuredData(p)),
+    run: (ctx) => {
+      const finding = pagesWhere(ctx, (p) => isIndexable(p) && !hasStructuredData(p));
+      // Nenhuma página indexável com dados estruturados: é falta do site todo, não detalhe de uma página.
+      // Sobe para atenção, senão um site sem schema nenhum ficaria com 95 em "Dados estruturados".
+      const indexable = ctx.htmlPages.filter(isIndexable);
+      if (indexable.length > 0 && finding.affectedUrls.length === indexable.length) return { ...finding, severity: "warning" };
+      return finding;
+    },
   }),
   defineCheck({
     id: "structured-data-no-organization",

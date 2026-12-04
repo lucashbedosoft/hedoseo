@@ -106,8 +106,13 @@
   .btn-main{background:var(--soft);color:var(--bg);padding-right:46px;clip-path:polygon(0 0,100% 0,calc(100% - 24px) 100%,0 100%)}
   .btn-main:hover{background:var(--ivory)}
   .btn-main:focus-visible{outline-offset:-6px;outline-color:var(--bg)}
+    /* no campo com borda, o corte em diagonal deixava um triangulo escuro entre o botao e a borda */
+    @media (min-width:761px){.field .btn-main{clip-path:none;padding-right:24px}}
   .btn-ink{background:var(--ink);color:var(--paper)}
   .btn-ink:hover{background:#3a362f}
+    .brief{margin-top:16px;min-height:44px;padding:0 18px;border:1px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;font:700 12px/1.2 var(--body);letter-spacing:.1em;text-transform:uppercase}
+    .brief:hover{background:var(--ink);color:var(--paper)}
+    .brief:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
   .btn-ghost{border:1px solid var(--rule-2);color:var(--fg);background:transparent}
   .btn-ghost:hover{border-color:var(--fg)}
 
@@ -129,7 +134,7 @@
   .menu-btn i{display:block;width:24px;height:1.5px;margin:7px auto;background:currentColor;transition:transform .4s var(--ease)}
   @media (min-width:761px){
     .top{position:fixed}
-    .top.solid{background:rgba(20,19,17,.96);box-shadow:0 1px 0 rgba(235,229,216,.1)}
+    .top.solid{background:rgba(20,19,17,.98);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 1px 0 rgba(235,229,216,.1)}
   }
 
   /* ---------- Topo (noite) ---------- */
@@ -389,11 +394,11 @@
   .ptabs{display:flex;flex-wrap:wrap;gap:6px}
   .ptabs button{min-height:40px;padding:0 14px;border:1px solid var(--rule-2);background:transparent;color:var(--fg);cursor:pointer;font:700 12px/1 var(--body);letter-spacing:.04em}
   .ptabs button[aria-selected="true"]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
-  .pbox{position:relative;border:1px solid rgba(235,229,216,.14);background:#0f0e0c}
+  .pbox{position:relative;display:flex;flex-direction:column;border:1px solid rgba(235,229,216,.14);background:#0f0e0c}
   .pbox [role=tabpanel]{height:300px;overflow:auto}
-  .pbox pre{padding:16px 18px 60px;white-space:pre-wrap;overflow-wrap:anywhere;font:400 13px/1.6 var(--mono);color:#ebe5d8}
+  .pbox pre{padding:16px 18px;white-space:pre-wrap;overflow-wrap:anywhere;font:400 13px/1.6 var(--mono);color:#ebe5d8}
   .pbox [role=tabpanel]:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-  .pcopy{position:absolute;right:12px;bottom:12px;min-height:40px;padding:0 16px;border:0;background:var(--soft);color:var(--bg);cursor:pointer;font:700 11px/1 var(--body);letter-spacing:.12em;text-transform:uppercase}
+  .pcopy{position:static;align-self:flex-end;margin:0 12px 12px;min-height:40px;padding:0 16px;border:0;background:var(--soft);color:var(--bg);cursor:pointer;font:700 11px/1 var(--body);letter-spacing:.12em;text-transform:uppercase}
   .pcopy:hover{background:var(--ivory)}
   .pcopy:focus-visible{outline-color:#c2a878}
 
@@ -507,7 +512,7 @@
     .plan-grid{grid-template-columns:1fr;max-width:520px}
     .plan.best{order:-1}
     .cycle{display:flex;width:100%}
-    .cycle button{flex:1;padding:0 10px}
+    .cycle button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:6px 10px;line-height:1.15}.cycle button small{margin-left:0}
     .unlock-head,.side{padding-left:16px;padding-right:16px}
     .unlock-head h3 span{display:block;margin:6px 0 0}
     .pbox [role=tabpanel]{height:260px}
@@ -577,7 +582,7 @@
     <canvas id="mesh" aria-hidden="true"></canvas>
     <div class="wrap hero-in">
       <div>
-        <h1 id="hero-title"><span class="kick">Free SEO audit:</span> see what holds your site back on Google and get the fix, ready to use.</h1>
+        <h1 id="hero-title"><span class="kick">Free SEO audit</span> See what holds your site back on Google and get the fix, ready to use.</h1>
         <p class="sub">Paste your site's address. In under a minute you get a score, the technical issues ranked by impact and what to do about each one.</p>
 
         <form class="audit" id="check" novalidate>
@@ -1055,7 +1060,7 @@ window.HEDO_T = {
     images: 'Images', social: 'Social', accessibility: 'Accessibility', 'ai-search': 'AI search' },
   SEV: { critical: 'Critical', warning: 'Warning', notice: 'Notice' },
   IMPACT: { high: 'High impact', medium: 'Medium impact', low: 'Low impact' },
-  GEO: { pass: 'Ready', warn: 'Partial', fail: 'Fix', unknown: 'No data' },
+  GEO: { pass: 'Ready', warn: 'Partial', fail: 'Fix', unknown: 'No data', optional: 'Optional' },
   tip: 'Tip',
   verdict: n => n >= 90 ? 'Excellent' : n >= 75 ? 'Good, needs tweaks' : n >= 50 ? 'Needs attention' : 'Critical',
   plural: (n, one, many) => n.toLocaleString('en-US') + ' ' + (n === 1 ? one : many),
@@ -1088,7 +1093,7 @@ window.HEDO_T = {
     nextTitleAll: 'Keep an eye on your site for free.',
     nextCopy: 'Create a free account with your email: you see every detail, get 5 audits a month and receive a summary of this check.',
     advicePlans: 'See plans',
-    emailLabel: 'Your email',
+    briefBtn: 'Copy AI brief (Markdown)', emailLabel: 'Your email',
     emailPh: 'you@company.com',
     create: 'Create free account',
     sending: 'Opening sign-up…',
@@ -1203,6 +1208,7 @@ window.HEDO_T = {
     const upd = () => mbar.classList.toggle('show', ![...seen.values()].some(Boolean));
     const watch = (el, o) => { seen.set(el, true); new IntersectionObserver(([e]) => { seen.set(el, e.isIntersecting); upd(); }, o).observe(el); };
     forms.forEach(f => watch(f)); watch(out);
+    [$('.pbox'), $('footer')].forEach(el => { if (el) watch(el); });
   }
 
   /* ---------- análise grátis (POST /api/audit/free) nos dois formulários ---------- */
@@ -1283,6 +1289,25 @@ window.HEDO_T = {
   }
   const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
 
+  /* resumo em Markdown da prévia, para colar numa IA (Claude Code, Cursor, ChatGPT) */
+  function briefOf(r) {
+    const en = T.lang === 'en';
+    const host = (() => { try { return new URL(r.url).hostname; } catch { return r.url; } })();
+    const L = [];
+    L.push('# ' + (en ? 'SEO audit: ' : 'Auditoria de SEO: ') + host, '');
+    L.push((en ? 'Score ' : 'Nota ') + r.score + '/100 · ' + r.pagesCrawled + (en ? ' pages analyzed · ' : ' páginas analisadas · ') + r.totals.issues + (en ? ' issues' : ' problemas'), '');
+    L.push('## ' + (en ? 'Scores by area' : 'Notas por área'));
+    r.categories.forEach(c => L.push('- ' + (T.CAT[c.category] || c.category) + ': ' + c.score + '/100'));
+    L.push('', '## ' + (en ? 'Where to start' : 'Comece por aqui'));
+    r.topIssues.forEach((i, n) => {
+      L.push('', '### ' + (n + 1) + '. ' + i.title, T.SEV[i.severity] + ' · ' + i.affectedCount + (en ? ' pages' : ' páginas'), '', i.description, '', '**' + (en ? 'What to do' : 'O que fazer') + ':** ' + i.recommendation);
+      if (i.exampleUrl) L.push('', (en ? 'Example: ' : 'Exemplo: ') + i.exampleUrl);
+    });
+    const rest = (r.otherIssues || []).filter(i => !i.advisory);
+    if (rest.length) { L.push('', '## ' + (en ? 'Other issues found' : 'Outros problemas encontrados')); rest.forEach(i => L.push('- ' + i.title)); }
+    L.push('', '---', en ? 'Generated by Hedoseo (hedoseo.com.br)' : 'Gerado por Hedoseo (hedoseo.com.br)');
+    return L.join('\n');
+  }
   function render(r) {
     const host = (() => { try { return new URL(r.url).hostname; } catch { return r.url; } })();
     const when = new Date(r.scannedAt).toLocaleString(T.locale, { dateStyle: 'short', timeStyle: 'short' });
@@ -1317,7 +1342,7 @@ window.HEDO_T = {
         : '';
     const geo = r.geo
       ? '<p class="rep-sub">' + R.geoTitle + '</p><p class="rep-sub-note">' + esc(R.geoNote(r.geo.passed, r.geo.total)) + '</p><ul class="rows geo">' +
-        r.geo.items.map(i => '<li><span class="chips"><span class="' + i.status + ' dot">' + T.GEO[i.status] + '</span></span><span><b>' + esc(i.label) + '</b>' +
+        r.geo.items.map(i => '<li><span class="chips"><span class="' + i.status + ' dot">' + T.GEO[i.optional && i.status === 'warn' ? 'optional' : i.status] + '</span></span><span><b>' + esc(i.label) + '</b>' +
           '<span class="d">' + esc(i.detail) + '</span></span></li>').join('') + '</ul>'
       : '';
     const L = r.locked || { issues: 0 };
@@ -1334,7 +1359,7 @@ window.HEDO_T = {
       geo +
       (others ? '<p class="rep-sub">' + R.others + '</p><p class="rep-sub-note">' + R.othersNote + '</p><ul class="rows">' + others + '</ul>' : '') +
       (tips ? '<p class="rep-sub">' + R.tips + '</p><ul class="rows">' + tips + '</ul>' : '') +
-      '<div class="next"><div><h3>' + (L.issues ? R.nextTitleMore : R.nextTitleAll) + '</h3><p>' + R.nextCopy + '</p>' + advice + '</div>' +
+      '<div class="next"><div><h3>' + (L.issues ? R.nextTitleMore : R.nextTitleAll) + '</h3><p>' + R.nextCopy + '</p>' + advice + '<button class="brief" type="button">' + R.briefBtn + '</button></div>' +
       '<form class="lead" novalidate><label for="lead-email">' + R.emailLabel + '</label>' +
       '<div class="field"><input id="lead-email" type="email" inputmode="email" autocomplete="email" placeholder="' + R.emailPh + '" required>' +
       '<button class="btn btn-ink" type="submit">' + R.create + '</button></div>' +
@@ -1343,6 +1368,8 @@ window.HEDO_T = {
     out.focus({ preventScroll: true });
     out.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
     bindLead($('.lead', out));
+    const bb = $('.brief', out);
+    if (bb) bb.addEventListener('click', () => copyText(bb, briefOf(r), R.briefBtn));
   }
 
   function bindLead(f) {
