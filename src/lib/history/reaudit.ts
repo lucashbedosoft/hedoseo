@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { runAudit } from "../audit";
+import { isPaidPlan, PLANS } from "../billing/plans";
 import { buildAlertEmail, sendEmail } from "../email";
 import { compareAudits, shouldAlert } from "./compare";
 import { latestAudit, saveAudit, type SiteRow } from "./save";
@@ -17,18 +18,19 @@ export interface ReauditResult {
 }
 
 /**
- * Contas com plano pago em vigor (accounts.id é o mesmo id do usuário do login).
- * A reauditoria semanal é exclusiva dos planos pagos; quem cai para o Grátis sai da fila
- * sozinho e volta quando assinar de novo, sem perder o histórico.
+ * Contas com plano em vigor cujo plano inclui a reauditoria semanal (PLANS[plan].limits.weeklyReaudit;
+ * accounts.id é o mesmo id do usuário do login). Quem cai para o Grátis sai da fila sozinho e volta
+ * quando assinar de novo, sem perder o histórico. Desligar a opção num plano em plans.ts tira esse plano da fila.
  */
 export async function paidUserIds(db: SupabaseClient, now = new Date()): Promise<string[]> {
   const { data, error } = await db
     .from("subscriptions")
-    .select("account_id")
+    .select("account_id, plan")
     .neq("status", "pending")
     .gt("current_period_end", now.toISOString());
   if (error) throw new Error(`Falha ao listar assinaturas: ${error.message}`);
-  return [...new Set((data ?? []).map((r) => (r as { account_id: string }).account_id))];
+  const rows = (data ?? []) as { account_id: string; plan: string }[];
+  return [...new Set(rows.filter((r) => isPaidPlan(r.plan) && PLANS[r.plan].limits.weeklyReaudit).map((r) => r.account_id))];
 }
 
 /** Sites de assinantes com reauditoria ligada e vencidos, os mais antigos primeiro. */

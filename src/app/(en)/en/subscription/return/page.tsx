@@ -5,7 +5,7 @@ import { ReturnStatus } from "@/app/(pt)/assinatura/retorno/ReturnStatus";
 export const metadata: Metadata = { title: "Subscription received", robots: { index: false, follow: false } };
 
 /**
- * Return page of the checkout for English visitors. The real confirmation arrives via the payment webhook (Stripe or Kiwify);
+ * Return page of the checkout for English visitors. The real confirmation arrives via the payment webhook (Stripe);
  * here the browser checks the plan every 5 s and reminds the customer to use the same email.
  */
 export default function SubscriptionReturn() {

@@ -1,6 +1,6 @@
 /**
- * Idiomas do site: português do Brasil (raiz) e inglês (/en). A cobrança é sempre em reais, pelo Mercado
- * Pago. Em inglês os valores aparecem em dólar, convertidos por USD_PER_BRL (só exibição).
+ * Idiomas do site: português do Brasil (raiz) e inglês (/en). Português: cobrança em reais pela Kiwify. Inglês: cobrança em
+ * dólar pelo Stripe (PRICES_USD). USD_PER_BRL só converte valores que o código guarda em reais (perda estimada).
  *
  * Páginas em português ficam em src/app/(pt), em inglês em src/app/(en)/en; cada grupo tem o próprio
  * layout raiz (<html lang>). Para uma página nova nos dois idiomas, acrescente a rota em ROUTES:
@@ -67,8 +67,8 @@ export function registerTranslation(ptPath: string, enPath: string) {
 
 /**
  * Cotação de referência para mostrar em dólar, no site em inglês, valores que o código guarda em reais
- * (preços dos planos e perda estimada). Só exibição: a cobrança continua em reais pelo Mercado Pago, e o
- * banco do cliente faz a conversão. Revise de tempos em tempos.
+ * (perda estimada). Só exibição. Os preços dos planos em inglês NÃO passam por aqui: vêm de PRICES_USD.
+ * Revise de tempos em tempos.
  */
 export const USD_PER_BRL = 0.18;
 

@@ -1514,8 +1514,8 @@ export const EXTRA_GENERATORS: Record<string, ExtraGenerator> = {
   }),
   "ai-training-bots-blocked": (_i, h) => ({
     howTo: h.t(
-      "Se quiser que as IAs conheçam a sua marca, apague estes grupos do robots.txt. Se o bloqueio é intencional, ignore.",
-      "If you want AI models to know your brand, delete these groups from robots.txt. If the block is intentional, ignore this.",
+      "Se quiser permitir o uso do conteúdo no treino de modelos, apague estes grupos do robots.txt. Isso não muda se o site aparece nas respostas com busca. Se o bloqueio é intencional, ignore.",
+      "If you want to allow your content to be used to train models, delete these groups from robots.txt. This doesn't change whether the site appears in answers that use search. If the block is intentional, ignore this.",
     ),
     items: [
       {

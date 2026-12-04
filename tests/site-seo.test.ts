@@ -154,7 +154,7 @@ describe("/bot", () => {
   it("números coerentes: grátis menor que os planos pagos", () => {
     expect(BOT_FACTS.freePages).toBeLessThan(Math.min(...BOT_FACTS.paidPages));
     expect(BOT_FACTS.freeConcurrency).toBeLessThanOrEqual(BOT_FACTS.maxConcurrency);
-    expect(BOT_FACTS.freeBudgetSeconds).toBeLessThanOrEqual(BOT_FACTS.maxBudgetSeconds);
+    expect(BOT_FACTS.freeBudgetMs).toBeLessThanOrEqual(BOT_FACTS.maxBudgetMs);
   });
 });
 

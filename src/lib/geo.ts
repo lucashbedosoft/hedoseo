@@ -23,11 +23,15 @@ export const GEO_SEARCH_BOTS: { agent: string; who: string }[] = [
   { agent: "OAI-SearchBot", who: "ChatGPT" },
   { agent: "ChatGPT-User", who: "ChatGPT" },
   { agent: "PerplexityBot", who: "Perplexity" },
+  { agent: "Perplexity-User", who: "Perplexity" },
   { agent: "Claude-SearchBot", who: "Claude" },
   { agent: "Claude-User", who: "Claude" },
 ];
 
-/** Robôs de treino de modelos (e o controle do Google para o Gemini): bloquear é escolha do dono do site. */
+/**
+ * Robôs de treino de modelos: bloquear é escolha do dono do site. O Google-Extended não é um robô, é um controle
+ * (token) do robots.txt sobre treino e embasamento do Gemini; não afeta a Busca nem as Visões Gerais de IA (Googlebot).
+ */
 export const GEO_TRAINING_BOTS = ["GPTBot", "ClaudeBot", "Google-Extended"];
 
 /** Itens que aparecem no bloco mas não entram no resumo. */
@@ -189,8 +193,8 @@ function trainingBotsItem(crawl: CrawlResult, lang: Lang): GeoItem {
       ...base,
       status: "pass",
       detail: t(
-        "GPTBot, ClaudeBot e Google-Extended podem ler o site: o conteúdo pode entrar no treino dos modelos.",
-        "GPTBot, ClaudeBot and Google-Extended can read the site: the content may be used to train the models.",
+        "O robots.txt não bloqueia GPTBot, ClaudeBot nem o controle Google-Extended: o conteúdo pode ser usado no treino dos modelos.",
+        "robots.txt doesn't block GPTBot, ClaudeBot or the Google-Extended control: the content may be used to train models.",
       ),
     };
   }
@@ -198,8 +202,8 @@ function trainingBotsItem(crawl: CrawlResult, lang: Lang): GeoItem {
     ...base,
     status: "warn",
     detail: t(
-      `O robots.txt bloqueia ${b.join(", ")}. É uma escolha legítima: não tira o site das respostas com busca, só do treino dos modelos. Não conta no resumo.`,
-      `robots.txt blocks ${b.join(", ")}. That's a legitimate choice: it doesn't remove the site from search answers, only from model training. It doesn't count toward the summary.`,
+      `O robots.txt bloqueia ${b.join(", ")}. É uma escolha legítima: não tira o site das respostas com busca nem da Busca do Google, só do treino dos modelos. Não conta no resumo.`,
+      `robots.txt blocks ${b.join(", ")}. That's a legitimate choice: it doesn't remove the site from search answers or from Google Search, only from model training. It doesn't count toward the summary.`,
     ),
   };
 }

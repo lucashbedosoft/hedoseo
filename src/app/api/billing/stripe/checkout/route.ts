@@ -21,7 +21,7 @@ const Body = z.object({
 
 /**
  * Cria o Checkout do Stripe (assinatura em dólar) e devolve o link. Com login, o id do usuário vai como
- * client_reference_id; sem login, o e-mail digitado. Sem Stripe configurado: 503, e a página cai na Kiwify.
+ * client_reference_id; sem login, o e-mail digitado. Sem Stripe configurado: 503, e a página mostra o erro (a Kiwify cobra em reais, não serve ao site em inglês).
  */
 export async function POST(req: Request) {
   if (!isStripeConfigured()) return NextResponse.json({ error: "Stripe não configurado" }, { status: 503 });

@@ -2,6 +2,7 @@
  * Guias de SEO em português. Cada um mira uma busca que quem precisa do Hedoseo faz no Google/Bing.
  * Formato do corpo: parágrafos separados por linha em branco, "## " para subtítulo e "- " para lista.
  */
+import { PLANS } from "@/lib/billing/plans";
 
 export interface Guia {
   slug: string;
@@ -93,7 +94,7 @@ Não tente corrigir tudo de uma vez. Primeiro o que impede a indexação (robots
       },
       {
         q: "Auditoria de SEO grátis funciona?",
-        a: "Sim, para encontrar os problemas técnicos mais comuns. A versão grátis da Hedoseo analisa até 25 páginas e mostra os erros por prioridade.",
+        a: `Sim, para encontrar os problemas técnicos mais comuns. A versão grátis da Hedoseo analisa até ${PLANS.free.limits.maxPagesPerAudit} páginas e mostra os erros por prioridade.`,
       },
       {
         q: "Depois da auditoria, quanto tempo para subir no Google?",
@@ -136,7 +137,7 @@ Se o site é seu, essas duas ferramentas gratuitas mostram dados que nenhuma out
 
 ## O que fazer com o resultado
 
-Anote os problemas, corrija primeiro o que impede a indexação e depois o que afeta mais páginas. Volte a analisar depois de cada mudança grande. Com uma conta na Hedoseo, o site é reauditado toda semana e você recebe um e-mail quando algo piora. No plano Pro, cada problema vem com a correção pronta para colar.`,
+Anote os problemas, corrija primeiro o que impede a indexação e depois o que afeta mais páginas. Volte a analisar depois de cada mudança grande. Nos planos pagos da Hedoseo (a partir do Starter), o site é reauditado toda semana e você recebe um e-mail quando algo piora, e cada problema vem com a correção pronta para colar.`,
     faq: [
       {
         q: "Posso analisar o SEO do site de um concorrente?",
@@ -579,33 +580,35 @@ A [auditoria grátis da Hedoseo](/auditoria) aponta páginas pesadas, imagens se
       "O que é GEO, como as IAs escolhem quais sites citar e o que fazer no seu site para ser lido e recomendado pelo ChatGPT, Gemini e Perplexity.",
     keyword: "como aparecer no chatgpt",
     published: "2026-12-02",
-    updated: "2026-12-02",
+    updated: "2026-12-04",
     body: `Cada vez mais gente pergunta ao ChatGPT, ao Gemini ou ao Perplexity em vez de buscar no Google. E o próprio Google mostra respostas geradas por IA acima dos resultados. GEO (Generative Engine Optimization) é o nome dado ao trabalho de fazer o seu site ser lido e citado nessas respostas.
 
 Vale ser honesto logo no começo: ninguém controla o que uma IA responde, e quem promete "colocar sua empresa no ChatGPT" está vendendo o que não pode entregar. O que dá para fazer é remover os bloqueios e deixar o seu conteúdo fácil de ler, entender e citar.
 
 ## Como as IAs encontram sites
 
-Quando você faz uma pergunta que exige informação atual, o assistente faz uma busca na web, lê algumas páginas e resume. O ChatGPT busca com a ajuda do índice do Bing e do próprio robô, o Gemini usa o índice do Google, e o Perplexity mistura o próprio índice com outros. Ou seja: SEO bem feito continua sendo a base. Se o seu site não aparece no Google nem no Bing, dificilmente aparece numa IA.
+Quando você faz uma pergunta que exige informação atual, o assistente pode buscar na web, ler algumas páginas e resumir. Cada empresa usa robôs e fontes próprias, e nem todas dizem em detalhe como escolhem as páginas. Um ponto que o Google confirma: os recursos de IA da Busca (como as Visões Gerais de IA) se baseiam nos mesmos sistemas de ranking e no índice da Busca. Ou seja: SEO bem feito continua sendo a base.
 
-## 1. Não bloqueie os robôs das IAs
+## 1. Separe robôs de busca de robôs de treino
 
-Abra o seu robots.txt e confira se não há bloqueios para estes robôs:
+Cada empresa usa robôs diferentes para fins diferentes. Bloquear o robô errado muda o resultado: bloquear um robô de treino não tira o seu site das respostas com busca, e bloquear um robô de busca pode tirar.
 
-- GPTBot e OAI-SearchBot, da OpenAI (ChatGPT).
-- ClaudeBot, da Anthropic (Claude).
-- Google-Extended, que controla o uso do conteúdo nos modelos do Google.
-- PerplexityBot, do Perplexity.
+- OpenAI: o OAI-SearchBot é de busca (mostra sites nos resultados do ChatGPT). O ChatGPT-User acessa páginas a pedido de uma pessoa, e a OpenAI avisa que o robots.txt pode não valer para ele. O GPTBot é de treino.
+- Anthropic: o Claude-SearchBot melhora os resultados de busca do Claude e o Claude-User busca páginas quando alguém pergunta algo. O ClaudeBot é de treino.
+- Google: quem alimenta a Busca e as Visões Gerais de IA é o Googlebot, o mesmo da Busca comum. O Google-Extended não é um robô: é um controle no robots.txt sobre o uso do conteúdo para treino e para embasar respostas do Gemini, e não decide se o site aparece na Busca.
+- Perplexity: o PerplexityBot é de busca (mostra sites nos resultados) e não é usado para treinar modelos. O Perplexity-User acessa páginas a pedido de uma pessoa e, segundo a empresa, em geral ignora o robots.txt.
 
-Muitos plugins de segurança e serviços como a Cloudflare passaram a oferecer "bloquear robôs de IA" com um clique. Se você quer ser citado, desligue essa opção.
+Em resumo: para ser encontrado nas respostas com busca, não bloqueie os robôs de busca e os de acesso a pedido. Bloquear os de treino (GPTBot, ClaudeBot, Google-Extended) é uma escolha sua, que não tira o site dessas respostas.
 
-## 2. Cadastre o site no Bing
+Muitos plugins de segurança e serviços como a Cloudflare oferecem "bloquear robôs de IA" com um clique. Antes de ligar, confira quais robôs a opção bloqueia.
 
-Como o ChatGPT usa o Bing na busca, cadastre o site no Bing Webmaster Tools e envie o sitemap. É rápido e muita gente esquece.
+## 2. Cadastre o site nos buscadores
+
+Cadastre o site no Google Search Console e no Bing Webmaster Tools e envie o sitemap. Estar indexado é o primeiro passo para qualquer resposta com busca. O Bing é opcional, mas é rápido e muita gente esquece.
 
 ## 3. Conteúdo no HTML, não só no JavaScript
 
-Os robôs das IAs, em geral, não executam JavaScript. Se o texto da página só aparece depois que o navegador monta a tela, para eles a página está vazia. Teste abrindo o código-fonte (Ctrl+U): o texto principal precisa estar lá.
+Nem todo robô de IA executa JavaScript. Se o texto da página só aparece depois que o navegador monta a tela, para eles a página está vazia. Teste abrindo o código-fonte (Ctrl+U): o texto principal precisa estar lá.
 
 ## 4. Responda perguntas de forma direta
 
@@ -620,9 +623,9 @@ As IAs citam trechos que respondem a uma pergunta de forma clara e completa. Na 
 
 O JSON-LD do schema.org descreve em código quem é a empresa, o que vende, onde fica e quanto custa. Ele ajuda o Google e as IAs a entender a página sem ambiguidade. O mínimo: Organization (ou LocalBusiness) na home, e Product, Service ou Article nas páginas internas.
 
-## 6. Arquivo llms.txt
+## 6. Arquivo llms.txt (opcional)
 
-O llms.txt é uma proposta recente: um arquivo na raiz do site, em texto simples, que resume o que a empresa faz e lista as páginas mais importantes. Ainda não é um padrão adotado oficialmente pelas grandes IAs, então não espere milagre. Mas custa minutos para criar e organiza a informação para qualquer robô que leia o arquivo.
+O llms.txt é uma proposta de arquivo na raiz do site, em texto simples, que resume o que a empresa faz e lista as páginas mais importantes. Não é um padrão adotado: o Google diz que a Busca não usa esse tipo de arquivo, e não encontramos confirmação das outras empresas de que o usem para buscar ou citar sites. Pode criar se quiser, mas não deixe de fazer o resto por causa dele.
 
 ## 7. Seja citado em outros lugares
 
@@ -630,7 +633,7 @@ As IAs dão peso ao que várias fontes confiáveis dizem sobre você: avaliaçõ
 
 ## Como saber se o seu site está pronto
 
-A [auditoria grátis da Hedoseo](/auditoria) tem um bloco de GEO que verifica o llms.txt, o Schema JSON-LD e se o robots.txt libera GPTBot, ClaudeBot e Google-Extended, além de apontar páginas cujo conteúdo depende de JavaScript.`,
+A [auditoria grátis da Hedoseo](/auditoria) tem um bloco de GEO que verifica se o robots.txt libera os robôs de busca das IAs, o Schema JSON-LD e, como itens opcionais, o llms.txt e o bloqueio de robôs de treino, além de apontar páginas cujo conteúdo depende de JavaScript.`,
     faq: [
       {
         q: "Dá para pagar para aparecer no ChatGPT?",
@@ -638,11 +641,11 @@ A [auditoria grátis da Hedoseo](/auditoria) tem um bloco de GEO que verifica o 
       },
       {
         q: "GEO substitui o SEO?",
-        a: "Não. As IAs buscam na web usando índices como o do Google e o do Bing. Um site sem SEO básico dificilmente aparece nas respostas.",
+        a: "Não. Os recursos de IA do Google se baseiam na Busca, e o site precisa estar indexado para aparecer. Um site sem SEO básico dificilmente aparece nas respostas.",
       },
       {
         q: "Bloquear o GPTBot protege o meu conteúdo?",
-        a: "Impede que a OpenAI use as páginas no treinamento, mas também reduz as chances de a sua marca ser conhecida pelo modelo. É uma escolha de negócio: quem quer ser recomendado costuma liberar.",
+        a: "Pede à OpenAI que não use as páginas no treinamento de modelos. Não tira o site do ChatGPT com busca: isso depende do OAI-SearchBot. É uma escolha de negócio, e se ela afeta o quanto o modelo conhece a sua marca, ninguém consegue medir.",
       },
     ],
   },

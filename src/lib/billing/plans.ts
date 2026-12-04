@@ -19,7 +19,7 @@ export interface PlanLimits {
   maxPagesPerAudit: number;
   /** domínios diferentes auditados no mês */
   maxSitesPerMonth: number;
-  /** relatórios sem a marca Hedoseo (a geração do relatório ainda não existe) */
+  /** relatórios sem a marca Hedoseo. false até o recurso existir: nada no código gera esse relatório hoje */
   whiteLabel: boolean;
   /** reauditoria semanal com alerta por e-mail (só planos pagos) */
   weeklyReaudit: boolean;
@@ -35,6 +35,8 @@ export interface Plan {
   /** preço do ano pago à vista. null = o plano não tem ciclo anual */
   annualPriceBRL: number | null;
   limits: PlanLimits;
+  /** recursos prometidos como "em breve" que ainda NÃO existem (nem no acesso, nem em limits). Some quando entregar. */
+  comingSoon: { whiteLabel: boolean };
 }
 
 export const PLANS: Record<PlanId, Plan> = {
@@ -51,6 +53,7 @@ export const PLANS: Record<PlanId, Plan> = {
       weeklyReaudit: false,
       crawl: { budgetMs: 45_000, concurrency: 4, maxDepth: 4, maxLinkChecks: 60 },
     },
+    comingSoon: { whiteLabel: false },
   },
   starter: {
     id: "starter",
@@ -65,6 +68,7 @@ export const PLANS: Record<PlanId, Plan> = {
       weeklyReaudit: true,
       crawl: { budgetMs: 120_000, concurrency: 6, maxDepth: 6, maxLinkChecks: 200 },
     },
+    comingSoon: { whiteLabel: false },
   },
   pro: {
     id: "pro",
@@ -79,6 +83,7 @@ export const PLANS: Record<PlanId, Plan> = {
       weeklyReaudit: true,
       crawl: { budgetMs: 240_000, concurrency: 8, maxDepth: 8, maxLinkChecks: 500 },
     },
+    comingSoon: { whiteLabel: false },
   },
   agency: {
     id: "agency",
@@ -89,10 +94,11 @@ export const PLANS: Record<PlanId, Plan> = {
       auditsPerMonth: 1_000,
       maxPagesPerAudit: 2_500,
       maxSitesPerMonth: 50,
-      whiteLabel: true,
+      whiteLabel: false,
       weeklyReaudit: true,
       crawl: { budgetMs: 270_000, concurrency: 12, maxDepth: 12, maxLinkChecks: 1_500 },
     },
+    comingSoon: { whiteLabel: true },
   },
 };
 

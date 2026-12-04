@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { formatBudget } from "@/lib/billing/format";
 import { PLANS, type PlanId } from "@/lib/billing/plans";
 import { ALL_CHECKS, PAGESPEED_CHECK_IDS } from "@/lib/checks";
 import { formatNumber, href, localeOf } from "@/lib/i18n";
@@ -207,13 +208,12 @@ export function AuditInfo({ lang }: { lang: Lang }) {
             </div>
             {PLAN_ROWS.map((p) => {
               const l = PLANS[p.id].limits;
-              const secs = Math.round(l.crawl.budgetMs / 1000);
               return (
                 <div role="row" className="aud-tr" key={p.id}>
                   <span role="rowheader">{p[lang]}</span>
                   <span role="cell">{n(l.maxPagesPerAudit)}</span>
                   <span role="cell">{n(l.maxSitesPerMonth)}</span>
-                  <span role="cell">{secs < 120 ? `${secs} s` : `${n(Math.round(secs / 6) / 10)} min`}</span>
+                  <span role="cell">{formatBudget(l.crawl.budgetMs)}</span>
                 </div>
               );
             })}

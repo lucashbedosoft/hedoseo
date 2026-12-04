@@ -54,7 +54,7 @@ export async function POST(req: Request) {
     );
   }
   try {
-    const report = await runAudit(parsed.data.url, { maxPages: PLANS.free.limits.maxPagesPerAudit }, {}, lang);
+    const report = await runAudit(parsed.data.url, { maxPages: PLANS.free.limits.maxPagesPerAudit, ...PLANS.free.limits.crawl }, {}, lang);
     await track("audit_free");
     const preview = toFreePreview(report);
     // Resumo assinado: volta no formulário de e-mail e vira o relatório enviado (ver lib/leads.ts).
