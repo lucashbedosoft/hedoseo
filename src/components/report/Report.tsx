@@ -5,8 +5,9 @@ import { useMemo, useState } from "react";
 import type { AuditReport, Category, FixItem, FixPrompt, GeoSummary, Impact, Issue, LossRange, Severity } from "@/lib/report-types";
 import { categoryLabel, impactLabel, scoreBand } from "@/lib/report-meta";
 import { computeImpact, countByImpact, estimateLoss } from "@/lib/loss";
+import { PRICES_USD } from "@/lib/billing/prices-usd";
 import { PLANS } from "@/lib/billing/plans";
-import { formatMoney, href, toUSD } from "@/lib/i18n";
+import { formatMoney, href } from "@/lib/i18n";
 import type { Lang } from "@/lib/lang";
 import { trackClick } from "@/lib/track-client";
 
@@ -132,7 +133,7 @@ const COPY = {
     aiPrompts: "AI prompts",
     whichTool: "Which tool",
     whatToDo: "What to do",
-    unlockFrom: `Unlock on Starter, $${toUSD(STARTER_PRICE)}/mo`,
+    unlockFrom: `Unlock on Starter, $${PRICES_USD.starter.month}/mo`,
     readyFix: "Ready-made fix",
     moreItems: (n: number, pages: boolean) =>
       pages ? `And ${n} more ${n === 1 ? "page" : "pages"} with the same fix.` : `And ${n} more ${n === 1 ? "snippet" : "snippets"}.`,
@@ -162,7 +163,7 @@ const COPY = {
     startTitle: "Start here",
     startSub: "The 3 issues with the highest impact on traffic.",
     sampleTitle: "Sample ready-made fix",
-    fixAll: `Fix everything with Starter, $${toUSD(STARTER_PRICE)}/mo`,
+    fixAll: `Fix everything with Starter, $${PRICES_USD.starter.month}/mo`,
     lockedHead: (n: number) => `${n} ready-made ${n === 1 ? "fix is" : "fixes are"} locked on Free`,
     lockedSub: "Each one has the code to paste on every affected page and prompts for your AI.",
     lockedMore: (n: number) => `+${n} more ${n === 1 ? "issue" : "issues"} with a ready-made fix`,

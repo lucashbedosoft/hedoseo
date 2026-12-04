@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { KiwifyEvent } from "./kiwify";
+import type { StripeEventData } from "./stripe";
 import type { MercadoPagoClient, MpPreapproval } from "./mercadopago";
 import { isPaidPlan, pixDaysFor, PLAN_RANK, PLANS, priceFor, type BillingInterval, type PaidPlanId, type Plan } from "./plans";
 import type { Account, BillingStore, ConsumeResult, Subject, Subscription, SubscriptionStatus } from "./types";
@@ -69,6 +70,12 @@ function mapPreapprovalStatus(s: string): SubscriptionStatus {
   if (s === "paused") return "paused";
   if (s === "cancelled") return "cancelled";
   return "pending";
+}
+
+/** Quem cobra a assinatura: Stripe (dólar), Kiwify (reais) ou Mercado Pago (legado). */
+export function subscriptionProvider(s: Pick<Subscription, "mpPreapprovalId">): "stripe" | "kiwify" | "mercadopago" {
+  const id = s.mpPreapprovalId ?? "";
+  return id.startsWith("stripe:") ? "stripe" : id.startsWith("kiwify:") ? "kiwify" : "mercadopago";
 }
 
 export function createBilling(deps: BillingDeps) {
@@ -182,8 +189,81 @@ export function createBilling(deps: BillingDeps) {
     return `evento ${ev.eventType} ignorado`;
   }
 
+  /**
+   * Aplica um evento do Stripe numa conta. Cada assinatura do Stripe vira uma assinatura local
+   * (mp_preapproval_id = "stripe:<sub_...>", método cartão). O estado vem do Stripe, então repetir um evento é seguro.
+   */
+  async function applyStripe(accountId: string, ev: StripeEventData): Promise<string> {
+    if (!ev.subscriptionId) return `${ev.eventType}: sem id de assinatura`;
+    const key = `stripe:${ev.subscriptionId}`;
+    let sub = await store.findSubscriptionByPreapproval(key);
+    if (sub && sub.accountId !== accountId) return `assinatura ${sub.id} é de outra conta`;
+    const t = now().getTime();
+
+    if (ev.kind === "deleted") {
+      if (!sub) return `${ev.eventType}: nenhuma assinatura local para ${ev.subscriptionId}`;
+      await store.updateSubscription(sub.id, { status: "cancelled", currentPeriodEnd: now() });
+      return `assinatura ${sub.id} encerrada`;
+    }
+
+    // Estados em que o Stripe já não cobra mais: o acesso acaba agora.
+    const ended = ev.status === "canceled" || ev.status === "unpaid" || ev.status === "incomplete_expired";
+    if (ended) {
+      if (!sub) return `${ev.eventType}: nenhuma assinatura local para ${ev.subscriptionId}`;
+      await store.updateSubscription(sub.id, { status: "cancelled", currentPeriodEnd: now() });
+      return `assinatura ${sub.id} encerrada (${ev.status})`;
+    }
+
+    if (!sub) {
+      if (!ev.plan || !ev.interval) return `assinatura ${ev.subscriptionId} sem plano reconhecido`;
+      sub = await store.createSubscription({ accountId, plan: ev.plan, method: "card", interval: ev.interval, mpPreapprovalId: key });
+    }
+    const plan = ev.plan ?? sub.plan;
+    const interval = ev.interval ?? sub.interval;
+    const existing = sub.currentPeriodEnd?.getTime() ?? 0;
+
+    if (ev.kind === "paid") {
+      // Compra concluída: libera já, com uma estimativa do período; o customer.subscription.updated que o Stripe
+      // manda em seguida traz a data real. Nunca encurta um período já concedido.
+      const end = new Date(Math.max(existing, t + pixDaysFor(interval) * DAY + CARD_GRACE_DAYS * DAY));
+      await store.updateSubscription(sub.id, { status: "active", currentPeriodEnd: end, plan });
+      return `plano ${plan} liberado até ${end.toISOString()}`;
+    }
+
+    // updated: renovação, troca de plano ou cancelamento da renovação.
+    if (ev.status === "paused") {
+      await store.updateSubscription(sub.id, { status: "paused", plan });
+      return `assinatura ${sub.id} pausada`;
+    }
+    if (ev.status === "incomplete") return `assinatura ${sub.id} ainda sem pagamento`;
+    const cancelling = ev.cancelAtPeriodEnd;
+    // Cancelou a renovação: acesso até o fim exato do período pago. Senão, folga para o Stripe tentar de novo.
+    const real = ev.periodEnd ? ev.periodEnd.getTime() + (cancelling ? 0 : CARD_GRACE_DAYS * DAY) : null;
+    // past_due: o Stripe está tentando cobrar de novo; mantém o período que já existe, sem estender.
+    const extend = ev.status !== "past_due" && real !== null;
+    const end = extend ? new Date(Math.max(real!, existing)) : sub.currentPeriodEnd;
+    await store.updateSubscription(sub.id, { status: cancelling ? "cancelled" : "active", currentPeriodEnd: end, plan });
+    return cancelling
+      ? `assinatura ${sub.id} cancelada; acesso até ${end?.toISOString() ?? "-"}`
+      : `assinatura ${sub.id} ativa até ${end?.toISOString() ?? "-"}`;
+  }
+
+  /** Compras feitas com o e-mail antes de a conta existir: aplica agora. Nunca derruba a requisição. */
+  async function claimStripe(account: Account): Promise<void> {
+    try {
+      for (const ev of await store.listPendingStripeEvents(account.email.toLowerCase())) {
+        const detail = await applyStripe(account.id, ev);
+        await store.markStripeEventProcessed(ev.eventId, account.id);
+        console.info(`[stripe] ${ev.eventType} ${ev.eventId} aplicado no login: ${detail}`);
+      }
+    } catch (err) {
+      console.error("[stripe] falha ao aplicar pagamentos pendentes", err);
+    }
+  }
+
   /** Compras feitas com o e-mail antes de a conta existir: aplica agora. Nunca derruba a requisição. */
   async function claimKiwify(account: Account): Promise<Account> {
+    await claimStripe(account);
     try {
       for (const ev of await store.listPendingKiwifyEvents(account.email.toLowerCase())) {
         const detail = await applyKiwify(account.id, ev);
@@ -214,6 +294,37 @@ export function createBilling(deps: BillingDeps) {
       const detail = await applyKiwify(account.id, ev);
       await store.markKiwifyEventProcessed(ev.orderId, ev.eventType, account.id);
       return { handled: true, detail };
+    },
+
+    /**
+     * Evento do webhook do Stripe (assinatura já conferida). A conta vem do id do usuário logado
+     * (client_reference_id), da assinatura que já conhecemos ou do e-mail; sem nenhuma, o evento fica guardado
+     * e é aplicado no primeiro login com o e-mail do pagamento.
+     */
+    async handleStripeEvent(ev: StripeEventData): Promise<{ handled: boolean; detail: string }> {
+      const { processed } = await store.saveStripeEvent(ev);
+      if (processed) return { handled: true, detail: `${ev.eventType} ${ev.eventId} repetido` };
+      if (ev.kind === "ignored") return { handled: false, detail: `evento ${ev.eventType} ignorado` };
+      let account: Account | null = null;
+      if (ev.accountId) account = await store.findAccountById(ev.accountId);
+      if (!account && ev.subscriptionId) {
+        const known = await store.findSubscriptionByPreapproval(`stripe:${ev.subscriptionId}`);
+        if (known) account = await store.findAccountById(known.accountId);
+      }
+      if (!account && ev.email) account = await store.findAccountByEmail(ev.email);
+      if (!account) return { handled: true, detail: "sem conta para o pagamento; fica para o primeiro login" };
+      const detail = await applyStripe(account.id, ev);
+      await store.markStripeEventProcessed(ev.eventId, account.id);
+      return { handled: true, detail };
+    },
+
+    /** Assinatura do Stripe da conta (para abrir o portal de cobrança): a vigente, ou a mais recente. */
+    async findStripeSubscription(accountId: string): Promise<{ subscription: Subscription; stripeSubscriptionId: string } | null> {
+      const mine = (await store.listSubscriptions(accountId)).filter((x) => x.mpPreapprovalId?.startsWith("stripe:"));
+      if (mine.length === 0) return null;
+      const { subscription } = planFromSubscriptions(mine);
+      const pick = subscription ?? mine.sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())[0];
+      return { subscription: pick, stripeSubscriptionId: pick.mpPreapprovalId!.slice("stripe:".length) };
     },
 
     async createAccount(emailRaw: string) {
@@ -288,6 +399,7 @@ export function createBilling(deps: BillingDeps) {
         plan: { id: plan.id, name: plan.name, limits: plan.limits },
         subscription: subscription && {
           id: subscription.id,
+          provider: subscriptionProvider(subscription),
           method: subscription.method,
           interval: subscription.interval,
           status: subscription.status,
@@ -354,6 +466,13 @@ export function createBilling(deps: BillingDeps) {
     async cancel(accountId: string, subscriptionId: string) {
       const sub = await store.getSubscription(subscriptionId);
       if (!sub || sub.accountId !== accountId) throw new BillingError("Assinatura não encontrada", 404, "Subscription not found");
+      if (sub.mpPreapprovalId?.startsWith("stripe:")) {
+        throw new BillingError(
+          "Esta assinatura é cobrada pelo Stripe: cancele pelo portal de cobrança",
+          409,
+          "This subscription is billed through Stripe: cancel it from the billing portal",
+        );
+      }
       if (sub.method === "pix") {
         // Pix não renova sozinho: só marcamos; o acesso vai até o fim dos dias pagos.
         return store.updateSubscription(sub.id, { status: "cancelled" });

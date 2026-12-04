@@ -1,4 +1,5 @@
 import type { KiwifyEvent } from "./kiwify";
+import type { StripeEventData } from "./stripe";
 import type { BillingInterval, PaidPlanId } from "./plans";
 
 export interface Account {
@@ -65,6 +66,7 @@ export interface BillingStore {
   createAccount(email: string, apiKeyHash: string): Promise<Account>;
   findAccountByApiKeyHash(hash: string): Promise<Account | null>;
   findAccountByEmail(email: string): Promise<Account | null>;
+  findAccountById(id: string): Promise<Account | null>;
   /**
    * Garante a conta de cobrança de um usuário do login (Supabase Auth): o id da conta é o
    * mesmo id do usuário. Cria na primeira vez; depois só atualiza o e-mail.
@@ -121,4 +123,14 @@ export interface BillingStore {
   markKiwifyEventProcessed(orderId: string, eventType: string, accountId: string): Promise<void>;
   /** Eventos ainda não aplicados de um e-mail (compra feita antes de criar a conta), do mais antigo ao mais novo. */
   listPendingKiwifyEvents(email: string): Promise<KiwifyEvent[]>;
+
+  /**
+   * Guarda um evento do webhook do Stripe (uma vez por id de evento). Devolve processed=true se este
+   * evento já tinha sido aplicado numa conta.
+   */
+  saveStripeEvent(e: StripeEventData): Promise<{ processed: boolean }>;
+  /** Marca o evento como aplicado na conta. */
+  markStripeEventProcessed(eventId: string, accountId: string): Promise<void>;
+  /** Eventos ainda não aplicados de um e-mail (pagou antes de criar a conta), do mais antigo ao mais novo. */
+  listPendingStripeEvents(email: string): Promise<StripeEventData[]>;
 }

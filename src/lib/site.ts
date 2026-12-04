@@ -1,5 +1,12 @@
-/** Endereço público do site. Usado em canonical, sitemap, robots e dados estruturados. */
-export const SITE_URL = "https://hedoseo.com.br";
+/**
+ * Endereço público do site. Usado em canonical, hreflang, sitemap, robots, dados estruturados e links de e-mail.
+ * Sai de NEXT_PUBLIC_APP_URL (ou APP_URL): trocar de domínio é só mudar a variável e publicar de novo.
+ * Sem nenhuma das duas, cai no domínio atual.
+ */
+export const DEFAULT_SITE_URL = "https://hedoseo.com.br";
+export const SITE_URL = (process.env.NEXT_PUBLIC_APP_URL || process.env.APP_URL || DEFAULT_SITE_URL).trim().replace(/\/+$/, "");
+/** Só o host (ex.: "hedoseo.com.br"), para textos como "usa o site ...". */
+export const SITE_HOST = new URL(SITE_URL).host;
 export const SITE_NAME = "Hedoseo";
 
 /**

@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { KiwifyEvent } from "./kiwify";
+import type { StripeEventData } from "./stripe";
 import type { Account, BillingStore, ConsumeResult, PaymentRecord, Subscription, UsageSnapshot } from "./types";
 
 /**
@@ -11,6 +12,7 @@ export class MemoryBillingStore implements BillingStore {
   private subs = new Map<string, Subscription>();
   private payments = new Map<string, PaymentRecord>();
   private usage = new Map<string, UsageSnapshot>();
+  private stripe = new Map<string, { e: StripeEventData; processed: boolean; seq: number }>();
   private kiwify = new Map<string, { e: KiwifyEvent; processed: boolean; seq: number }>();
 
   async createAccount(email: string, apiKeyHash: string): Promise<Account> {
@@ -26,6 +28,10 @@ export class MemoryBillingStore implements BillingStore {
   async findAccountByEmail(email: string) {
     for (const a of this.accounts.values()) if (a.email === email) return strip(a);
     return null;
+  }
+  async findAccountById(id: string) {
+    const a = this.accounts.get(id);
+    return a ? strip(a) : null;
   }
   async ensureAccount(id: string, email: string): Promise<Account> {
     const existing = this.accounts.get(id);
@@ -116,6 +122,23 @@ export class MemoryBillingStore implements BillingStore {
   }
   async listPendingKiwifyEvents(email: string) {
     return [...this.kiwify.values()]
+      .filter((r) => !r.processed && r.e.email === email)
+      .sort((a, b) => a.seq - b.seq)
+      .map((r) => ({ ...r.e }));
+  }
+
+  async saveStripeEvent(e: StripeEventData) {
+    const prev = this.stripe.get(e.eventId);
+    if (prev) return { processed: prev.processed };
+    this.stripe.set(e.eventId, { e: { ...e }, processed: false, seq: this.stripe.size });
+    return { processed: false };
+  }
+  async markStripeEventProcessed(eventId: string) {
+    const row = this.stripe.get(eventId);
+    if (row) row.processed = true;
+  }
+  async listPendingStripeEvents(email: string) {
+    return [...this.stripe.values()]
       .filter((r) => !r.processed && r.e.email === email)
       .sort((a, b) => a.seq - b.seq)
       .map((r) => ({ ...r.e }));

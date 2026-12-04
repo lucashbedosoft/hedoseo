@@ -8,6 +8,7 @@ import { getCurrentUser } from "@/lib/supabase/server";
 import { AuditForm } from "./components";
 import { Delta, fmtDate, hostOf, scoreTone } from "./format";
 import { planOf } from "./plan";
+import { PlanCard } from "./PlanCard";
 
 type AuditSummary = { site_id: string; score: number; created_at: string; critical_count: number };
 
@@ -71,6 +72,8 @@ export async function DashboardHome({ lang }: { lang: Lang }) {
           {t.sub}
         </p>
       </div>
+
+      {user.email && <PlanCard lang={lang} user={{ id: user.id, email: user.email }} />}
 
       <div className="panel add-site">
         <p className="vlabel">{t.add}</p>

@@ -4,7 +4,8 @@ import { Report } from "@/components/report/Report";
 import { compareAudits } from "@/lib/history/compare";
 import type { AuditRow, SiteRow } from "@/lib/history/save";
 import { PLANS } from "@/lib/billing/plans";
-import { href, toUSD } from "@/lib/i18n";
+import { PRICES_USD } from "@/lib/billing/prices-usd";
+import { href } from "@/lib/i18n";
 import type { Lang } from "@/lib/lang";
 import { applyFixAccess } from "@/lib/plan-features";
 import { severityLabel } from "@/lib/report-meta";
@@ -42,7 +43,7 @@ const COPY = {
     eyebrow: "Site",
     auditNow: "Audit now",
     weeklyLocked: "Weekly re-audits with email alerts are part of the paid plans.",
-    seePlans: (p: number) => `See plans from $${toUSD(p)}/mo`,
+    seePlans: () => `See plans from $${PRICES_USD.starter.month}/mo`,
     empty: "No saved audits yet. Click Audit now.",
     overTime: "Score over time",
     lastOn: (d: string) => `Last audit on ${d}`,

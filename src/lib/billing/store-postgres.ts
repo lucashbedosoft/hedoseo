@@ -1,6 +1,7 @@
 import postgres from "postgres";
 import { parseDatabaseUrl } from "@/lib/db/parse-url";
 import type { KiwifyEvent, KiwifyKind } from "./kiwify";
+import { reviveStripeEvent, type StripeEventData } from "./stripe";
 import type { BillingInterval, PaidPlanId } from "./plans";
 import type {
   Account,
@@ -73,6 +74,10 @@ export class PostgresBillingStore implements BillingStore {
   }
   async findAccountByEmail(email: string) {
     const [r] = await this.sql`select id, email, created_at from accounts where email = ${email}`;
+    return r ? toAccount(r as never) : null;
+  }
+  async findAccountById(id: string) {
+    const [r] = await this.sql`select id, email, created_at from accounts where id = ${id}`;
     return r ? toAccount(r as never) : null;
   }
   async ensureAccount(id: string, email: string) {
@@ -230,5 +235,23 @@ export class PostgresBillingStore implements BillingStore {
       amountBRL: r.amount_brl === null ? null : Number(r.amount_brl),
       nextPayment: r.next_payment,
     }));
+  }
+
+  async saveStripeEvent(e: StripeEventData) {
+    await this.sql`
+      insert into stripe_events (event_id, event_type, kind, email, data)
+      values (${e.eventId}, ${e.eventType}, ${e.kind}, ${e.email}, ${this.sql.json(JSON.parse(JSON.stringify(e)))})
+      on conflict (event_id) do nothing`;
+    const [r] = await this.sql<{ processed: boolean }[]>`
+      select processed_at is not null as processed from stripe_events where event_id = ${e.eventId}`;
+    return { processed: !!r?.processed };
+  }
+  async markStripeEventProcessed(eventId: string, accountId: string) {
+    await this.sql`update stripe_events set processed_at = now(), account_id = ${accountId} where event_id = ${eventId}`;
+  }
+  async listPendingStripeEvents(email: string) {
+    const rows = await this.sql<{ data: unknown }[]>`
+      select data from stripe_events where email = ${email} and processed_at is null order by created_at`;
+    return rows.map((r) => reviveStripeEvent(r.data));
   }
 }

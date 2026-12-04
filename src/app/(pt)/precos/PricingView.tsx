@@ -1,5 +1,8 @@
 import Link from "next/link";
-import { annualSaving, PLANS, type PaidPlanId, type PlanId } from "@/lib/billing/plans";
+import { displayPrices } from "@/lib/billing/display-prices";
+import { PLANS, type PaidPlanId, type PlanId } from "@/lib/billing/plans";
+import { annualSavingUsd } from "@/lib/billing/prices-usd";
+import { isStripeConfigured } from "@/lib/billing/stripe";
 import { href } from "@/lib/i18n";
 import type { Lang } from "@/lib/lang";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
@@ -36,20 +39,21 @@ function CellView({ v, t }: { v: Cell; t: Copy }) {
 /** Textos de preço de um plano pago nos dois ciclos, montados no servidor (de PLANS, nunca inventados). */
 function prices(id: PaidPlanId, lang: Lang, t: Copy): { month: PriceText; year: PriceText | null } {
   const { money } = formatters(lang);
+  const { month: priceMonth, year: priceYear } = displayPrices(id, lang);
   const { priceBRL, annualPriceBRL } = PLANS[id];
   const billedNote = t.price.billedNote;
   const month: PriceText = {
-    amount: money(priceBRL),
+    amount: money(priceMonth),
     unit: t.perMonth,
-    note: [billedNote?.(priceBRL, false), t.price.monthly(annualPriceBRL)].filter(Boolean).join(" "),
+    note: [billedNote?.(priceBRL, false), t.price.monthly(priceYear)].filter(Boolean).join(" "),
   };
-  if (!annualPriceBRL) return { month, year: null };
-  const perMonth = Math.round((annualPriceBRL / 12) * 100) / 100;
-  // em dólar o arredondamento pode empatar os dois números: aí não há o que riscar
-  const was = money(priceBRL) !== money(perMonth) ? money(priceBRL) : undefined;
+  if (!priceYear) return { month, year: null };
+  const perMonth = Math.round((priceYear / 12) * 100) / 100;
+  // o arredondamento pode empatar os dois números: aí não há o que riscar
+  const was = money(priceMonth) !== money(perMonth) ? money(priceMonth) : undefined;
   return {
     month,
-    year: { amount: money(perMonth), unit: t.perMonth, was, wasLabel: t.price.was, note: t.price.yearly(annualPriceBRL) },
+    year: { amount: money(perMonth), unit: t.perMonth, was, wasLabel: t.price.was, note: t.price.yearly(priceYear, annualPriceBRL ?? 0) },
   };
 }
 
@@ -60,14 +64,20 @@ function prices(id: PaidPlanId, lang: Lang, t: Copy): { month: PriceText; year: 
  */
 export function PricingView({ lang }: { lang: Lang }) {
   const en = lang === "en";
-  const t = getCopy(lang);
+  // Em inglês, com o Stripe configurado, a cobrança é em dólar; sem ele, a Kiwify (reais) segue valendo.
+  const usdBilling = en && isStripeConfigured();
+  const t = getCopy(lang, usdBilling);
   const { money } = formatters(lang);
   const name = t.planName;
   const pricing = href(lang, "pricing");
   const altHref = href(en ? "pt" : "en", "pricing");
   const pv = Object.fromEntries(PAID.map((id) => [id, prices(id, lang, t)])) as Record<PaidPlanId, ReturnType<typeof prices>>;
   /** Menor desconto anual entre os planos, para o seletor não prometer mais do que entrega. */
-  const minSaving = Math.min(...PAID.map((id) => annualSaving(id)?.percent ?? 100));
+  const saving = (id: PaidPlanId) => {
+    const { month, year } = displayPrices(id, lang);
+    return year ? en ? annualSavingUsd(id) : Math.floor(((month * 12 - year) / (month * 12)) * 100) : 100;
+  };
+  const minSaving = Math.min(...PAID.map(saving));
   const label = (id: PaidPlanId) => ({ month: t.ctaPaid(name[id], false), year: t.ctaPaid(name[id], true) });
   const loginHref = `${href(lang, "login")}?next=${encodeURIComponent(pricing)}`;
 
@@ -80,15 +90,15 @@ export function PricingView({ lang }: { lang: Lang }) {
     operatingSystem: "Web",
     description: t.jsonLd.description,
     offers: ORDER.flatMap((id) => {
-      const { priceBRL, annualPriceBRL } = PLANS[id];
+      const { priceBRL, annualPriceBRL } = id === "free" ? PLANS.free : { priceBRL: displayPrices(id, lang).month, annualPriceBRL: displayPrices(id, lang).year };
       const offer = (label: string, price: number, unit: "MONTH" | "ANN") => ({
         "@type": "Offer",
         name: label,
         price: price.toFixed(2),
-        priceCurrency: "BRL",
+        priceCurrency: en ? "USD" : "BRL",
         url: `${SITE_URL}${pricing}`,
         ...(price > 0 && {
-          priceSpecification: { "@type": "UnitPriceSpecification", price: price.toFixed(2), priceCurrency: "BRL", unitText: unit },
+          priceSpecification: { "@type": "UnitPriceSpecification", price: price.toFixed(2), priceCurrency: en ? "USD" : "BRL", unitText: unit },
         }),
       });
       return [
@@ -121,6 +131,7 @@ export function PricingView({ lang }: { lang: Lang }) {
     <div className="hp pricing">
       <JsonLd data={jsonLd} />
       <PricingProvider
+        stripe={usdBilling}
         text={{
           ...t.checkout,
           title: { starter: t.checkout.title(name.starter), pro: t.checkout.title(name.pro), agency: t.checkout.title(name.agency) },
