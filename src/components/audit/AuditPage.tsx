@@ -60,6 +60,8 @@ const COPY = {
     note60: "Sites grandes levam até 4 min no Pro, que rastreia mais páginas. Pode deixar esta aba aberta.",
     invalid: "Digite um endereço válido, por exemplo: seusite.com.br",
     again: "Nova análise",
+    sample: "Ver relatório de exemplo",
+    sampleHint: "Um relatório de verdade de um site fictício, com filtros, correções e o acesso das IAs.",
     restored: (d: string) => `Último relatório desta aba, de ${d}. Ele fica só neste navegador até você fechar a aba.`,
     eyebrow: "Auditoria de SEO grátis",
     title: (
@@ -137,6 +139,8 @@ const COPY = {
     note60: "Large sites take up to 4 min on Pro, which crawls more pages. You can leave this tab open.",
     invalid: "Enter a valid address, for example: yoursite.com",
     again: "New audit",
+    sample: "Explore a sample report",
+    sampleHint: "A real report for a fictional site, with filters, fixes and AI crawler access.",
     restored: (d: string) => `Last report from this tab, from ${d}. It stays only in this browser until you close the tab.`,
     eyebrow: "Free SEO audit",
     title: (
@@ -379,7 +383,7 @@ function FailureCard({
  * `children` é o conteúdo fixo abaixo do formulário (o que verifica, limites, privacidade, perguntas),
  * renderizado no servidor; some enquanto o relatório está na tela.
  */
-export function AuditPage({ lang = "pt", children }: { lang?: Lang; children?: React.ReactNode }) {
+export function AuditPage({ lang = "pt", children, sampleReport }: { lang?: Lang; children?: React.ReactNode; sampleReport?: AuditReport }) {
   const t = COPY[lang];
   const [state, setState] = useState<State>({ phase: "idle" });
   const [value, setValue] = useState("");
@@ -550,6 +554,21 @@ export function AuditPage({ lang = "pt", children }: { lang?: Lang; children?: R
               <div className="aud-gets">
                 <p className="vlabel">{t.youGet}</p>
                 <p>{t.gets(href(lang, "pricing"))}</p>
+                {sampleReport && (
+                  <p className="aud-sample">
+                    <button
+                      type="button"
+                      className="btn btn-ghost"
+                      onClick={() => {
+                        setState({ phase: "report", report: sampleReport, isMock: true });
+                        window.scrollTo({ top: 0 });
+                      }}
+                    >
+                      {t.sample}
+                    </button>
+                    <small>{t.sampleHint}</small>
+                  </p>
+                )}
               </div>
             </div>
           </div>

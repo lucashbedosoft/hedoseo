@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import type { AuditReport, Category, FixItem, FixPrompt, GeoSummary, Impact, Issue, LossRange, Severity } from "@/lib/report-types";
 import { categoryLabel, impactLabel, scoreBand } from "@/lib/report-meta";
 import { computeImpact, countByImpact, estimateLoss } from "@/lib/loss";
+import { issuesToCsv, reportToMarkdown } from "@/lib/export-report";
 import { PLANS } from "@/lib/billing/plans";
 import { formatMoney, href, toUSD } from "@/lib/i18n";
 import type { Lang } from "@/lib/lang";
@@ -115,6 +116,9 @@ const COPY = {
       monitor: "Monitorar toda semana",
       account: "Criar conta e guardar",
       print: "Imprimir ou salvar PDF",
+      aiBrief: "Copiar resumo para IA (Markdown)",
+      aiBriefDone: "Resumo copiado",
+      csv: "Exportar CSV",
     },
   },
   en: {
@@ -202,6 +206,9 @@ const COPY = {
       monitor: "Monitor every week",
       account: "Create an account and keep it",
       print: "Print or save as PDF",
+      aiBrief: "Copy AI brief (Markdown)",
+      aiBriefDone: "Brief copied",
+      csv: "Export CSV",
     },
   },
 };
@@ -222,6 +229,38 @@ function CopyButton({ text, label, t, ghost = false }: { text: string; label?: s
   );
 }
 
+/** Exportações do relatório: resumo em Markdown para colar numa IA e CSV para planilha. */
+function ExportActions({ report, lang, t }: { report: AuditReport; lang: Lang; t: Copy }) {
+  const [done, setDone] = useState(false);
+  const host = report.url.replace(/^https?:\/\//, "").replace(/\/.*$/, "").replace(/[^a-z0-9.-]/gi, "-");
+  const copyBrief = () => {
+    navigator.clipboard?.writeText(reportToMarkdown(report, lang)).then(() => {
+      setDone(true);
+      window.setTimeout(() => setDone(false), 2000);
+    });
+  };
+  const downloadCsv = () => {
+    const url = URL.createObjectURL(new Blob([issuesToCsv(report, lang)], { type: "text/csv;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `hedoseo-${host}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+  return (
+    <>
+      <button type="button" className="btn btn-ghost" onClick={copyBrief}>
+        {done ? t.nextItems.aiBriefDone : t.nextItems.aiBrief}
+      </button>
+      <span className="sr-only" role="status">
+        {done ? t.copiedLive : ""}
+      </span>
+      <button type="button" className="btn btn-ghost" onClick={downloadCsv}>
+        {t.nextItems.csv}
+      </button>
+    </>
+  );
+}
 /** Um trecho de código em bloco escuro, com o botão Copiar no cabeçalho (não cobre o texto). */
 function CodeBlock({ item, t }: { item: FixItem; t: Copy }) {
   return (
@@ -824,6 +863,7 @@ export function Report({
                 {t.nextItems.account}
               </a>
             )}
+            <ExportActions report={report} lang={lang} t={t} />
             <button type="button" className="btn btn-ghost" onClick={() => window.print()}>
               {t.nextItems.print}
             </button>

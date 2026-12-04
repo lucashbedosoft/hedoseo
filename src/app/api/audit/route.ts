@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { z } from "zod";
 import { runAudit } from "@/lib/audit";
 import { auditErrorResponse } from "@/lib/audit-errors";
@@ -102,7 +102,7 @@ export async function POST(req: Request) {
       lang,
     );
     const visible = applyFixAccess(report, plan.id, lang);
-    await track("audit", { plan: plan.id });
+    after(() => track("audit", { plan: plan.id }));
     const headers = {
       "x-plan": plan.id,
       "x-quota-remaining": String(Math.max(0, plan.limits.auditsPerMonth - result.usage.audits)),
