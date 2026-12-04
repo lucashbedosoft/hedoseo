@@ -649,3 +649,6 @@
   .hp .cmp.four .cmp-row.head span { font-size: 10.5px; letter-spacing: 0.04em; overflow-wrap: normal; word-break: normal; hyphens: none; }
   .hp .cmp.four .cmp-row.head > * { padding-left: 4px; padding-right: 4px; }
 }
+/* Mobile: o italico do titulo pode quebrar linha em vez de estourar a largura */
+@media (max-width: 760px) { .hp .hero h1 em { white-space: normal; } }
+
