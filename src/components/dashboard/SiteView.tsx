@@ -1,16 +1,15 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Report } from "@/components/report/Report";
-import { compareAudits } from "@/lib/history/compare";
+import { diffAudits } from "@/lib/history/diff";
 import type { AuditRow, SiteRow } from "@/lib/history/save";
 import { getBilling } from "@/lib/billing";
-import { reportForOwner } from "@/lib/billing/muted-site";
+import { mutedIdsFor, reportForOwner } from "@/lib/billing/muted-site";
 import { PLANS } from "@/lib/billing/plans";
 import { PRICES_USD } from "@/lib/billing/prices-usd";
 import { href } from "@/lib/i18n";
 import type { Lang } from "@/lib/lang";
 import { applyFixAccess } from "@/lib/plan-features";
-import { severityLabel } from "@/lib/report-meta";
 import { getCurrentUser } from "@/lib/supabase/server";
 import { AuditForm, DeleteSiteButton, SiteToggles } from "./components";
 import { Delta, fmtDate, hostOf, scoreTone } from "./format";
@@ -31,6 +30,14 @@ const COPY = {
     chart: "Evolução da nota",
     newT: "Novos",
     worse: "Pioraram",
+    vsPrev: "Comparado com a auditoria anterior",
+    scoreChange: "Nota",
+    nNew: (n: number) => (n === 1 ? "novo problema" : "novos problemas"),
+    nFixed: (n: number) => (n === 1 ? "corrigido" : "corrigidos"),
+    stillOpen: "ainda abertos",
+    exportCsv: "Exportar CSV",
+    exportLocked: "A exportação em CSV faz parte dos planos pagos.",
+    exportUpgrade: "Assinar para exportar",
     pages: "páginas",
     resolved: "Resolvidos",
     history: "Histórico",
@@ -52,6 +59,14 @@ const COPY = {
     chart: "Score over time",
     newT: "New",
     worse: "Got worse",
+    vsPrev: "Compared with the previous audit",
+    scoreChange: "Score",
+    nNew: (n: number) => (n === 1 ? "new issue" : "new issues"),
+    nFixed: () => "fixed",
+    stillOpen: "still open",
+    exportCsv: "Export CSV",
+    exportLocked: "CSV export is part of the paid plans.",
+    exportUpgrade: "Upgrade to export",
     pages: "pages",
     resolved: "Resolved",
     history: "History",
@@ -121,7 +136,8 @@ export async function SiteView({ id, lang }: { id: string; lang: Lang }) {
       console.error("[painel] avisos silenciados indisponíveis", err);
     }
   }
-  const comparison = last && prev ? compareAudits(prev.report, last.report) : null;
+  // Mesma lista de silenciados nos dois lados da comparação
+  const comparison = last && prev ? diffAudits(prev.report, last.report, await mutedIdsFor(getBilling(), user.id, last.report.url)) : null;
 
   return (
     <section>
@@ -166,25 +182,60 @@ export async function SiteView({ id, lang }: { id: string; lang: Lang }) {
           </div>
 
           {comparison && (
-            <div className="changes">
-              <Box
-                lang={lang}
-                tone="bad"
-                title={t.newT}
-                items={comparison.newIssues.map((i) => `${i.title} (${severityLabel(i.severity, lang).toLowerCase()})`)}
-              />
-              <Box
-                lang={lang}
-                tone="mid"
-                title={t.worse}
-                items={comparison.worsenedIssues.map((w) => `${w.issue.title}: ${w.previousCount} → ${w.issue.affectedUrls.length} ${t.pages}`)}
-              />
-              <Box lang={lang} tone="good" title={t.resolved} items={comparison.resolvedIssues.map((i) => i.title)} />
+            <div className="panel diff">
+              <p className="vlabel">{t.vsPrev}</p>
+              <ul className="diff-stats">
+                <li className={comparison.scoreDelta >= 0 ? "good" : "bad"}>
+                  <b>
+                    {comparison.previousScore} → {comparison.currentScore} <Delta value={comparison.scoreDelta} />
+                  </b>
+                  <span>{t.scoreChange}</span>
+                </li>
+                <li className="bad">
+                  <b>{comparison.newIssues.length}</b>
+                  <span>{t.nNew(comparison.newIssues.length)}</span>
+                </li>
+                <li className="good">
+                  <b>{comparison.fixedIssues.length}</b>
+                  <span>{t.nFixed(comparison.fixedIssues.length)}</span>
+                </li>
+                <li>
+                  <b>{comparison.stillOpen}</b>
+                  <span>{t.stillOpen}</span>
+                </li>
+              </ul>
+              <div className="changes">
+                <Box lang={lang} tone="bad" title={t.newT} items={comparison.newIssues.map((i) => issueLine(i, t.pages))} />
+                <Box
+                  lang={lang}
+                  tone="mid"
+                  title={t.worse}
+                  items={comparison.worsened.map((w) => `${w.issue.id} · ${w.issue.title}: ${w.previousCount} → ${w.issue.affectedUrls.length} ${t.pages}`)}
+                />
+                <Box lang={lang} tone="good" title={t.resolved} items={comparison.fixedIssues.map((i) => issueLine(i, t.pages))} />
+              </div>
             </div>
           )}
 
+          <div className="export-csv">
+            {PLANS[plan].limits.csvExport ? (
+              <a className="btn btn-ghost btn-auto" href={`/api/audits/${last.id}/export.csv?lang=${lang}`} download>
+                {t.exportCsv}
+              </a>
+            ) : (
+              <>
+                <span className="btn btn-ghost btn-auto" aria-disabled="true">
+                  {t.exportCsv}
+                </span>
+                <p className="side-note">
+                  {t.exportLocked} <Link href={href(lang, "pricing")}>{t.exportUpgrade}</Link>
+                </p>
+              </>
+            )}
+          </div>
+
           <div className="site-report">
-            <Report report={ownerReport ?? last.report} showHead={false} lang={lang} />
+            <Report report={ownerReport ?? last.report} showHead={false} lang={lang} newIssueIds={comparison?.newIssues.map((i) => i.id)} />
           </div>
 
           <h2 className="app-h2">{t.history}</h2>
@@ -216,6 +267,9 @@ export async function SiteView({ id, lang }: { id: string; lang: Lang }) {
     </section>
   );
 }
+
+const issueLine = (i: { id: string; title: string; affectedUrls: string[] }, pages: string) =>
+  `${i.id} · ${i.title} (${i.affectedUrls.length} ${pages})`;
 
 function Box({ title, items, tone, lang }: { title: string; items: string[]; tone: "good" | "mid" | "bad"; lang: Lang }) {
   return (

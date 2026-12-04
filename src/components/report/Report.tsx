@@ -38,6 +38,7 @@ const COPY = {
     num: (v: number) => v.toLocaleString("pt-BR"),
     sev: { critical: "Crítico", warning: "Atenção", notice: "Observação" } as Record<Severity, string>,
     tip: "Dica",
+    isNew: "Novo",
     tips: "Dicas",
     kind: { html: "Cole no HTML da página", file: "Arquivo novo", server: "Configuração do servidor", text: "Texto" } as Record<FixItem["kind"], string>,
     copy: "Copiar",
@@ -135,6 +136,7 @@ const COPY = {
     num: (v: number) => v.toLocaleString("en-US"),
     sev: { critical: "Critical", warning: "Warning", notice: "Notice" } as Record<Severity, string>,
     tip: "Tip",
+    isNew: "New",
     tips: "Tips",
     kind: { html: "Paste into the page HTML", file: "New file", server: "Server configuration", text: "Text" } as Record<FixItem["kind"], string>,
     copy: "Copy",
@@ -499,14 +501,17 @@ function GeoBlock({ geo, lang }: { geo: GeoSummary; lang: Lang }) {
 }
 
 /** Uma linha da lista: gravidade, título, páginas e o selo de impacto (ou o R$, com os números do usuário). */
-function IssueRow({ issue, isOpen, onToggle, showLoss, t, lang, mute }: { issue: Row; isOpen: boolean; onToggle: () => void; showLoss: boolean; t: Copy; lang: Lang; mute?: MuteAction }) {
+function IssueRow({ issue, isOpen, onToggle, showLoss, t, lang, mute, isNew }: { isNew?: boolean; issue: Row; isOpen: boolean; onToggle: () => void; showLoss: boolean; t: Copy; lang: Lang; mute?: MuteAction }) {
   const bodyId = `ib-${issue.id}`;
   return (
     <li className={`r-issue sev-${issue.advisory ? "tip" : issue.severity}${isOpen ? " open" : ""}`}>
       <button type="button" className="r-row" aria-expanded={isOpen} aria-controls={bodyId} onClick={onToggle}>
         <span className="r-sev">{issue.advisory ? t.tip : t.sev[issue.severity]}</span>
         <span className="r-title">
-          <b>{issue.title}</b>
+          <b>
+            {issue.title}
+            {isNew && <span className="r-new">{t.isNew}</span>}
+          </b>
           <small>
             {categoryLabel(issue.category, lang)} · {issue.affectedUrls.length} {t.pages(issue.affectedUrls.length)}
             {issue.fix && !issue.fix.locked && t.fixReady}
@@ -546,6 +551,7 @@ export function Report({
   actions,
   showHead = true,
   lang = reportProp.lang ?? "pt",
+  newIssueIds,
 }: {
   report: AuditReport;
   isMock?: boolean;
@@ -555,8 +561,11 @@ export function Report({
   showHead?: boolean;
   /** idioma da interface (padrão: o do relatório) */
   lang?: Lang;
+  /** ids dos problemas que não estavam na auditoria anterior (ganham o selo "Novo") */
+  newIssueIds?: string[];
 }) {
   const t = COPY[lang];
+  const newIds = useMemo(() => new Set(newIssueIds ?? []), [newIssueIds]);
   // Silenciar muda a nota e as listas na hora, com a mesma conta do servidor (applyMuted); se o servidor recusar, nada muda
   const [override, setOverride] = useState<{ base: AuditReport; view: AuditReport } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -658,6 +667,7 @@ export function Report({
       t={t}
       lang={lang}
       mute={muteOf(issue.id, muted)}
+      isNew={!muted && newIds.has(issue.id)}
     />
   );
   const row = (issue: Row) => renderRow(issue, false);
