@@ -45,7 +45,7 @@ function checkFields(email: string, password: string | null, minLength = 0): Aut
 
 async function origin() {
   const h = await headers();
-  return process.env.NEXT_PUBLIC_APP_URL ?? `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}`;
+  return process.env.NEXT_PUBLIC_APP_URL ?? process.env.APP_URL ?? `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}`;
 }
 
 function hasAdmin() {

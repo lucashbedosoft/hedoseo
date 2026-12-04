@@ -6,7 +6,7 @@
 import { PLANS, UNLIMITED_AUDITS, type PlanId } from "@/lib/billing/plans";
 import { LOCKED_FIX_MESSAGE } from "@/lib/plan-features";
 import { ALL_CHECKS } from "@/lib/checks";
-import { toUSD } from "@/lib/i18n";
+import { displayPrices } from "@/lib/billing/display-prices";
 import type { Lang } from "@/lib/lang";
 
 /** Cada valor da tabela: true = incluso, false = não, texto = detalhe. */
@@ -31,7 +31,7 @@ export function formatters(lang: Lang) {
   const digits = (v: number) => ({ minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 });
   /** "R$ 50" ou "R$ 32,50" em português, "$9" em inglês (convertido de reais). */
   const money = en
-    ? (v: number) => `$${toUSD(v).toLocaleString("en-US")}`
+    ? (v: number) => `$${v.toLocaleString("en-US", digits(v))}`
     : (v: number) => `R$ ${v.toLocaleString("pt-BR", digits(v))}`;
   /** Valor que a Kiwify cobra de fato, em reais ("R$50"). Só no inglês, ao lado do dólar. */
   const billed = (v: number) => `R$${v.toLocaleString("en-US", digits(v))}`;
@@ -45,7 +45,7 @@ export function formatters(lang: Lang) {
 
 const per = (pick: (id: PlanId) => string): Row => [pick("free"), pick("starter"), pick("pro"), pick("agency")];
 
-export function getCopy(lang: Lang) {
+export function getCopy(lang: Lang, usdBilling = false) {
   const { n, money, billed, sites, audits, secs } = formatters(lang);
   /** Linhas da tabela: só o que muda de um plano para outro (o que é igual em todos vai para "Todos os planos incluem"). */
   const rows = (t: {
@@ -87,7 +87,8 @@ export function getCopy(lang: Lang) {
       price: {
         freeNote: "Sem cartão.",
         monthly: (annual: number | null) => (annual ? `Cobrado todo mês. No anual sai ${money(annual / 12)}/mês.` : "Cobrado todo mês."),
-        yearly: (annual: number) => `${money(annual)} cobrados 1x por ano.`,
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        yearly: (annual: number, _annualBRL: number) => `${money(annual)} cobrados 1x por ano.`,
         was: "Preço no mensal:",
         billedNote: null as null | ((v: number, year: boolean) => string),
       },
@@ -106,7 +107,7 @@ export function getCopy(lang: Lang) {
         ),
         sub: (
           <>
-            Todos os planos acham os problemas técnicos do site. A partir de {money(starter.priceBRL)}/mês, cada um vem com
+            Todos os planos acham os problemas técnicos do site. A partir de {money(displayPrices("starter", lang).month)}/mês, cada um vem com
             o código certo para colar e prompts para a IA que você já usa.
           </>
         ),
@@ -308,9 +309,10 @@ export function getCopy(lang: Lang) {
       price: {
         freeNote: "No card required.",
         monthly: (annual: number | null) => (annual ? `Billed monthly. Annual works out to ${money(annual / 12)}/mo.` : "Billed monthly."),
-        yearly: (annual: number) => `Billed as ${billed(annual)} (about ${money(annual)}) once a year.`,
+        yearly: (annual: number, annualBRL: number) =>
+          usdBilling ? `Billed ${money(annual)} once a year.` : `Billed as ${billed(annualBRL)} (about ${money(annual)}) once a year.`,
         was: "Monthly price:",
-        billedNote: (v: number, year: boolean) => (year ? "" : `Billed as ${billed(v)}/mo.`),
+        billedNote: (v: number, year: boolean) => (year || usdBilling ? "" : `Billed as ${billed(v)}/mo.`),
       },
       guarantee: "7 days to cancel for a refund · card",
       jsonLd: {
@@ -327,7 +329,7 @@ export function getCopy(lang: Lang) {
         ),
         sub: (
           <>
-            Every plan finds your site&apos;s technical issues. From {money(starter.priceBRL)}/mo, each one comes with the
+            Every plan finds your site&apos;s technical issues. From {money(displayPrices("starter", lang).month)}/mo, each one comes with the
             right code to paste and prompts for the AI you already use.
           </>
         ),
@@ -472,7 +474,9 @@ export function getCopy(lang: Lang) {
         },
         {
           q: "What currency am I charged in?",
-          a: "Brazilian reais (BRL), through Kiwify's checkout. Dollar prices on this page are approximate; your card's bank converts the charge and may add a fee.",
+          a: usdBilling
+            ? "US dollars (USD), by card through Stripe's secure checkout. If your card is in another currency, your bank converts the charge and may add a fee."
+            : "Brazilian reais (BRL), through Kiwify's checkout. Dollar prices on this page are approximate; your card's bank converts the charge and may add a fee.",
         },
         {
           q: "Can I cancel and get a refund?",
@@ -503,7 +507,7 @@ export function getCopy(lang: Lang) {
       sticky: { label: (price: string) => `Starter · ${price}/mo`, cta: "Subscribe" },
       checkout: {
         title: (plan: string) => `Subscribe to ${plan}`,
-        text: "Which email will you use for the purchase? We'll take it to Kiwify's checkout.",
+        text: usdBilling ? "Which email will you use for the purchase? We'll take it to Stripe's secure checkout." : "Which email will you use for the purchase? We'll take it to Kiwify's checkout.",
         warn: (
           <>
             Use the <strong>same email</strong> for the purchase and for your Hedoseo account. That&apos;s how the plan is unlocked.
@@ -518,7 +522,9 @@ export function getCopy(lang: Lang) {
       },
       currency: {
         title: "Currency",
-        text: "Prices in dollars are approximate. You're billed in Brazilian reais (BRL) through Kiwify, and your card's bank converts it and may charge a fee.",
+        text: usdBilling
+          ? "Prices are in US dollars (USD), charged by card through Stripe. If your card is in another currency, your bank converts it and may charge a fee."
+          : "Prices in dollars are approximate. You're billed in Brazilian reais (BRL) through Kiwify, and your card's bank converts it and may charge a fee.",
       },
     };
   }

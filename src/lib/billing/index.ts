@@ -21,7 +21,7 @@ export function getBilling(): Billing {
     store,
     mp: token ? createMercadoPagoClient(token) : null,
     config: {
-      appUrl: (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, ""),
+      appUrl: (process.env.APP_URL ?? process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000").replace(/\/$/, ""),
       ipSalt: process.env.IP_HASH_SALT ?? "dev-salt",
     },
   });

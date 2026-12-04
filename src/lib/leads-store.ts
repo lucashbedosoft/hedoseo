@@ -1,5 +1,6 @@
 import "server-only";
 import { sendEmail } from "./email";
+import { SITE_URL } from "./site";
 import { buildLeadEmail, type LeadSummary } from "./leads";
 import { metricsSql } from "./metrics/sql";
 
@@ -33,8 +34,7 @@ export async function saveLead(input: { email: string; url: string | null; lang:
 
     // Um e-mail por endereço por dia, no máximo: evita usar o formulário para lotar a caixa de alguém.
     if (!s || recent.length > 0) return { saved: true, emailed: false };
-    const appUrl = (process.env.APP_URL ?? "https://hedoseo.com.br").replace(/\/$/, "");
-    const msg = buildLeadEmail(s, appUrl);
+    const msg = buildLeadEmail(s, SITE_URL);
     const emailed = await Promise.race([
       sendEmail({ to: input.email, ...msg }).catch(() => false),
       new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 4_000)),
