@@ -14,6 +14,8 @@ export class MemoryBillingStore implements BillingStore {
   private usage = new Map<string, UsageSnapshot>();
   private stripe = new Map<string, { e: StripeEventData; processed: boolean; seq: number }>();
   private kiwify = new Map<string, { e: KiwifyEvent; processed: boolean; seq: number }>();
+  /** conta|host -> ids das verificações silenciadas */
+  private muted = new Map<string, Set<string>>();
 
   async createAccount(email: string, apiKeyHash: string): Promise<Account> {
     if (await this.findAccountByEmail(email)) throw new Error("E-mail já cadastrado");
@@ -142,6 +144,17 @@ export class MemoryBillingStore implements BillingStore {
       .filter((r) => !r.processed && r.e.email === email)
       .sort((a, b) => a.seq - b.seq)
       .map((r) => ({ ...r.e }));
+  }
+
+  async listMutedIssues(accountId: string, siteHost: string) {
+    return [...(this.muted.get(`${accountId}|${siteHost}`) ?? [])].sort();
+  }
+  async muteIssue(accountId: string, siteHost: string, checkId: string) {
+    const key = `${accountId}|${siteHost}`;
+    this.muted.set(key, (this.muted.get(key) ?? new Set()).add(checkId));
+  }
+  async unmuteIssue(accountId: string, siteHost: string, checkId: string) {
+    this.muted.get(`${accountId}|${siteHost}`)?.delete(checkId);
   }
 }
 

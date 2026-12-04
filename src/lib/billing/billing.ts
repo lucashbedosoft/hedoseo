@@ -563,6 +563,11 @@ export function createBilling(deps: BillingDeps) {
 
       return { handled: false, detail: `tipo ignorado: ${type}` };
     },
+
+    /** Avisos silenciados da conta num site (host normalizado, ver siteKey). */
+    listMuted: (accountId: string, siteHost: string) => store.listMutedIssues(accountId, siteHost),
+    muteIssue: (accountId: string, siteHost: string, checkId: string) => store.muteIssue(accountId, siteHost, checkId),
+    unmuteIssue: (accountId: string, siteHost: string, checkId: string) => store.unmuteIssue(accountId, siteHost, checkId),
   };
 }
 

@@ -175,6 +175,13 @@ export interface AuditReport {
   planAdvice?: PlanAdvice;
   /** idioma dos textos (ausente em relatórios antigos = português) */
   lang?: "pt" | "en";
+  /**
+   * Só na visão de quem é dono do site (logado): os problemas que a pessoa silenciou. Saem de `issues`,
+   * da nota, do impacto e da saúde das páginas, e aparecem num grupo recolhido. O relatório guardado não muda.
+   */
+  muted?: Issue[];
+  /** Host do site (minúsculas, sem "www."): presente só quando a pessoa pode silenciar avisos neste relatório. */
+  mutedSite?: string;
 }
 
 /** Um item do bloco de GEO: pronto, parcial, com problema ou não deu para conferir. */

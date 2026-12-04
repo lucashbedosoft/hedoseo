@@ -19,6 +19,8 @@ describe.skipIf(!url)("PostgresBillingStore", () => {
     for (const file of ["20261201000100_assinatura.sql", "20261202000000_starter_e_anual.sql"]) {
       await sql.unsafe(readFileSync(`supabase/migrations/${file}`, "utf8"));
     }
+    await sql`drop table if exists muted_issues cascade`;
+    await sql.unsafe(readFileSync("supabase/migrations/20261205000000_silenciados.sql", "utf8"));
     store = new PostgresBillingStore(sql);
   });
   afterAll(async () => {
@@ -32,6 +34,20 @@ describe.skipIf(!url)("PostgresBillingStore", () => {
     expect(year).toMatchObject({ plan: "starter", interval: "year" });
     expect(month.interval).toBe("month");
     expect((await store.getSubscription(year.id))?.interval).toBe("year");
+  });
+
+  it("avisos silenciados: por site, sem repetir, e somem com a conta", async () => {
+    const acc = await store.createAccount("mudo@a.com", "h-mudo");
+    await store.muteIssue(acc.id, "a.com", "noindex");
+    await store.muteIssue(acc.id, "a.com", "noindex");
+    await store.muteIssue(acc.id, "a.com", "missing-title");
+    await store.muteIssue(acc.id, "b.com", "noindex");
+    expect(await store.listMutedIssues(acc.id, "a.com")).toEqual(["missing-title", "noindex"]);
+    await store.unmuteIssue(acc.id, "a.com", "noindex");
+    await store.unmuteIssue(acc.id, "a.com", "noindex");
+    expect(await store.listMutedIssues(acc.id, "a.com")).toEqual(["missing-title"]);
+    await sql`delete from accounts where id = ${acc.id}`;
+    expect(await store.listMutedIssues(acc.id, "b.com")).toEqual([]);
   });
 
   it("contas, assinaturas e pagamentos", async () => {

@@ -133,4 +133,11 @@ export interface BillingStore {
   markStripeEventProcessed(eventId: string, accountId: string): Promise<void>;
   /** Eventos ainda não aplicados de um e-mail (pagou antes de criar a conta), do mais antigo ao mais novo. */
   listPendingStripeEvents(email: string): Promise<StripeEventData[]>;
+
+  /** Ids das verificações silenciadas pela conta num site (host normalizado: minúsculas, sem "www."). */
+  listMutedIssues(accountId: string, siteHost: string): Promise<string[]>;
+  /** Silencia um aviso. Idempotente: silenciar de novo não muda nada. */
+  muteIssue(accountId: string, siteHost: string, checkId: string): Promise<void>;
+  /** Volta a mostrar o aviso. Idempotente: tirar o que não está silenciado não é erro. */
+  unmuteIssue(accountId: string, siteHost: string, checkId: string): Promise<void>;
 }

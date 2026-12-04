@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import type { AuditReport, Category, FixItem, FixPrompt, GeoSummary, Impact, Issue, LossRange, Severity } from "@/lib/report-types";
 import { categoryLabel, impactLabel, scoreBand } from "@/lib/report-meta";
 import { computeImpact, countByImpact, estimateLoss } from "@/lib/loss";
+import { applyMuted } from "@/lib/muted";
 import { PRICES_USD } from "@/lib/billing/prices-usd";
 import { PLANS } from "@/lib/billing/plans";
 import { formatMoney, href } from "@/lib/i18n";
@@ -115,6 +116,12 @@ const COPY = {
       ready: "itens prontos",
       status: { pass: "Pronto", warn: "Parcial", fail: "Corrigir", unknown: "Sem dados" },
     },
+    mute: "Silenciar neste site",
+    unmute: "Voltar a mostrar",
+    muteHint: "Some da lista, da nota e dos números só para você, neste site. Dá para desfazer em Silenciados.",
+    muteFailed: "Não foi possível salvar. Tente de novo.",
+    mutedTitle: (n: number) => `Silenciados (${n})`,
+    mutedSub: "Não contam na nota nem nos números. Valem só para este site.",
     next: "Próximo passo",
     nextItems: {
       monitor: "Monitorar toda semana",
@@ -206,6 +213,12 @@ const COPY = {
       ready: "items ready",
       status: { pass: "Ready", warn: "Partial", fail: "Fix", unknown: "No data" },
     },
+    mute: "Mute for this site",
+    unmute: "Show again",
+    muteHint: "Hides it from the list, the score and the numbers, for you only, on this site. Undo it under Muted.",
+    muteFailed: "Couldn't save. Try again.",
+    mutedTitle: (n: number) => `Muted (${n})`,
+    mutedSub: "They don't count toward the score or the numbers. They apply to this site only.",
     next: "Next step",
     nextItems: {
       monitor: "Monitor every week",
@@ -329,7 +342,26 @@ const LockIcon = () => (
   </svg>
 );
 
-function IssueBody({ issue, t, lang }: { issue: Issue; t: Copy; lang: Lang }) {
+/** Silenciar (ou voltar a mostrar) um aviso neste site; só aparece para o dono do site, logado. */
+export type MuteAction = { muted: boolean; busy: boolean; failed: boolean; run: () => void };
+
+function MuteButton({ action, t }: { action: MuteAction; t: Copy }) {
+  return (
+    <div className="r-block r-mute no-print">
+      <button type="button" className="btn btn-ghost r-mute-btn" disabled={action.busy} onClick={action.run}>
+        {action.muted ? t.unmute : t.mute}
+      </button>
+      {!action.muted && <p className="side-note">{t.muteHint}</p>}
+      {action.failed && (
+        <p className="side-note" role="alert">
+          {t.muteFailed}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function IssueBody({ issue, t, lang, mute }: { issue: Issue; t: Copy; lang: Lang; mute?: MuteAction }) {
   const fix = issue.fix;
   return (
     <div className="r-body">
@@ -361,6 +393,7 @@ function IssueBody({ issue, t, lang }: { issue: Issue; t: Copy; lang: Lang }) {
           </ul>
         </div>
       )}
+      {mute && <MuteButton action={mute} t={t} />}
     </div>
   );
 }
@@ -466,7 +499,7 @@ function GeoBlock({ geo, lang }: { geo: GeoSummary; lang: Lang }) {
 }
 
 /** Uma linha da lista: gravidade, título, páginas e o selo de impacto (ou o R$, com os números do usuário). */
-function IssueRow({ issue, isOpen, onToggle, showLoss, t, lang }: { issue: Row; isOpen: boolean; onToggle: () => void; showLoss: boolean; t: Copy; lang: Lang }) {
+function IssueRow({ issue, isOpen, onToggle, showLoss, t, lang, mute }: { issue: Row; isOpen: boolean; onToggle: () => void; showLoss: boolean; t: Copy; lang: Lang; mute?: MuteAction }) {
   const bodyId = `ib-${issue.id}`;
   return (
     <li className={`r-issue sev-${issue.advisory ? "tip" : issue.severity}${isOpen ? " open" : ""}`}>
@@ -492,7 +525,7 @@ function IssueRow({ issue, isOpen, onToggle, showLoss, t, lang }: { issue: Row; 
         </svg>
       </button>
       <div id={bodyId} hidden={!isOpen}>
-        {isOpen && <IssueBody issue={issue} t={t} lang={lang} />}
+        {isOpen && <IssueBody issue={issue} t={t} lang={lang} mute={mute} />}
       </div>
     </li>
   );
@@ -508,11 +541,11 @@ const byImpact = (a: Row, b: Row) =>
   b.affectedUrls.length - a.affectedUrls.length;
 
 export function Report({
-  report,
+  report: reportProp,
   isMock,
   actions,
   showHead = true,
-  lang = report.lang ?? "pt",
+  lang = reportProp.lang ?? "pt",
 }: {
   report: AuditReport;
   isMock?: boolean;
@@ -524,6 +557,36 @@ export function Report({
   lang?: Lang;
 }) {
   const t = COPY[lang];
+  // Silenciar muda a nota e as listas na hora, com a mesma conta do servidor (applyMuted); se o servidor recusar, nada muda
+  const [override, setOverride] = useState<{ base: AuditReport; view: AuditReport } | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+  const report = override && override.base === reportProp ? override.view : reportProp;
+  const site = report.mutedSite;
+  async function toggleMute(id: string, mute: boolean) {
+    if (!site || busy) return;
+    setBusy(id);
+    setFailed(null);
+    try {
+      const res = await fetch("/api/sites/muted", {
+        method: mute ? "POST" : "DELETE",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ site, checkId: id, lang }),
+      });
+      if (!res.ok) throw new Error(String(res.status));
+      const ids = new Set((report.muted ?? []).map((i) => i.id));
+      if (mute) ids.add(id);
+      else ids.delete(id);
+      setOverride({ base: reportProp, view: applyMuted(report, ids, site) });
+      setOpen(null);
+    } catch {
+      setFailed(id);
+    } finally {
+      setBusy(null);
+    }
+  }
+  const muteOf = (id: string, muted: boolean): MuteAction | undefined =>
+    site ? { muted, busy: busy === id, failed: failed === id, run: () => void toggleMute(id, !muted) } : undefined;
   const [sev, setSev] = useState<Severity | "all">("all");
   const [cat, setCat] = useState<Category | "all">("all");
   const [query, setQuery] = useState("");
@@ -534,6 +597,10 @@ export function Report({
   const all = useMemo<Row[]>(
     () => report.issues.map((i) => ({ ...i, impact: i.impact ?? computeImpact(i, report.pagesCrawled) })),
     [report.issues, report.pagesCrawled],
+  );
+  const mutedRows = useMemo<Row[]>(
+    () => (report.muted ?? []).map((i) => ({ ...i, impact: i.impact ?? computeImpact(i, report.pagesCrawled) })),
+    [report.muted, report.pagesCrawled],
   );
   const problems = useMemo(() => all.filter((i) => !i.advisory), [all]);
   const tips = useMemo(() => all.filter((i) => i.advisory), [all]);
@@ -581,7 +648,7 @@ export function Report({
     }
     return { ok: Math.max(0, total - Math.min(hit.size, total)), total };
   }, [problems, report.pagesCrawled]);
-  const row = (issue: Row) => (
+  const renderRow = (issue: Row, muted: boolean) => (
     <IssueRow
       key={issue.id}
       issue={issue}
@@ -590,8 +657,10 @@ export function Report({
       showLoss={!!loss}
       t={t}
       lang={lang}
+      mute={muteOf(issue.id, muted)}
     />
   );
+  const row = (issue: Row) => renderRow(issue, false);
   const goTo = (id: string) => {
     setSev("all");
     setCat("all");
@@ -819,6 +888,17 @@ export function Report({
             </details>
           )}
         </section>
+
+        {mutedRows.length > 0 && (
+          <section aria-labelledby="muted-title" className="no-print">
+            <details className="r-group r-muted">
+              <summary>
+                <b id="muted-title">{t.mutedTitle(mutedRows.length)}</b> <small>{t.mutedSub}</small>
+              </summary>
+              <ul className="r-list">{mutedRows.map((i) => renderRow(i, true))}</ul>
+            </details>
+          </section>
+        )}
 
         {tips.length > 0 && (
           <section aria-labelledby="tips-title">
