@@ -58,6 +58,7 @@ const COPY = {
     pagesAnalyzed: (n: number) => `${n} ${n === 1 ? "página analisada" : "páginas analisadas"}`,
     coverageLimit: (c: number, s: number) => `${c} de ~${s} páginas: limite do seu plano`,
     coverageOf: (c: number, s: number) => `${c} de ~${s} páginas do sitemap`,
+    healthy: (h: number, n: number) => `${h} de ${n} páginas sem problema grave (${Math.round((h / n) * 100)}%)`,
     covFailed: (n: number) => `${n} com erro ao abrir`,
     covRobots: (n: number) => `${n} bloqueada(s) pelo robots.txt`,
     covStop: { limit: "parou no limite do plano", time: "parou pelo tempo máximo", complete: "leu todas as páginas encontradas" } as Record<string, string>,
@@ -148,6 +149,7 @@ const COPY = {
     pagesAnalyzed: (n: number) => `${n} ${n === 1 ? "page analyzed" : "pages analyzed"}`,
     coverageLimit: (c: number, s: number) => `${c} of ~${s} pages: your plan's limit`,
     coverageOf: (c: number, s: number) => `${c} of ~${s} pages in the sitemap`,
+    healthy: (h: number, n: number) => `${h} of ${n} pages with no serious issue (${Math.round((h / n) * 100)}%)`,
     covFailed: (n: number) => `${n} failed to load`,
     covRobots: (n: number) => `${n} blocked by robots.txt`,
     covStop: { limit: "stopped at the plan limit", time: "stopped at the time limit", complete: "read every page found" } as Record<string, string>,
@@ -569,6 +571,16 @@ export function Report({
         ? t.coverageLimit(cov.crawled, cov.sitemapUrls)
         : t.coverageOf(cov.crawled, cov.sitemapUrls)
       : t.pagesAnalyzed(report.pagesCrawled);
+  // Saúde das páginas: quantas não têm nenhum problema crítico ou de impacto alto.
+  const healthy = useMemo(() => {
+    const total = report.pagesCrawled;
+    if (!total) return null;
+    const hit = new Set<string>();
+    for (const i of problems) {
+      if (i.severity === "critical" || i.impact === "high") for (const u of i.affectedUrls ?? []) hit.add(u);
+    }
+    return { ok: Math.max(0, total - Math.min(hit.size, total)), total };
+  }, [problems, report.pagesCrawled]);
   const row = (issue: Row) => (
     <IssueRow
       key={issue.id}
@@ -605,6 +617,7 @@ export function Report({
             )}
             <ul className="r-badges">
               <li>{coverage}</li>
+              {healthy && <li>{t.healthy(healthy.ok, healthy.total)}</li>}
               {cov?.stopReason && <li>{t.covStop[cov.stopReason]}</li>}
               {!!cov?.failed && <li>{t.covFailed(cov.failed)}</li>}
               {!!cov?.blockedByRobots && <li>{t.covRobots(cov.blockedByRobots)}</li>}
