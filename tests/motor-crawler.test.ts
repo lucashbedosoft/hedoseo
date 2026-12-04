@@ -229,7 +229,7 @@ describe("ordem da fila (zerezes: 30 páginas e 0 produtos)", () => {
     expect(urls.filter((u) => u.startsWith("/colecoes/")).length).toBeGreaterThanOrEqual(4);
     // cobertura no relatório
     const report = buildReport(crawl, await runChecks(crawl));
-    expect(report.coverage).toEqual({ crawled: 9, sitemapUrls: 12, limit: 9 });
+    expect(report.coverage).toMatchObject({ crawled: 9, sitemapUrls: 12, limit: 9 });
   });
 
   it("a mesma URL rodada duas vezes rastreia as mesmas páginas na mesma ordem", async () => {

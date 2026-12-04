@@ -58,6 +58,10 @@ const COPY = {
     pagesAnalyzed: (n: number) => `${n} ${n === 1 ? "página analisada" : "páginas analisadas"}`,
     coverageLimit: (c: number, s: number) => `${c} de ~${s} páginas: limite do seu plano`,
     coverageOf: (c: number, s: number) => `${c} de ~${s} páginas do sitemap`,
+    covFailed: (n: number) => `${n} com erro ao abrir`,
+    covRobots: (n: number) => `${n} bloqueada(s) pelo robots.txt`,
+    covStop: { limit: "parou no limite do plano", time: "parou pelo tempo máximo", complete: "leu todas as páginas encontradas" } as Record<string, string>,
+    covSpeed: { field: "velocidade: dados reais do Chrome (CrUX)", lab: "velocidade: teste de laboratório (Lighthouse)", none: "sem medição de velocidade" } as Record<string, string>,
     sample: "dados de exemplo",
     seoScore: "Nota de SEO",
     geoMini: "Acesso técnico das IAs",
@@ -144,6 +148,10 @@ const COPY = {
     pagesAnalyzed: (n: number) => `${n} ${n === 1 ? "page analyzed" : "pages analyzed"}`,
     coverageLimit: (c: number, s: number) => `${c} of ~${s} pages: your plan's limit`,
     coverageOf: (c: number, s: number) => `${c} of ~${s} pages in the sitemap`,
+    covFailed: (n: number) => `${n} failed to load`,
+    covRobots: (n: number) => `${n} blocked by robots.txt`,
+    covStop: { limit: "stopped at the plan limit", time: "stopped at the time limit", complete: "read every page found" } as Record<string, string>,
+    covSpeed: { field: "speed: real Chrome user data (CrUX)", lab: "speed: lab test (Lighthouse)", none: "no speed measurement" } as Record<string, string>,
     sample: "sample data",
     seoScore: "SEO score",
     geoMini: "Technical AI access",
@@ -597,6 +605,10 @@ export function Report({
             )}
             <ul className="r-badges">
               <li>{coverage}</li>
+              {cov?.stopReason && <li>{t.covStop[cov.stopReason]}</li>}
+              {!!cov?.failed && <li>{t.covFailed(cov.failed)}</li>}
+              {!!cov?.blockedByRobots && <li>{t.covRobots(cov.blockedByRobots)}</li>}
+              {cov?.speedSource && <li>{t.covSpeed[cov.speedSource]}</li>}
               {isMock && <li>{t.sample}</li>}
             </ul>
             {showHead && actions && <div className="r-actions no-print">{actions}</div>}

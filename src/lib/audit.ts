@@ -81,6 +81,15 @@ export function buildReport(crawl: CrawlResult, rawIssues: Issue[], business: Bu
       crawled: crawl.pages.filter((p) => p.isHtml && p.fetch.status >= 200 && p.fetch.status < 300).length,
       sitemapUrls: new Set(crawl.sitemap.urls).size,
       limit: crawl.maxPages ?? crawl.pages.length,
+      failed: crawl.pages.filter((p) => !(p.fetch.status >= 200 && p.fetch.status < 400)).length,
+      blockedByRobots: crawl.blockedByRobots.length,
+      stopReason:
+        crawl.pages.length >= (crawl.maxPages ?? Number.POSITIVE_INFINITY)
+          ? "limit"
+          : crawl.timedOut
+            ? "time"
+            : "complete",
+      speedSource: crawl.pageSpeed ? (crawl.pageSpeed.field ? "field" : "lab") : "none",
     },
     score,
     categories,

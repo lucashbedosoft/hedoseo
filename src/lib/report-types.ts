@@ -131,6 +131,14 @@ export interface CrawlCoverage {
   sitemapUrls: number;
   /** máximo de páginas que o plano permitia nesta auditoria */
   limit: number;
+  /** páginas que responderam com erro (4xx/5xx) ou não abriram */
+  failed?: number;
+  /** URLs que o robots.txt proibiu de ler */
+  blockedByRobots?: number;
+  /** por que a leitura parou: chegou ao limite do plano, ao tempo máximo ou leu tudo que achou */
+  stopReason?: "limit" | "time" | "complete";
+  /** de onde vêm as métricas de velocidade: dados reais do Chrome (campo), laboratório ou nenhuma */
+  speedSource?: "field" | "lab" | "none";
 }
 
 export interface CategoryScore {
