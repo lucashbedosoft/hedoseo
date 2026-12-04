@@ -5,7 +5,7 @@ import { ReturnStatus } from "@/app/(pt)/assinatura/retorno/ReturnStatus";
 export const metadata: Metadata = { title: "Subscription received", robots: { index: false, follow: false } };
 
 /**
- * Return page of the checkout for English visitors. The real confirmation arrives via Kiwify's webhook;
+ * Return page of the checkout for English visitors. The real confirmation arrives via the payment webhook (Stripe or Kiwify);
  * here the browser checks the plan every 5 s and reminds the customer to use the same email.
  */
 export default function SubscriptionReturn() {
@@ -18,8 +18,8 @@ export default function SubscriptionReturn() {
             We got your <em>order.</em>
           </h1>
           <p className="lead-p">
-            As soon as Kiwify confirms the payment, the plan unlocks on its own on the account with the same email as the
-            purchase. This usually takes a few minutes. You&apos;re charged in Brazilian reais (BRL); your bank converts it.
+            As soon as the payment is confirmed, the plan unlocks on its own on the account with the same email as the
+            purchase. This usually takes a few minutes.
           </p>
           <ReturnStatus lang="en" />
         </div>

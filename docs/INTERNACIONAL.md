@@ -70,3 +70,12 @@ cobra em reais nos dois idiomas. Em inglês, preços e perda estimada aparecem e
    funcionarem.
 3. Passe `altHref` para o `Shell`/`SiteTop`/`SiteFoot`, para que o botão EN/PT leve à mesma página no outro idioma.
 4. Acrescente a URL ao `sitemap.ts`.
+
+## Pagamento em dólar (Stripe)
+
+- Site em inglês: Stripe em USD, quando `STRIPE_SECRET_KEY` e os seis `STRIPE_PRICE_*` existem (ver `.env.example`).
+  Sem eles, `/en` continua mandando para a Kiwify (reais). Brasil não muda.
+- Preços em dólar: um lugar só, `src/lib/billing/prices-usd.ts` (a home `public/landing-en.html` repete os números; há teste).
+- Webhook: `/api/webhooks/stripe` (eventos `checkout.session.completed`, `customer.subscription.updated`,
+  `customer.subscription.deleted`). Assinatura local com `mp_preapproval_id = "stripe:<sub_...>"`; eventos em `stripe_events`.
+- Cancelar: o painel (`PlanCard`) abre o Billing Portal do Stripe (`/api/billing/stripe/portal`).

@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { BOT_FACTS } from "@/content/bot";
+import { displayPrices } from "@/lib/billing/display-prices";
 import { annualSaving, PAID_PLAN_IDS, PLANS } from "@/lib/billing/plans";
 import { toUSD } from "@/lib/i18n";
 import { formatters } from "@/app/(pt)/precos/copy";
@@ -27,11 +28,11 @@ describe("paridade entre as páginas (home PT/EN, planos, robô)", () => {
   });
 
   it("em inglês, o anual por mês é o anual em dólar dividido por 12, igual à home", () => {
-    const { moneyYearPerMonth } = formatters("en");
+    const { money } = formatters("en");
     for (const id of PAID_PLAN_IDS) {
-      const annual = PLANS[id].annualPriceBRL!;
-      const expected = `$${(Math.round((toUSD(annual) / 12) * 100) / 100).toFixed(2)}`;
-      expect(moneyYearPerMonth(annual)).toBe(expected);
+      const { year } = displayPrices(id, "en");
+      const expected = `$${(Math.round(((year ?? 0) / 12) * 100) / 100).toFixed(2)}`;
+      expect(money(Math.round(((year ?? 0) / 12) * 100) / 100)).toBe(expected);
       expect(en).toContain(expected);
     }
   });

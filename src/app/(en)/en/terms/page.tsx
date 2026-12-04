@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Legal, Mail } from "@/components/site/Legal";
 import { href, languageAlternatesEn } from "@/lib/i18n";
 import { ogBase } from "@/lib/og";
+import { SITE_HOST } from "@/lib/site";
 
 const PATH = href("en", "terms");
 
@@ -17,7 +18,7 @@ export default function Terms() {
   return (
     <Legal lang="en" name="Terms of use" path="/en/terms" altHref={href("pt", "terms")} title={<>Terms of <em>use</em></>}>
       <p>
-        These terms apply to anyone who uses the hedoseo.com.br website and Hedoseo&apos;s services. Hedoseo is run by an
+        These terms apply to anyone who uses the {SITE_HOST} website and Hedoseo&apos;s services. Hedoseo is run by an
         individual based in Brazil. By creating an account or running an audit, you agree to the terms below. Questions:{" "}
         <Mail />.
       </p>

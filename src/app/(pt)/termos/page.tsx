@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Legal, Mail } from "@/components/site/Legal";
 import { href, languageAlternates } from "@/lib/i18n";
 import { ogBase } from "@/lib/og";
+import { SITE_HOST } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Termos de uso",
@@ -15,7 +16,7 @@ export default function Termos() {
   return (
     <Legal title={<>Termos de <em>uso</em></>} name="Termos de uso" path="/termos" altHref={href("en", "terms")}>
       <p>
-        Estes termos valem para quem usa o site hedoseo.com.br e os serviços da Hedoseo. A Hedoseo é mantida por uma
+        Estes termos valem para quem usa o site {SITE_HOST} e os serviços da Hedoseo. A Hedoseo é mantida por uma
         pessoa física no Brasil. Ao criar uma conta ou fazer uma auditoria, você concorda com o que está abaixo. Dúvidas:{" "}
         <Mail />.
       </p>

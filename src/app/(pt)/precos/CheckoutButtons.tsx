@@ -53,7 +53,7 @@ const SESSION_COOKIE = /(?:^|;\s*)sb-[^=;]+-auth-token(?:\.\d+)?=[^;]/;
  * de quem está logado (via /api/me, só quando há cookie de sessão). Sem e-mail, assinar abre o pedido
  * de e-mail: pagar com outro e-mail deixa o plano solto da conta.
  */
-export function PricingProvider({ children, text }: { children: React.ReactNode; text: CheckoutText }) {
+export function PricingProvider({ children, text, stripe = false }: { children: React.ReactNode; text: CheckoutText; stripe?: boolean }) {
   const [cycle, setCycle] = useState<BillingInterval>("month");
   const [email, setEmail] = useState<string | null>(null);
   const [pending, setPending] = useState<{ plan: PaidPlanId; interval: BillingInterval } | null>(null);
@@ -71,9 +71,23 @@ export function PricingProvider({ children, text }: { children: React.ReactNode;
       .catch(() => {});
   }, []);
 
-  const go = (plan: PaidPlanId, interval: BillingInterval, mail: string) => {
+  const goKiwify = (plan: PaidPlanId, interval: BillingInterval, mail: string) => {
     trackClick("checkout_click", { plan, interval, method: "kiwify" });
     window.location.assign(kiwifyCheckoutUrl(plan, interval, mail));
+  };
+  /** Inglês com Stripe ligado: checkout em dólar. Qualquer falha (inclusive 503 de Stripe sem configurar) cai na Kiwify. */
+  const go = (plan: PaidPlanId, interval: BillingInterval, mail: string) => {
+    if (!stripe) return goKiwify(plan, interval, mail);
+    trackClick("checkout_click", { plan, interval, method: "stripe" });
+    fetch("/api/billing/stripe/checkout", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ plan, interval, email: mail }),
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { url?: string } | null) => (d?.url ? window.location.assign(d.url) : goKiwify(plan, interval, mail)))
+      .catch(() => goKiwify(plan, interval, mail));
   };
 
   const checkout = useCallback(
@@ -83,7 +97,8 @@ export function PricingProvider({ children, text }: { children: React.ReactNode;
       setError(false);
       dialog.current?.showModal();
     },
-    [email],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [email, stripe],
   );
 
   function onSubmit(e: React.FormEvent) {

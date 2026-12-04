@@ -768,7 +768,7 @@
         </div>
         <div class="cycle" role="group" aria-label="Billing cycle">
           <button type="button" data-cycle="month" aria-pressed="true">Monthly</button>
-          <button type="button" data-cycle="year" aria-pressed="false">Yearly <small>up to 44% off</small></button>
+          <button type="button" data-cycle="year" aria-pressed="false">Yearly <small>up to 43% off</small></button>
         </div>
       </div>
 
@@ -807,8 +807,8 @@
 
         <article class="plan" aria-labelledby="p-pro" data-plan="pro">
           <h3 id="p-pro">Pro</h3>
-          <p class="price"><b data-price>$23</b> <small data-per>/mo</small></p>
-          <p class="price-note" data-note>Billed as R$127/mo. Or $14.83/mo on the yearly plan.</p>
+          <p class="price"><b data-price>$24</b> <small data-per>/mo</small></p>
+          <p class="price-note" data-note>Billed as R$127/mo. Or $15.75/mo on the yearly plan.</p>
           <p class="for">For large sites or several sites.</p>
           <ul>
             <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span><small>Audits</small><strong>200 a month</strong> across up to 10 sites</span></li>
@@ -821,8 +821,8 @@
 
         <article class="plan" aria-labelledby="p-agency" data-plan="agency">
           <h3 id="p-agency">Agency</h3>
-          <p class="price"><b data-price>$53</b> <small data-per>/mo</small></p>
-          <p class="price-note" data-note>Billed as R$297/mo. Or $29.83/mo on the yearly plan.</p>
+          <p class="price"><b data-price>$59</b> <small data-per>/mo</small></p>
+          <p class="price-note" data-note>Billed as R$297/mo. Or $33.25/mo on the yearly plan.</p>
           <p class="for">For people who manage several clients.</p>
           <ul>
             <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span><small>Audits</small><strong>1,000 a month</strong> across up to 50 sites</span></li>
@@ -1027,9 +1027,17 @@ window.HEDO_T = {
   },
   view: {
     starter: { month: ['$9', '/mo', 'Billed as R$50/mo. Or $5.83/mo on the yearly plan.'], year: ['$5.83', '/mo', '$70 billed once a year (R$390): 35% less than monthly.'] },
-    pro: { month: ['$23', '/mo', 'Billed as R$127/mo. Or $14.83/mo on the yearly plan.'], year: ['$14.83', '/mo', '$178 billed once a year (R$990): 35% less than monthly.'] },
-    agency: { month: ['$53', '/mo', 'Billed as R$297/mo. Or $29.83/mo on the yearly plan.'], year: ['$29.83', '/mo', '$358 billed once a year (R$1,990): 44% less than monthly.'] },
+    pro: { month: ['$24', '/mo', 'Billed as R$127/mo. Or $15.75/mo on the yearly plan.'], year: ['$15.75', '/mo', '$189 billed once a year (R$990): 34% less than monthly.'] },
+    agency: { month: ['$59', '/mo', 'Billed as R$297/mo. Or $33.25/mo on the yearly plan.'], year: ['$33.25', '/mo', '$399 billed once a year (R$1,990): 43% less than monthly.'] },
   },
+  /* same prices when Stripe (USD) is on: USD_PRICES in src/lib/billing/prices-usd.ts, checked by a test */
+  viewUsd: {
+    starter: { month: ['$9', '/mo', 'Billed monthly in USD. Or $5.83/mo on the yearly plan.'], year: ['$5.83', '/mo', '$70 billed once a year: 35% less than monthly.'] },
+    pro: { month: ['$24', '/mo', 'Billed monthly in USD. Or $15.75/mo on the yearly plan.'], year: ['$15.75', '/mo', '$189 billed once a year: 34% less than monthly.'] },
+    agency: { month: ['$59', '/mo', 'Billed monthly in USD. Or $33.25/mo on the yearly plan.'], year: ['$33.25', '/mo', '$399 billed once a year: 43% less than monthly.'] },
+  },
+  plansNoteUsd: 'Card payment in US dollars through Stripe, with instant activation. If your card is in another currency, your bank converts it and may charge a fee. Plans renew automatically and you can cancel anytime. On your first purchase you have 7 days to change your mind and get your money back (<a href="/en/terms">Terms of use</a>). Details on <a href="/en/pricing">Plans and pricing</a>.',
+  checkoutFail: 'We couldn\'t open the payment page. Try again.',
   annualParam: /(^|[?&])cycle=(annual|yearly)/,
   invalid: 'Enter a valid address, for example yoursite.com',
   busyBtn: 'Checking…',
@@ -1108,11 +1116,11 @@ window.HEDO_T = {
   /* ---------- planos: seletor mensal/anual, checkout da Kiwify e e-mail de quem está logado ---------- */
   (() => {
     const btns = $$('[data-cycle]');
-    let cycle = 'month', email = '';
+    let cycle = 'month', email = '', usd = false;
     function paint() {
       btns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.cycle === cycle)));
       $$('[data-plan]').forEach(card => {
-        const id = card.dataset.plan, v = T.view[id] && T.view[id][cycle];
+        const id = card.dataset.plan, v = (usd ? T.viewUsd : T.view)[id] && (usd ? T.viewUsd : T.view)[id][cycle];
         if (!v) return;
         $('[data-price]', card).textContent = v[0];
         $('[data-per]', card).textContent = v[1];
@@ -1122,6 +1130,25 @@ window.HEDO_T = {
       });
     }
     btns.forEach(b => b.addEventListener('click', () => { cycle = b.dataset.cycle; paint(); }));
+    // Stripe (USD) ligado? Só então o botão abre o checkout em dólar; se falhar, o link da Kiwify segue valendo.
+    fetch('/api/billing/stripe/status').then(r => (r.ok ? r.json() : null)).then(d => {
+      if (!d || !d.enabled) return;
+      usd = true;
+      const note = $('.plans-note'); if (note) note.innerHTML = T.plansNoteUsd;
+      paint();
+    }).catch(() => {});
+    $$('[data-checkout]').forEach(a => a.addEventListener('click', e => {
+      if (!usd) return;
+      e.preventDefault();
+      const plan = a.dataset.checkout;
+      // sem e-mail conhecido, a página de planos pede o e-mail antes de abrir o pagamento
+      if (!email) { location.assign('/en/pricing' + (cycle === 'year' ? '?cycle=annual' : '') + '#plans'); return; }
+      fetch('/api/billing/stripe/checkout', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ plan, interval: cycle, email: email || undefined }) })
+        .then(r => (r.ok ? r.json() : null))
+        .then(d => { location.assign(d && d.url ? d.url : a.href); })
+        .catch(() => { location.assign(a.href); });
+    }));
     fetch('/api/me', { credentials: 'same-origin' })
       .then(r => (r.ok ? r.json() : null))
       .then(d => { if (d && d.email) { email = d.email; paint(); } })
