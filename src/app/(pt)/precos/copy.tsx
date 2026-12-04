@@ -40,13 +40,20 @@ export function formatters(lang: Lang) {
     PLANS[id].limits.auditsPerMonth >= UNLIMITED_AUDITS ? (en ? "Unlimited" : "Ilimitadas") : n.format(PLANS[id].limits.auditsPerMonth);
   const secs = (ms: number) =>
     ms < 60_000 ? `${Math.round(ms / 1000)} ${en ? "sec" : "s"}` : `${n.format(Math.round(ms / 6_000) / 10)} min`;
-  return { n, money, billed, sites, audits, secs };
+  /**
+   * Equivalente por mês do plano anual. Em inglês divide o anual já em dólar por 12 (US$ 70 -> $5.83), igual à home
+   * (public/landing-en.html), em vez de arredondar o valor mensal para dólar inteiro ($6).
+   */
+  const moneyYearPerMonth = en
+    ? (annualBRL: number) => `$${(Math.round((toUSD(annualBRL) / 12) * 100) / 100).toLocaleString("en-US", digits(toUSD(annualBRL) / 12))}`
+    : (annualBRL: number) => money(Math.round((annualBRL / 12) * 100) / 100);
+  return { n, money, billed, sites, audits, secs, moneyYearPerMonth };
 }
 
 const per = (pick: (id: PlanId) => string): Row => [pick("free"), pick("starter"), pick("pro"), pick("agency")];
 
 export function getCopy(lang: Lang) {
-  const { n, money, billed, sites, audits, secs } = formatters(lang);
+  const { n, money, billed, sites, audits, secs, moneyYearPerMonth } = formatters(lang);
   /** Linhas da tabela: só o que muda de um plano para outro (o que é igual em todos vai para "Todos os planos incluem"). */
   const rows = (t: {
     pages: string;
@@ -86,7 +93,7 @@ export function getCopy(lang: Lang) {
       perMonth: "/mês",
       price: {
         freeNote: "Sem cartão.",
-        monthly: (annual: number | null) => (annual ? `Cobrado todo mês. No anual sai ${money(annual / 12)}/mês.` : "Cobrado todo mês."),
+        monthly: (annual: number | null) => (annual ? `Cobrado todo mês. No anual sai ${moneyYearPerMonth(annual)}/mês.` : "Cobrado todo mês."),
         yearly: (annual: number) => `${money(annual)} cobrados 1x por ano.`,
         was: "Preço no mensal:",
         billedNote: null as null | ((v: number, year: boolean) => string),
@@ -111,7 +118,7 @@ export function getCopy(lang: Lang) {
           </>
         ),
       },
-      cycle: { label: "Ciclo de pagamento", monthly: "Mensal", annual: (pct: number) => <>Anual <span>−{pct}%</span></> },
+      cycle: { label: "Ciclo de pagamento", monthly: "Mensal", annual: (pct: number) => <>Anual <span>até −{pct}%</span></> },
       plansLabel: "Planos",
       includesTitle: "Todos os planos incluem",
       includes: [
@@ -307,7 +314,7 @@ export function getCopy(lang: Lang) {
       perMonth: "/mo",
       price: {
         freeNote: "No card required.",
-        monthly: (annual: number | null) => (annual ? `Billed monthly. Annual works out to ${money(annual / 12)}/mo.` : "Billed monthly."),
+        monthly: (annual: number | null) => (annual ? `Billed monthly. Annual works out to ${moneyYearPerMonth(annual)}/mo.` : "Billed monthly."),
         yearly: (annual: number) => `Billed as ${billed(annual)} (about ${money(annual)}) once a year.`,
         was: "Monthly price:",
         billedNote: (v: number, year: boolean) => (year ? "" : `Billed as ${billed(v)}/mo.`),
@@ -332,7 +339,7 @@ export function getCopy(lang: Lang) {
           </>
         ),
       },
-      cycle: { label: "Billing cycle", monthly: "Monthly", annual: (pct: number) => <>Annual <span>−{pct}%</span></> },
+      cycle: { label: "Billing cycle", monthly: "Monthly", annual: (pct: number) => <>Annual <span>up to −{pct}%</span></> },
       plansLabel: "Plans",
       includesTitle: "Every plan includes",
       includes: [

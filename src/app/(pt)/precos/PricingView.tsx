@@ -35,7 +35,7 @@ function CellView({ v, t }: { v: Cell; t: Copy }) {
 
 /** Textos de preço de um plano pago nos dois ciclos, montados no servidor (de PLANS, nunca inventados). */
 function prices(id: PaidPlanId, lang: Lang, t: Copy): { month: PriceText; year: PriceText | null } {
-  const { money } = formatters(lang);
+  const { money, moneyYearPerMonth } = formatters(lang);
   const { priceBRL, annualPriceBRL } = PLANS[id];
   const billedNote = t.price.billedNote;
   const month: PriceText = {
@@ -44,12 +44,14 @@ function prices(id: PaidPlanId, lang: Lang, t: Copy): { month: PriceText; year: 
     note: [billedNote?.(priceBRL, false), t.price.monthly(annualPriceBRL)].filter(Boolean).join(" "),
   };
   if (!annualPriceBRL) return { month, year: null };
-  const perMonth = Math.round((annualPriceBRL / 12) * 100) / 100;
+  const perMonthText = moneyYearPerMonth(annualPriceBRL);
   // em dólar o arredondamento pode empatar os dois números: aí não há o que riscar
-  const was = money(priceBRL) !== money(perMonth) ? money(priceBRL) : undefined;
+  const was = money(priceBRL) !== perMonthText ? money(priceBRL) : undefined;
+  const pct = annualSaving(id)?.percent;
+  const saving = pct ? (lang === "en" ? ` ${pct}% less than monthly.` : ` ${pct}% a menos que o mensal.`) : "";
   return {
     month,
-    year: { amount: money(perMonth), unit: t.perMonth, was, wasLabel: t.price.was, note: t.price.yearly(annualPriceBRL) },
+    year: { amount: perMonthText, unit: t.perMonth, was, wasLabel: t.price.was, note: `${t.price.yearly(annualPriceBRL)}${saving}` },
   };
 }
 
@@ -67,7 +69,8 @@ export function PricingView({ lang }: { lang: Lang }) {
   const altHref = href(en ? "pt" : "en", "pricing");
   const pv = Object.fromEntries(PAID.map((id) => [id, prices(id, lang, t)])) as Record<PaidPlanId, ReturnType<typeof prices>>;
   /** Menor desconto anual entre os planos, para o seletor não prometer mais do que entrega. */
-  const minSaving = Math.min(...PAID.map((id) => annualSaving(id)?.percent ?? 100));
+  /** Maior economia do anual entre os planos pagos: a mesma que a home mostra ("até 44%"). */
+  const minSaving = Math.max(...PAID.map((id) => annualSaving(id)?.percent ?? 0));
   const label = (id: PaidPlanId) => ({ month: t.ctaPaid(name[id], false), year: t.ctaPaid(name[id], true) });
   const loginHref = `${href(lang, "login")}?next=${encodeURIComponent(pricing)}`;
 

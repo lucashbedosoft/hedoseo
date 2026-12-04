@@ -22,8 +22,8 @@ export const BOT_FACTS = {
   userAgent: DEFAULT_CRAWL_OPTIONS.userAgent,
   /** o nome que vai no robots.txt (o que vem antes da "/") */
   token: DEFAULT_CRAWL_OPTIONS.userAgent.split("/")[0],
-  /** auditoria grátis (sem conta usa as opções padrão; com conta grátis, o limite do plano, que é menor ou igual) */
-  freePages: Math.max(DEFAULT_CRAWL_OPTIONS.maxPages, PLANS.free.limits.maxPagesPerAudit),
+  /** auditoria grátis: /api/audit/free e a conta grátis rastreiam até o limite do plano (mesmo número da home e dos preços) */
+  freePages: PLANS.free.limits.maxPagesPerAudit,
   freeConcurrency: DEFAULT_CRAWL_OPTIONS.concurrency,
   freeBudgetSeconds: Math.round(DEFAULT_CRAWL_OPTIONS.budgetMs / 1000),
   /** páginas por auditoria em cada plano pago, na ordem Starter, Pro, Agência */
