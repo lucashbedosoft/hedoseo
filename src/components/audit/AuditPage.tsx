@@ -77,7 +77,7 @@ const COPY = {
     youGet: "E você recebe",
     gets: (pricing: string) => (
       <>
-        A nota de 0 a 100 e a lista de problemas com as páginas afetadas. No Grátis, uma melhoria simples vem com a
+        <strong>Auditoria grátis detalhada:</strong> a nota de 0 a 100 e a lista completa de problemas com as páginas afetadas (a prévia rápida da home mostra só os 3 mais urgentes). No Grátis, uma melhoria simples vem com a
         correção pronta, como amostra. Nos <Link href={pricing}>planos pagos</Link>, todas vêm com correção e prompts
         para IA.
       </>
@@ -154,7 +154,7 @@ const COPY = {
     youGet: "What you get",
     gets: (pricing: string) => (
       <>
-        A score from 0 to 100 and the list of issues with the affected pages. On Free, one simple improvement comes
+        <strong>Detailed free audit:</strong> a score from 0 to 100 and the full list of issues with the affected pages (the quick preview on the home page shows only the 3 most urgent). On Free, one simple improvement comes
         with the ready-made fix, as a sample. On <Link href={pricing}>paid plans</Link>, every issue comes with a fix
         and AI prompts.
       </>

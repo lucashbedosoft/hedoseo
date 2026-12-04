@@ -18,7 +18,7 @@ const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 const CSS = `
 @font-face{font-family:Fraunces;font-style:normal;font-weight:300 600;font-display:optional;src:url(/fonts/fraunces.woff2) format('woff2')}
 @font-face{font-family:Fraunces;font-style:italic;font-weight:300 600;font-display:optional;src:url(/fonts/fraunces-italic.woff2) format('woff2')}
-@font-face{font-family:'Hanken Grotesk';font-style:normal;font-weight:400 900;font-display:optional;src:url(/fonts/hanken-grotesk.woff2) format('woff2')}
+@font-face{font-family:'Hanken Grotesk';font-style:normal;font-weight:400 700;font-display:optional;src:url(/fonts/hanken-grotesk.woff2) format('woff2')}
 :root{--bg:#141311;--raise:#24221f;--ivory:#ebe5d8;--stone:#9c9587;--brass:#c2a878;--soft:#d1ccc0;--hair:rgba(235,229,216,.11);--hair-2:rgba(235,229,216,.2);--text-2:rgba(235,229,216,.84)}
 *{box-sizing:border-box;margin:0;padding:0}
 html{background:var(--bg);color-scheme:dark}
