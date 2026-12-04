@@ -23,6 +23,8 @@ export interface PlanLimits {
   whiteLabel: boolean;
   /** reauditoria semanal com alerta por e-mail (só planos pagos) */
   weeklyReaudit: boolean;
+  /** exportar os problemas de uma auditoria em CSV (só planos pagos) */
+  csvExport: boolean;
   /** profundidade do crawl: quanto tempo e quantas requisições simultâneas o plano ganha */
   crawl: { budgetMs: number; concurrency: number; maxDepth: number; maxLinkChecks: number };
 }
@@ -51,6 +53,7 @@ export const PLANS: Record<PlanId, Plan> = {
       maxSitesPerMonth: 1,
       whiteLabel: false,
       weeklyReaudit: false,
+      csvExport: false,
       crawl: { budgetMs: 45_000, concurrency: 4, maxDepth: 4, maxLinkChecks: 60 },
     },
     comingSoon: { whiteLabel: false },
@@ -66,6 +69,7 @@ export const PLANS: Record<PlanId, Plan> = {
       maxSitesPerMonth: 1,
       whiteLabel: false,
       weeklyReaudit: true,
+      csvExport: true,
       crawl: { budgetMs: 120_000, concurrency: 6, maxDepth: 6, maxLinkChecks: 200 },
     },
     comingSoon: { whiteLabel: false },
@@ -81,6 +85,7 @@ export const PLANS: Record<PlanId, Plan> = {
       maxSitesPerMonth: 10,
       whiteLabel: false,
       weeklyReaudit: true,
+      csvExport: true,
       crawl: { budgetMs: 240_000, concurrency: 8, maxDepth: 8, maxLinkChecks: 500 },
     },
     comingSoon: { whiteLabel: false },
@@ -96,6 +101,7 @@ export const PLANS: Record<PlanId, Plan> = {
       maxSitesPerMonth: 50,
       whiteLabel: false,
       weeklyReaudit: true,
+      csvExport: true,
       crawl: { budgetMs: 270_000, concurrency: 12, maxDepth: 12, maxLinkChecks: 1_500 },
     },
     comingSoon: { whiteLabel: true },

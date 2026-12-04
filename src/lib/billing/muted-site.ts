@@ -26,3 +26,13 @@ export async function reportForOwner(billing: Pick<Billing, "listMuted">, accoun
     return report;
   }
 }
+
+/** Ids silenciados pela conta no site do relatório. Se não der para ler, lista vazia (nunca esconde o relatório). */
+export async function mutedIdsFor(billing: Pick<Billing, "listMuted">, accountId: string, url: string): Promise<string[]> {
+  try {
+    return await billing.listMuted(accountId, mutedHostOf(url));
+  } catch (err) {
+    console.error("[muted] falha ao ler avisos silenciados", err);
+    return [];
+  }
+}
