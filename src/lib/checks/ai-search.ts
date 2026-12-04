@@ -52,8 +52,8 @@ export const aiSearchChecks = [
     // bloquear treino é escolha legítima e não tira o site das respostas com busca: não pesa na nota
     advisory: true,
     title: "robots.txt bloqueia robôs de treino de IA",
-    description: "O site bloqueia robôs que coletam conteúdo para treinar IAs. É uma escolha válida, mas reduz as chances de a marca ser conhecida pelos modelos.",
-    recommendation: "Mantenha se for intencional. Se quiser que as IAs conheçam a sua marca, libere pelo menos GPTBot e Google-Extended.",
+    description: "O site bloqueia robôs que coletam conteúdo para treinar IAs. É uma escolha válida e não tira o site das respostas com busca.",
+    recommendation: "Mantenha se for intencional: bloquear esses robôs não tira o site das respostas com busca nem da Busca do Google. Se preferir permitir o treino, libere GPTBot, ClaudeBot e o controle Google-Extended.",
     run: (ctx) => {
       const b = blockedBots(ctx, AI_TRAINING_BOTS);
       return {

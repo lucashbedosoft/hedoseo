@@ -1095,8 +1095,8 @@ const BASE: Record<string, CheckText> = {
   },
   "ai-training-bots-blocked": {
     title: "robots.txt blocks AI training bots",
-    description: "The site blocks bots that collect content to train AI models. It's a valid choice, but it lowers the chances of the models knowing your brand.",
-    recommendation: "Keep it if it's intentional. If you want AI tools to know your brand, allow at least GPTBot and Google-Extended.",
+    description: "The site blocks bots that collect content to train AI models. It's a valid choice and it doesn't remove the site from answers that use search.",
+    recommendation: "Keep it if it's intentional: blocking these bots doesn't remove the site from answers that use search or from Google Search. If you prefer to allow training, allow GPTBot, ClaudeBot and the Google-Extended control.",
   },
   "llms-txt-missing": {
     title: "No /llms.txt (optional)",

@@ -165,3 +165,17 @@ describe("pagamento: inglês = Stripe/USD, português = Kiwify/BRL", () => {
     expect((await plansApi().json()).provider).toBe("kiwify");
   });
 });
+
+describe("guia de GEO", () => {
+  it("separa robôs de busca de robôs de treino e trata o llms.txt como opcional", async () => {
+    const { GUIAS } = await import("@/content/guias");
+    const { GUIDES_EN } = await import("@/content/guides-en");
+    for (const body of [GUIAS.find((g) => g.slug === "como-aparecer-no-chatgpt")!.body, GUIDES_EN.find((g) => g.ptSlug === "como-aparecer-no-chatgpt")!.body]) {
+      for (const bot of ["OAI-SearchBot", "ChatGPT-User", "GPTBot", "Claude-SearchBot", "Claude-User", "ClaudeBot", "Googlebot", "Google-Extended", "PerplexityBot", "Perplexity-User"]) {
+        expect(body, bot).toContain(bot);
+      }
+      expect(body).toMatch(/não é um robô|is not a crawler/);
+      expect(body).toMatch(/llms\.txt( file)? \((opcional|optional)\)/);
+    }
+  });
+});

@@ -585,33 +585,35 @@ The [free Hedoseo audit](/en/audit) flags heavy pages, images without a width an
       "What GEO is, how AI assistants choose which sites to cite, and what to do on your site so ChatGPT, Gemini and Perplexity read and recommend it.",
     keyword: "how to show up on chatgpt",
     published: "2026-12-02",
-    updated: "2026-12-02",
+    updated: "2026-12-04",
     body: `More and more people ask ChatGPT, Gemini or Perplexity instead of searching on Google. Google itself now shows AI-generated answers above the results. GEO (Generative Engine Optimization) is the name for the work of getting your site read and cited in those answers.
 
 It's worth being honest up front: nobody controls what an AI says, and anyone who promises to "get your business into ChatGPT" is selling something they can't deliver. What you can do is remove the blockers and make your content easy to read, understand and cite.
 
 ## How AI assistants find websites
 
-When you ask a question that needs current information, the assistant searches the web, reads a few pages and summarizes them. ChatGPT searches with help from Bing's index and its own crawler, Gemini uses Google's index, and Perplexity combines its own index with others. In other words, solid SEO is still the foundation. If your site doesn't show up on Google or Bing, it's unlikely to show up in an AI answer.
+When you ask a question that needs current information, the assistant may search the web, read a few pages and summarize them. Each company uses its own crawlers and sources, and not all of them explain in detail how pages are chosen. One thing Google does confirm: its AI features in Search (such as AI Overviews) rely on the same ranking systems and the Search index. In other words, solid SEO is still the foundation.
 
-## 1. Don't block AI crawlers
+## 1. Separate search crawlers from training crawlers
 
-Open your robots.txt and make sure these crawlers aren't blocked:
+Each company runs different crawlers for different jobs, and blocking the wrong one changes the outcome: blocking a training crawler doesn't remove your site from answers that use search, while blocking a search crawler can.
 
-- GPTBot and OAI-SearchBot, from OpenAI (ChatGPT).
-- ClaudeBot, from Anthropic (Claude).
-- Google-Extended, which controls whether your content is used in Google's models.
-- PerplexityBot, from Perplexity.
+- OpenAI: OAI-SearchBot is for search (it surfaces sites in ChatGPT's search features). ChatGPT-User visits pages when a person asks, and OpenAI says robots.txt rules may not apply to it. GPTBot is for training.
+- Anthropic: Claude-SearchBot improves Claude's search results and Claude-User fetches pages when someone asks Claude a question. ClaudeBot is for training.
+- Google: Search and AI Overviews are fed by Googlebot, the same crawler as regular Search. Google-Extended is not a crawler: it is a robots.txt control over whether your content is used for training and for grounding Gemini answers, and it doesn't decide whether your site appears in Search.
+- Perplexity: PerplexityBot is for search (it surfaces and links sites in results) and isn't used to train models. Perplexity-User visits pages when a person asks, and the company says it generally ignores robots.txt.
 
-Many security plugins and services like Cloudflare now offer a one-click "block AI bots" option. If you want to be cited, turn it off.
+In short: to be found in answers that use search, don't block the search and on-request crawlers. Blocking the training ones (GPTBot, ClaudeBot, Google-Extended) is your choice and doesn't remove the site from those answers.
 
-## 2. Add your site to Bing
+Many security plugins and services like Cloudflare offer a one-click "block AI bots" option. Before turning it on, check which crawlers it actually blocks.
 
-Since ChatGPT uses Bing for search, add your site to Bing Webmaster Tools and submit your sitemap. It's quick, and a lot of people forget to do it.
+## 2. Register your site with search engines
+
+Add the site to Google Search Console and Bing Webmaster Tools and submit your sitemap. Being indexed is the first step for any answer that uses search. Bing is optional, but it's quick and many people forget it.
 
 ## 3. Content in the HTML, not only in JavaScript
 
-AI crawlers generally don't run JavaScript. If the page's text only appears after the browser builds the screen, the page looks empty to them. Test it by opening the page source (Ctrl+U). Your main text needs to be there.
+Not every AI crawler runs JavaScript. If the page's text only appears after the browser builds the screen, the page looks empty to them. Test it by opening the page source (Ctrl+U). Your main text needs to be there.
 
 ## 4. Answer questions directly
 
@@ -626,9 +628,9 @@ AI assistants cite passages that answer a question clearly and completely. In pr
 
 Schema.org JSON-LD describes in code who your business is, what it sells, where it's located and how much things cost. It helps Google and AI assistants understand the page without ambiguity. At a minimum, add Organization (or LocalBusiness) on the home page, and Product, Service or Article on inner pages.
 
-## 6. The llms.txt file
+## 6. The llms.txt file (optional)
 
-llms.txt is a recent proposal: a plain-text file at the root of your site that sums up what your business does and lists your most important pages. It isn't an official standard adopted by the major AI companies yet, so don't expect miracles. But it takes minutes to create and organizes your information for any crawler that reads it.
+llms.txt is a proposed plain-text file at the root of your site that sums up what your business does and lists your most important pages. It isn't an adopted standard: Google says Search doesn't use files like it, and we found no confirmation from the other companies that they use it to fetch or cite sites. Create one if you like, but don't skip the rest because of it.
 
 ## 7. Get mentioned elsewhere
 
@@ -636,7 +638,7 @@ AI assistants give weight to what several trusted sources say about you: Google 
 
 ## How to tell whether your site is ready
 
-The [free Hedoseo audit](/en/audit) has a GEO section that checks your llms.txt, your JSON-LD schema and whether robots.txt allows GPTBot, ClaudeBot and Google-Extended. It also flags pages whose content depends on JavaScript.`,
+The [free Hedoseo audit](/en/audit) has a GEO section that checks whether robots.txt allows the AI search crawlers and your JSON-LD schema, plus two optional items: llms.txt and training-crawler blocks. It also flags pages whose content depends on JavaScript.`,
     faq: [
       {
         q: "Can I pay to show up on ChatGPT?",
@@ -644,11 +646,11 @@ The [free Hedoseo audit](/en/audit) has a GEO section that checks your llms.txt,
       },
       {
         q: "Does GEO replace SEO?",
-        a: "No. AI assistants search the web using indexes like Google's and Bing's. A site without basic SEO is unlikely to show up in their answers.",
+        a: "No. Google's AI features build on Search, and your site has to be indexed to appear. A site without basic SEO is unlikely to show up in their answers.",
       },
       {
         q: "Does blocking GPTBot protect my content?",
-        a: "It stops OpenAI from using your pages for training, but it also lowers the chances that the model knows your brand. It's a business decision: companies that want to be recommended usually allow it.",
+        a: "It asks OpenAI not to use your pages to train its models. It doesn't remove your site from ChatGPT search, which depends on OAI-SearchBot. It's a business decision, and nobody can measure whether it changes how well a model knows your brand.",
       },
     ],
   },
