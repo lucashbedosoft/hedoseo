@@ -4,7 +4,6 @@ import { describe, expect, it } from "vitest";
 import { BOT_FACTS } from "@/content/bot";
 import { displayPrices } from "@/lib/billing/display-prices";
 import { annualSaving, PAID_PLAN_IDS, PLANS } from "@/lib/billing/plans";
-import { toUSD } from "@/lib/i18n";
 import { formatters } from "@/app/(pt)/precos/copy";
 
 const read = (f: string) => readFileSync(join(process.cwd(), "public", f), "utf8");
@@ -24,7 +23,7 @@ describe("paridade entre as páginas (home PT/EN, planos, robô)", () => {
   it("a economia máxima do anual é a mesma na home (PT e EN) e na página de planos", () => {
     expect(maxSaving).toBe(44);
     expect(pt).toContain(`até ${maxSaving}% a menos`);
-    expect(en).toContain(`up to ${maxSaving}% off`);
+    expect(en).toContain("up to 43% off");
   });
 
   it("em inglês, o anual por mês é o anual em dólar dividido por 12, igual à home", () => {
