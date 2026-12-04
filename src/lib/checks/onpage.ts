@@ -36,6 +36,8 @@ export const onpageChecks = [
     id: "title-too-long",
     category: "onpage",
     severity: "notice",
+    // Comprimento do título em caracteres é aproximação (o Google corta por pixels): vira dica, sem peso na nota.
+    advisory: true,
     title: `Títulos longos (> ${LIMITS.titleMax} caracteres)`,
     description:
       "O Google corta o título no resultado pela largura (cerca de 600 pixels, uns 60 caracteres) e às vezes o reescreve. O que passar disso pode não aparecer. Não é erro: só garanta que o começo do título diga o essencial.",
@@ -46,6 +48,8 @@ export const onpageChecks = [
     id: "title-too-short",
     category: "onpage",
     severity: "notice",
+    // Comprimento do título em caracteres é aproximação (o Google corta por pixels): vira dica, sem peso na nota.
+    advisory: true,
     title: `Títulos curtos demais (< ${LIMITS.titleMin} caracteres)`,
     description: "Títulos muito curtos desperdiçam espaço para descrever a página.",
     recommendation: "Inclua a palavra-chave principal e um diferencial (marca, local, benefício).",
