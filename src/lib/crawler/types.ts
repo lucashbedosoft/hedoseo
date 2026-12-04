@@ -283,6 +283,8 @@ export interface CrawlResult {
   // ---- motor v3 (crawler) ----
   /** máximo de páginas que esta auditoria podia rastrear (para a cobertura no relatório) */
   maxPages?: number;
+  /** a leitura parou pelo tempo máximo, com páginas ainda na fila */
+  timedOut?: boolean;
   /**
    * Teste da versão em minúsculas de URLs com maiúsculas: URL pedida -> resposta da variante.
    * Se a variante redireciona para a página, o site já trata maiúsculas e não há problema.

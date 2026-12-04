@@ -328,6 +328,8 @@ export async function crawlSite(input: string, options: Partial<CrawlOptions> = 
     probes,
     pageSpeed,
     maxPages: opts.maxPages,
+    // parou pelo tempo: ainda havia fila e não chegou ao limite de páginas
+    timedOut: queue.size > 0 && pages.length < opts.maxPages && Date.now() >= crawlDeadline,
     caseVariants,
   };
 }
