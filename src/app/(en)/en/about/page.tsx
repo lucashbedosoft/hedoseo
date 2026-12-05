@@ -114,7 +114,7 @@ export default function About() {
               </li>
             </ul>
 
-            <h2>How the score works</h2>
+            <h2 id="score">How the score works</h2>
             <p>
               Each area (crawling, indexing, titles, links, speed, security and the others) starts at 100 points. Each
               issue takes points off its area: more if it&apos;s serious, and more if it affects a larger share of the

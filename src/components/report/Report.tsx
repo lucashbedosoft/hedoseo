@@ -123,6 +123,8 @@ const COPY = {
     muteFailed: "Não foi possível salvar. Tente de novo.",
     mutedTitle: (n: number) => `Silenciados (${n})`,
     mutedSub: "Não contam na nota nem nos números. Valem só para este site.",
+    howScore: "Como a nota é calculada",
+    howScoreHref: "/sobre#nota",
     next: "Próximo passo",
     nextItems: {
       monitor: "Monitorar toda semana",
@@ -221,6 +223,8 @@ const COPY = {
     muteFailed: "Couldn't save. Try again.",
     mutedTitle: (n: number) => `Muted (${n})`,
     mutedSub: "They don't count toward the score or the numbers. They apply to this site only.",
+    howScore: "How the score is calculated",
+    howScoreHref: "/en/about#score",
     next: "Next step",
     nextItems: {
       monitor: "Monitor every week",
@@ -705,7 +709,12 @@ export function Report({
             </ul>
             {showHead && actions && <div className="r-actions no-print">{actions}</div>}
           </div>
-          <ScoreRing score={report.score} lang={lang} t={t} />
+          <div className="r-score">
+            <ScoreRing score={report.score} lang={lang} t={t} />
+            <Link className="r-how no-print" href={t.howScoreHref}>
+              {t.howScore}
+            </Link>
+          </div>
           <div className="r-side">
             <p className="vlabel">{loss ? t.losing : t.impactTitle}</p>
             {loss ? (

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { runReauditBatch } from "@/lib/history/reaudit";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
+import { isCronAuthorized } from "@/lib/cron-auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -13,8 +14,7 @@ export const maxDuration = 300;
  * O Vercel manda "Authorization: Bearer $CRON_SECRET".
  */
 export async function GET(req: Request) {
-  const secret = process.env.CRON_SECRET;
-  if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) {
+  if (!isCronAuthorized(req.headers.get("authorization"), process.env.CRON_SECRET)) {
     return NextResponse.json({ error: "Não autorizado" }, { status: 401 });
   }
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? process.env.APP_URL ?? new URL(req.url).origin;

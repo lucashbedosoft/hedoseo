@@ -351,6 +351,9 @@
 .hp .score-ring b { font: 300 58px/1 var(--display); letter-spacing: -0.03em; color: var(--ivory); }
 .hp .score-ring small { font-size: 14px; color: var(--stone); }
 .hp .score-label { position: absolute; bottom: -24px; white-space: nowrap; font: 700 10.5px/1 var(--body); letter-spacing: 0.14em; text-transform: uppercase; color: var(--tone); }
+.hp .r-score { display: grid; justify-items: center; gap: 8px; }
+.hp .r-how { font-size: 13px; color: var(--stone); text-decoration: underline; text-underline-offset: 3px; }
+.hp .r-how:hover { color: var(--ivory); }
 .hp .r-side .vlabel { display: block; }
 .hp .r-imp-counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; list-style: none; }
 .hp .r-imp-counts li { padding: 10px 12px; border-top: 2px solid var(--tone, var(--stone)); background: var(--raise); }

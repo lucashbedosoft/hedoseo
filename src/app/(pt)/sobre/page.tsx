@@ -111,7 +111,7 @@ export default function Sobre() {
               </li>
             </ul>
 
-            <h2>Como a nota é calculada</h2>
+            <h2 id="nota">Como a nota é calculada</h2>
             <p>
               Cada área (rastreamento, indexação, títulos, links, velocidade, segurança e as outras) começa com 100
               pontos. Cada problema encontrado tira pontos da sua área: mais se for grave, e mais se atingir uma parte
