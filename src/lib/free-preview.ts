@@ -1,4 +1,5 @@
 import { countByImpact } from "./loss";
+import { isTemplateIssue } from "./report-meta";
 import type { AuditReport, FreeAuditPreview, Issue, Severity } from "./report-types";
 
 /** [SUPOSIÇÃO] Quantos problemas a auditoria grátis mostra por completo. */
@@ -50,6 +51,7 @@ export function toFreePreview(report: AuditReport, limit = FREE_ISSUE_LIMIT): Fr
       affectedCount: i.affectedUrls.length,
       exampleUrl: i.affectedUrls[0] ?? null,
       ...(i.impact && { impact: i.impact }),
+      ...(isTemplateIssue(i.affectedUrls.length, report.coverage?.crawled ?? 0) && { template: true }),
     })),
     // Dos demais vai só o nome, a gravidade e o impacto: a pessoa vê a lista inteira do que foi
     // achado, mas a explicação, as páginas e a correção ficam para depois do cadastro.

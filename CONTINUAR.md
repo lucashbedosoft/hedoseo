@@ -35,3 +35,12 @@ Para qualquer IA (Gemini, ChatGPT, Claude, Cursor): leia AGENTS.md antes de tudo
 ## Infra
 - Sem CI no GitHub: rode `npm run typecheck`, `npm run lint`, `npm test` e `npx next build` antes do merge.
 - Supabase: confirmação de e-mail ligada (mailer_autoconfirm=false). `IP_HASH_SALT` existe na Vercel.
+
+## Feedback de usuários (Reddit r/WebsiteSEO)
+- Nota de 0 a 100 diz pouco sozinha: priorizar pelo que dá para fazer. **Feito** (ordem por alcance, abaixo); a nota continua a mesma.
+- HEAD que volta 405 precisa cair para GET antes de chamar o link de quebrado. **Feito** (`src/lib/crawler/crawler.ts`).
+- Mitos de SEO só como dica, nunca tirando ponto; tamanho do título em caracteres é dica (advisory). **Feito**.
+- Proporção texto/HTML não é checada, e deve continuar fora. Ela só às vezes pega SVG enorme inline ou imagem em base64: **aberto**, ideia possível de dica (advisory) específica para isso.
+- Silenciar problema por site. **Feito**.
+- Agrupar por quantas páginas o problema pega e pelo esforço de correção: correção de template (≥ 50% das páginas HTML e ≥ 5) sobe acima de problemas pontuais um nível mais graves, com o selo "Correção de template: conserta N páginas de uma vez". **Feito neste PR** (`priorityRank` em `src/lib/report-meta.ts`).
+- Prova de cada problema para repassar ao dev: URL de exemplo, status HTTP e o header relevante (Location, X-Robots-Tag, Content-Type...), tirados da resposta que o crawler já guardou. **Feito neste PR** (`evidenceFor` em `src/lib/audit.ts`, campo `Issue.evidence`). Aberto: prova para checks de HTML (trecho do código) e para os testes do site (probes).

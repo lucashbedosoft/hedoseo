@@ -50,6 +50,11 @@ export interface Issue {
    * pontos da nota, não entra na perda estimada e não conta como "problema" nos totais.
    */
   advisory?: boolean;
+  /**
+   * Prova do problema para repassar ao dev: uma URL de exemplo, o status HTTP que ela devolveu e,
+   * quando o check olha um header, o nome e o valor dele (ausente = header não veio).
+   */
+  evidence?: IssueEvidence;
 }
 
 /** Um trecho pronto para colar, ligado (ou não) a uma página específica. */
@@ -62,6 +67,13 @@ export interface FixItem {
   code: string;
   /** onde colar: no HTML da página, num arquivo novo, na config do servidor ou só texto */
   kind: "html" | "file" | "server" | "text";
+}
+
+export interface IssueEvidence {
+  url: string;
+  status: number;
+  header?: string;
+  value?: string;
 }
 
 export interface IssueFix {
@@ -239,6 +251,8 @@ export interface PreviewIssue {
   exampleUrl: string | null;
   impact?: Impact;
   advisory?: boolean;
+  /** Correção de template: pega metade ou mais das páginas (ver isTemplateIssue). */
+  template?: boolean;
 }
 
 /**
