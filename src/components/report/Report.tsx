@@ -540,6 +540,9 @@ function IssueRow({ issue, isOpen, onToggle, showLoss, t, lang, mute, isNew }: {
   );
 }
 
+/** Impacto salvo, ou o calculado com a regra do servidor (relatório antigo sem impacto, ou crítico salvo como médio). */
+const impactOf = (i: Issue, pages: number): Impact => (i.impact && i.severity !== "critical" ? i.impact : computeImpact(i, pages));
+
 const bySeverity = (a: Row, b: Row) =>
   SEV_ORDER.indexOf(a.severity) - SEV_ORDER.indexOf(b.severity) ||
   IMPACT_ORDER.indexOf(a.impact) - IMPACT_ORDER.indexOf(b.impact) ||
@@ -606,13 +609,13 @@ export function Report({
   const [sort, setSort] = useState<Sort>("severity");
   const [open, setOpen] = useState<string | null>(null);
   const host = report.url.replace(/^https?:\/\//, "").replace(/\/$/, "");
-  // Relatórios antigos não têm impacto: calcula aqui, com a mesma regra do servidor
+  // Relatórios antigos não têm impacto (ou salvaram crítico como médio): calcula aqui, com a mesma regra do servidor
   const all = useMemo<Row[]>(
-    () => report.issues.map((i) => ({ ...i, impact: i.impact ?? computeImpact(i, report.pagesCrawled) })),
+    () => report.issues.map((i) => ({ ...i, impact: impactOf(i, report.pagesCrawled) })),
     [report.issues, report.pagesCrawled],
   );
   const mutedRows = useMemo<Row[]>(
-    () => (report.muted ?? []).map((i) => ({ ...i, impact: i.impact ?? computeImpact(i, report.pagesCrawled) })),
+    () => (report.muted ?? []).map((i) => ({ ...i, impact: impactOf(i, report.pagesCrawled) })),
     [report.muted, report.pagesCrawled],
   );
   const problems = useMemo(() => all.filter((i) => !i.advisory), [all]);

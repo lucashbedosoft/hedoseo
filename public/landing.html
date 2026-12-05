@@ -621,7 +621,7 @@
             </div>
           </div>
           <div class="peek-b paper">
-            <p class="chips"><span class="warning dot">Atenção</span><span>Conteúdo</span><span class="medium">Impacto médio</span></p>
+            <p class="chips"><span class="medium dot">Impacto médio</span><span>Conteúdo</span></p>
             <p class="peek-t">Título repetido em 12 páginas</p>
             <p>O Google não sabe qual página mostrar para cada busca.</p>
             <div class="code"><span class="code-l">Cole no lugar, em /tenis-corrida</span><pre>&lt;title&gt;Tênis de corrida masculino | Loja Exemplo&lt;/title&gt;</pre><button class="copy" type="button" data-copy>Copiar</button></div>
@@ -680,7 +680,7 @@
               <p>Cada problema vem com o passo a passo e o trecho pronto para colar, feito com o que está no seu site hoje: os títulos, as imagens e os links de cada página.</p>
             </div>
             <div class="vis" data-vis="fix" aria-hidden="true">
-              <div class="vh"><b>Título repetido em 12 páginas</b><span class="chips"><span class="warning dot">Atenção</span></span></div>
+              <div class="vh"><b>Título repetido em 12 páginas</b><span class="chips"><span class="medium dot">Impacto médio</span></span></div>
               <div class="code old"><span class="code-l">Hoje em /tenis-corrida</span><pre>&lt;title&gt;Loja Exemplo&lt;/title&gt;</pre></div>
               <div class="code"><span class="code-l">Cole no lugar</span><pre>&lt;title&gt;Tênis de corrida masculino | Loja Exemplo&lt;/title&gt;</pre><span class="copy">Copiar</span></div>
               <p class="vnote">No WordPress: abra a página, vá no campo de SEO do Yoast ou do Rank Math e troque o título.</p>
@@ -707,9 +707,9 @@
             </div>
             <div class="vis" data-vis="impact" aria-hidden="true">
               <ul class="vrows">
-                <li><span>Páginas com erro de servidor (5xx)</span><span class="chips"><span class="critical dot">Crítico</span><span class="high">Alto</span></span></li>
-                <li><span>Título repetido em 12 páginas</span><span class="chips"><span class="warning dot">Atenção</span><span class="medium">Médio</span></span></li>
-                <li><span>Imagens sem texto alternativo</span><span class="chips"><span class="warning dot">Atenção</span><span>Baixo</span></span></li>
+                <li><span>Páginas com erro de servidor (5xx)</span><span class="chips"><span class="high dot">Alto</span></span></li>
+                <li><span>Título repetido em 12 páginas</span><span class="chips"><span class="medium dot">Médio</span></span></li>
+                <li><span>Imagens sem texto alternativo</span><span class="chips"><span class="low dot">Baixo</span></span></li>
                 <li><span>Título longo demais em 3 páginas</span><span class="chips"><span class="notice dot">Melhoria</span><span>Baixo</span></span></li>
               </ul>
               <p class="vnote"><b>Calculadora com os seus números</b></p>
@@ -1047,7 +1047,6 @@ window.HEDO_T = {
   CAT: { crawlability: 'Rastreamento', indexability: 'Indexação', performance: 'Velocidade', onpage: 'Conteúdo',
     links: 'Links', 'structured-data': 'Dados estruturados', security: 'Segurança', mobile: 'Celular',
     images: 'Imagens', social: 'Redes sociais', accessibility: 'Acessibilidade', 'ai-search': 'Busca com IA' },
-  SEV: { critical: 'Crítico', warning: 'Atenção', notice: 'Melhoria' },
   IMPACT: { high: 'Impacto alto', medium: 'Impacto médio', low: 'Impacto baixo' },
   IMPACT_SHORT: { high: 'alto', medium: 'médio', low: 'baixo' },
   GEO: { pass: 'Pronto', warn: 'Parcial', fail: 'Corrigir', unknown: 'Sem dados' },
@@ -1246,6 +1245,9 @@ window.HEDO_T = {
         return;
       }
       lastUrl = data.url; lastToken = data.leadToken || '';
+      // o resultado ganha endereço próprio (?url=): dá para compartilhar e sobrevive ao recarregar
+      const qs = new URLSearchParams(location.search); qs.set('url', data.url);
+      history.replaceState(null, '', location.pathname + '?' + qs + location.hash);
       say(T.done(host));
       render(data);
     } catch (err) {
@@ -1256,6 +1258,10 @@ window.HEDO_T = {
       busy = false; form.classList.remove('busy'); form.removeAttribute('aria-busy'); sbtn.innerHTML = BTN;
     }
   }));
+
+  // chegou com ?url= (link compartilhado ou recarga): roda a mesma análise; o submit valida e a API aplica o limite
+  const preUrl = new URLSearchParams(location.search).get('url');
+  if (preUrl && forms[0]) { $('input', forms[0]).value = preUrl.slice(0, 2048); forms[0].requestSubmit(); }
 
   function ring(score, big) {
     const c = 326.7, off = (c * (1 - Math.max(0, Math.min(100, score)) / 100)).toFixed(1);
@@ -1275,15 +1281,15 @@ window.HEDO_T = {
       '<div class="cat sev-' + sevOf(c.score) + '"><p><span>' + esc(cat(c.category)) + '</span><b>' + c.score + '</b></p>' +
       '<i style="--w:' + Math.max(2, c.score) + '%"></i></div>').join('');
     const issues = r.topIssues.map(i =>
-      '<li class="issue"><div><p class="chips"><span class="' + i.severity + ' dot">' + T.SEV[i.severity] + '</span><span>' + esc(cat(i.category)) + '</span>' +
-      (i.impact ? '<span class="' + i.impact + '">' + T.IMPACT[i.impact] + '</span>' : '') + '</p>' +
+      '<li class="issue"><div><p class="chips">' + (i.impact ? '<span class="' + i.impact + ' dot">' + T.IMPACT[i.impact] + '</span>' : '') +
+      '<span>' + esc(cat(i.category)) + '</span></p>' +
       '<h3>' + esc(i.title) + '</h3><p>' + esc(i.description) + '</p>' +
       '<p class="fix"><b>' + R.fix + '</b> ' + esc(i.recommendation) + '</p>' +
       '<p class="where">' + R.affected(i.affectedCount) +
       (i.exampleUrl ? R.example + '<code title="' + esc(i.exampleUrl) + '">' + esc(shortUrl(i.exampleUrl)) + '</code>' : '') + '</p></div></li>').join('');
     const row = i =>
-      '<li><span><span class="chips"><span class="' + (i.advisory ? 'notice' : i.severity) + ' dot">' + (i.advisory ? T.tip : T.SEV[i.severity]) + '</span>' +
-      (i.impact && !i.advisory ? '<span class="' + i.impact + '">' + T.IMPACT[i.impact] + '</span>' : '') + '</span>' + esc(i.title) + '</span>' + LOCK + '</li>';
+      '<li><span><span class="chips">' + (i.advisory ? '<span class="notice dot">' + T.tip + '</span>' : i.impact ? '<span class="' + i.impact + ' dot">' + T.IMPACT[i.impact] + '</span>' : '') +
+      '</span>' + esc(i.title) + '</span>' + LOCK + '</li>';
     const others = (r.otherIssues || []).filter(i => !i.advisory).map(row).join('');
     const tips = (r.otherIssues || []).filter(i => i.advisory).map(row).join('');
     // R$ só quando a resposta traz a perda feita com os números do usuário; senão, a contagem por impacto
