@@ -5,6 +5,7 @@
  */
 import { hasOwnGroup, isAllowedByRobots, rulesFor } from "../crawler/robots";
 import { isArticle } from "./article";
+import { ANSWER_MIN_WORDS, LLMS_TXT_MAX_LINKS } from "./limits";
 import { hasH1 } from "./onpage";
 import { defineCheck, homeIf, isIndexable, pagesWhere, v2, type CheckContext } from "./types";
 
@@ -188,6 +189,53 @@ export const aiSearchChecks = [
       const rich = idx.filter((p) => p.wordCount >= 300).length;
       const home = ctx.htmlPages.find((p) => p.depth === 0) ?? idx[0];
       return rich / idx.length < 1 / 3 ? { affectedUrls: [home.url] } : { affectedUrls: [] };
+    },
+  }),
+  defineCheck({
+    id: "llms-txt-broken-links",
+    category: "ai-search",
+    severity: "notice",
+    since: 4,
+    // llms.txt é opcional (ver llms-txt-missing): link quebrado nele é dica, sem peso na nota
+    advisory: true,
+    title: "/llms.txt aponta para páginas com erro ou noindex",
+    description: `Testamos até ${LLMS_TXT_MAX_LINKS} links do próprio site listados no /llms.txt: alguns respondem com erro (4xx/5xx) ou têm noindex. Uma IA que siga o arquivo cai numa página que não existe ou que o site pediu para não indexar.`,
+    recommendation: "Corrija ou tire do /llms.txt os links quebrados e os de páginas com noindex. Liste só páginas que estão no ar e que você quer ver citadas.",
+    run: ({ crawl }) => {
+      const bad = (crawl.probes?.llmsTxtLinks ?? []).filter((l) => l.status >= 400 || l.noindex);
+      const ex = bad.slice(0, 3).map((l) => `${l.url} (${l.status >= 400 ? l.status : "noindex"})`).join(", ");
+      return {
+        affectedUrls: bad.map((l) => l.url),
+        description: bad.length
+          ? {
+              pt: `Links do /llms.txt com erro ou noindex: ${ex}. Uma IA que siga o arquivo cai numa página que não existe ou que o site pediu para não indexar.`,
+              en: `/llms.txt links with an error or noindex: ${ex}. An AI tool that follows the file lands on a page that doesn't exist or that the site asked not to index.`,
+            }
+          : undefined,
+      };
+    },
+  }),
+  defineCheck({
+    id: "ai-question-unanswered",
+    category: "ai-search",
+    severity: "notice",
+    since: 4,
+    advisory: true,
+    title: "Subtítulos em forma de pergunta sem resposta logo abaixo",
+    description: `Há H2/H3 que fazem uma pergunta, mas o texto até o próximo subtítulo tem menos de ${ANSWER_MIN_WORDS} palavras. Não é regra do Google; é uma dica: IAs citam o trecho logo abaixo da pergunta, e sem uma resposta direta ali elas procuram em outro site.`,
+    recommendation: "Logo abaixo de cada pergunta, responda direto em 2 a 4 frases (40 a 60 palavras) e só depois detalhe.",
+    run: (ctx) => {
+      const pages = ctx.htmlPages.filter((p) => isIndexable(p) && (p.unansweredQuestions ?? []).length > 0);
+      const ex = pages[0]?.unansweredQuestions?.[0];
+      return {
+        affectedUrls: pages.map((p) => p.url),
+        description: ex
+          ? {
+              pt: `Há H2/H3 em forma de pergunta com menos de ${ANSWER_MIN_WORDS} palavras de resposta até o próximo subtítulo (ex.: "${ex}" em ${pages[0].url}). Não é regra do Google; é uma dica: IAs citam o trecho logo abaixo da pergunta.`,
+              en: `There are question-style H2/H3s with fewer than ${ANSWER_MIN_WORDS} words of answer before the next subheading (e.g. "${ex}" on ${pages[0].url}). It isn't a Google rule; it's a tip: AI tools quote the passage right below the question.`,
+            }
+          : undefined,
+      };
     },
   }),
 ];

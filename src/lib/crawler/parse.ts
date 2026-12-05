@@ -1,5 +1,6 @@
 import * as cheerio from "cheerio";
 import type { AnyNode, Element } from "domhandler";
+import { ANSWER_MIN_WORDS } from "../checks/limits";
 import type { FetchResult, PageData, SchemaNode } from "./types";
 import { isSameSite, resolveHref } from "./url";
 
@@ -165,6 +166,8 @@ export function parsePage(fetch: FetchResult, origin: string, depth: number): Pa
     (base.wordCount < 60 && $("#root, #app, #__next, #__nuxt, [data-reactroot], app-root").length > 0) ||
     (base.wordCount < 15 && (base.scripts?.length ?? 0) >= 3);
   base.longestUnbrokenText = longestRun($);
+  base.faqVisibility = faqVisibility(schema, $);
+  base.unansweredQuestions = unansweredQuestions($);
   const years = [...text.matchAll(/\b(20[0-3]\d)\b/g)].map((m) => Number(m[1]));
   base.yearsMentioned = [...new Set(years)].slice(0, 20);
   // por último: este passo remove código e cabeçalho/menu/rodapé do $ (nada depois dele lê o $)
@@ -696,6 +699,66 @@ function collectSchema(n: unknown, out: SchemaNode[], ctx: boolean, parentKey?: 
 }
 
 /** Maior sequência de palavras em parágrafos sem um subtítulo no meio. */
+/** Texto para comparar perguntas: minúsculas, sem acento nem pontuação, espaços únicos. */
+const normalizeText = (s: string) =>
+  s
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+
+/** Perguntas do FAQPage/QAPage (JSON-LD) que não aparecem no texto da página (sem scripts). */
+function faqVisibility(schema: SchemaNode[], $: cheerio.CheerioAPI): PageData["faqVisibility"] {
+  if (!schema.some((n) => /^(FAQPage|QAPage)$/.test(n.type))) return undefined;
+  const names = schema
+    .filter((n) => n.type === "Question" && typeof n.props.name === "string")
+    // plugins às vezes põem HTML e entidades no name ("<strong>Prazo</strong> &amp; entrega?")
+    .map((n) => (n.props.name as string).replace(/<[^>]*>|&[a-z0-9#]+;/gi, " ").replace(/\s+/g, " ").trim())
+    .filter((q) => normalizeText(q));
+  if (!names.length) return undefined;
+  // texto com espaço entre elementos ($("body").text() cola "<h1>Dúvidas</h1><p>Quanto" em "DúvidasQuanto")
+  const parts: string[] = [];
+  const walk = (nodes: AnyNode[]) => {
+    for (const n of nodes) {
+      if (n.type === "text") parts.push(n.data);
+      else if ("children" in n) walk(n.children as AnyNode[]);
+    }
+  };
+  walk($("body").toArray());
+  const body = ` ${normalizeText(parts.join(" "))} `;
+  return { total: names.length, missing: names.filter((q) => !body.includes(` ${normalizeText(q)} `)).slice(0, 20) };
+}
+
+/**
+ * H2/H3 que fazem uma pergunta (terminam em "?", 3+ palavras) sem resposta logo abaixo: menos de
+ * ANSWER_MIN_WORDS palavras até o próximo subtítulo. Fora de menu, cabeçalho, rodapé e barra lateral.
+ */
+function unansweredQuestions($: cheerio.CheerioAPI): string[] {
+  const HEADING = "h1, h2, h3, h4, h5, h6";
+  const out: string[] = [];
+  $("h2, h3").each((_, el) => {
+    const $h = $(el);
+    const q = $h.text().replace(/\s+/g, " ").trim();
+    if (!/\?$/.test(q) || q.split(" ").length < 3) return;
+    if ($h.parents("nav, header, footer, aside, [role=navigation], [role=banner], [role=contentinfo]").length) return;
+    // acordeão: o título fica dentro de um botão/div e a resposta é irmã do embrulho
+    let cur = $h;
+    while (!cur.next().length && cur.parent().length && !cur.parent().is("body, main, article, section")) cur = cur.parent();
+    let words = 0;
+    for (let n = cur.next(); n.length && words < ANSWER_MIN_WORDS; n = n.next()) {
+      if (n.is(HEADING)) break;
+      const inner = n.find(HEADING);
+      const c = n.clone();
+      c.find(HEADING).remove();
+      words += c.text().split(/\s+/).filter(Boolean).length;
+      if (inner.length) break; // a seção seguinte começa aqui dentro
+    }
+    if (words < ANSWER_MIN_WORDS) out.push(q.slice(0, 120));
+  });
+  return out.slice(0, 10);
+}
+
 function longestRun($: cheerio.CheerioAPI): number {
   let best = 0;
   let run = 0;

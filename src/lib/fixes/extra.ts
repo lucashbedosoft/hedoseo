@@ -7,7 +7,7 @@ import { AI_SEARCH_BOTS } from "../checks/ai-search";
 import { lazyHeroImage } from "../checks/assets";
 import { LIGHTHOUSE_RULES } from "../checks/pagespeed";
 import { htmlWireBytes } from "../checks/performance";
-import { SCHEMA_RULES, missingProps } from "../checks/schema";
+import { SCHEMA_RULES, missingProps, structureProblems } from "../checks/schema";
 import { plural } from "../checks/types";
 import { isAllowedByRobots } from "../crawler/robots";
 import type { CrawlResult, PageData } from "../crawler/types";
@@ -1542,6 +1542,31 @@ export const EXTRA_GENERATORS: Record<string, ExtraGenerator> = {
     howTo: h.t("Troque o conteúdo do /llms.txt por este, no formato padrão.", "Replace the content of /llms.txt with this one, in the standard format."),
     items: [{ label: h.t("llms.txt no formato padrão", "llms.txt in the standard format"), kind: "file", code: llmsTxt(h) }],
   }),
+  "llms-txt-broken-links": (issue, h) => ({
+    howTo: h.t(
+      "Abra o /llms.txt e, para cada link abaixo, troque pelo endereço certo da página ou apague a linha. Página com noindex não deve estar no arquivo.",
+      "Open /llms.txt and, for each link below, replace it with the page's correct address or delete the line. A noindex page shouldn't be in the file.",
+    ),
+    items: siteText(
+      h.t("Links para corrigir ou remover", "Links to fix or remove"),
+      (h.crawl.probes?.llmsTxtLinks ?? [])
+        .filter((l) => issue.affectedUrls.includes(l.url))
+        .map((l) => `${l.url}  ${l.status >= 400 ? `(${l.status})` : "(noindex)"}`)
+        .join("\n") || issue.affectedUrls.join("\n"),
+    ),
+  }),
+  "ai-question-unanswered": (issue, h) => ({
+    howTo: h.t(
+      "Logo abaixo de cada pergunta, escreva a resposta direta (2 a 4 frases) antes de qualquer detalhe, imagem ou botão:",
+      "Right below each question, write the direct answer (2 to 4 sentences) before any detail, image or button:",
+    ),
+    items: perPage(issue, h, h.t("Perguntas sem resposta logo abaixo", "Questions without an answer right below"), (p) => {
+      const qs = p.unansweredQuestions ?? [];
+      if (!qs.length) return null;
+      const answer = h.t("(resposta direta em 2 a 4 frases, 40 a 60 palavras)", "(direct answer in 2 to 4 sentences, 40 to 60 words)");
+      return qs.slice(0, 5).map((q) => `<h2>${escapeHtml(q)}</h2>\n<p>${answer}</p>`).join("\n\n");
+    }).slice(0, 5),
+  }),
   "ai-nosnippet": (issue, h) => ({
     howTo: h.t(
       "Troque a meta robots por esta. Para esconder só um trecho, use <div data-nosnippet>…</div> nele.",
@@ -1851,6 +1876,39 @@ export const EXTRA_GENERATORS: Record<string, ExtraGenerator> = {
       `<script type="application/ld+json">\n${JSON.stringify({ "@context": "https://schema.org", "@type": p.depth === 0 ? "WebSite" : "CollectionPage", name: pageTopic(p, h.brand), url: p.url }, null, 2)}\n</script>`,
     ),
   }),
+  "schema-faq-not-visible": (issue, h) => ({
+    howTo: h.t(
+      "Mostre estas perguntas (e as respostas) no texto da página, por exemplo num acordeão de perguntas frequentes, ou tire do JSON-LD as que não estão na página. Depois teste em search.google.com/test/rich-results.",
+      "Show these questions (and their answers) in the page's text, for example in an FAQ accordion, or remove from the JSON-LD the ones that aren't on the page. Then test it at search.google.com/test/rich-results.",
+    ),
+    items: perPage(issue, h, h.t("Perguntas do schema que faltam na página", "Schema questions missing from the page"), (p) => {
+      const qs = p.faqVisibility?.missing ?? [];
+      return qs.length ? qs.map((q) => `<details>\n  <summary>${escapeHtml(q)}</summary>\n  <p>(${h.t("mesma resposta do JSON-LD", "same answer as in the JSON-LD")})</p>\n</details>`).join("\n") : null;
+    }),
+  }),
+  "schema-structure-invalid": (issue, h) => ({
+    howTo: h.t(
+      "Com @graph, deixe no objeto de topo só \"@context\" e \"@graph\", e mova o tipo que estava solto para dentro da lista. Em ItemList, acrescente \"itemListElement\" com os itens. Depois teste em search.google.com/test/rich-results.",
+      "With @graph, keep only \"@context\" and \"@graph\" in the top-level object and move the dangling type into the list. In an ItemList, add \"itemListElement\" with the items. Then test it at search.google.com/test/rich-results.",
+    ),
+    items: perPage(issue, h, h.t("Estrutura sugerida", "Suggested structure"), (p) => {
+      const probs = structureProblems(p);
+      const out: string[] = [];
+      if (probs.includes("graph-with-type"))
+        for (const j of p.jsonLd.filter((x) => x.valid)) {
+          const d: unknown = JSON.parse(j.raw);
+          for (const o of (Array.isArray(d) ? d : [d]) as Record<string, unknown>[]) {
+            if (!o || typeof o !== "object" || !("@type" in o) || !Array.isArray(o["@graph"])) continue;
+            // o próprio bloco do site, com o tipo solto movido para dentro do @graph
+            const { "@context": ctx, "@graph": graph, ...loose } = o;
+            out.push(JSON.stringify({ "@context": ctx ?? "https://schema.org", "@graph": [loose, ...(graph as unknown[])] }, null, 2));
+          }
+        }
+      if (probs.includes("itemlist-empty"))
+        out.push(JSON.stringify({ "@context": "https://schema.org", "@type": "ItemList", itemListElement: [{ "@type": "ListItem", position: 1, url: `${h.crawl.origin}/` }] }, null, 2));
+      return out.length ? `<script type="application/ld+json">\n${out.join("\n</script>\n<script type=\"application/ld+json\">\n")}\n</script>` : null;
+    }),
+  }),
   "schema-type-missing": (issue, h) => ({
     howTo: h.t(
       "Em cada bloco JSON-LD listado, troque \"type\" por \"@type\" e acrescente \"@context\": \"https://schema.org\" no começo. Depois teste em search.google.com/test/rich-results.",
@@ -1909,6 +1967,7 @@ export const EXTRA_CONTENT_CHECKS = [
   "generic-anchor-text",
   "no-about-page",
   "ai-long-blocks",
+  "ai-question-unanswered",
   "ai-outdated-content",
   "ai-thin-indexable",
   "llms-txt-missing",
