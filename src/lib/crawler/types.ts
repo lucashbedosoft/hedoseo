@@ -217,6 +217,14 @@ export interface PageData {
   // ---- etapa 1: imagens ----
   /** imagens com <link rel="preload" as="image"> (o arquivo escolhido para computador), sem SVG */
   preloadImages?: string[];
+  // ---- checks rígidos (SEO + GEO) ----
+  /**
+   * Perguntas do FAQPage/QAPage em JSON-LD comparadas com o texto da página: total de perguntas e
+   * as que não aparecem no texto (o Google exige que o conteúdo marcado esteja na página).
+   */
+  faqVisibility?: { total: number; missing: string[] };
+  /** H2/H3 escritos como pergunta sem resposta logo abaixo (menos de 20 palavras até o próximo subtítulo) */
+  unansweredQuestions?: string[];
 }
 
 export interface RobotsInfo {
@@ -347,6 +355,8 @@ export interface SiteProbes {
   /** URL que não deveria existir (detecta 404 falso) */
   notFound?: ProbeResult;
   llmsTxt?: ProbeResult;
+  /** links do próprio site listados no /llms.txt (amostra): status final e se a página tem noindex */
+  llmsTxtLinks?: { url: string; status: number; noindex: boolean }[];
   /** dias até o certificado vencer (null = não deu para ver) */
   certDaysLeft?: number | null;
   /** versão do TLS negociada */

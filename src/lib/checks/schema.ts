@@ -88,6 +88,30 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2
 
 const nodes = (p: PageData) => p.schema ?? [];
 
+const STRUCTURE_TEXT = {
+  "graph-with-type": {
+    pt: "\"@type\" e \"@graph\" no mesmo objeto de topo (o tipo fica solto e os itens do @graph podem ser ignorados)",
+    en: "\"@type\" and \"@graph\" in the same top-level object (the type is left dangling and the @graph items may be ignored)",
+  },
+  "itemlist-empty": { pt: "ItemList sem \"itemListElement\" (lista sem itens)", en: "ItemList without \"itemListElement\" (a list with no items)" },
+} as const;
+
+/** Erros de forma no JSON-LD da página, sem precisar de um mapa de propriedades do schema.org. */
+export function structureProblems(p: PageData): (keyof typeof STRUCTURE_TEXT)[] {
+  const out: (keyof typeof STRUCTURE_TEXT)[] = [];
+  const tops = p.jsonLd.filter((j) => j.valid).flatMap((j) => {
+    try {
+      const d: unknown = JSON.parse(j.raw);
+      return Array.isArray(d) ? d : [d];
+    } catch {
+      return [];
+    }
+  });
+  if (tops.some((o) => !!o && typeof o === "object" && "@type" in o && Array.isArray((o as Record<string, unknown>)["@graph"]))) out.push("graph-with-type");
+  if (nodes(p).some((n) => n.type === "ItemList" && validatable(n) && !present(n.props.itemListElement))) out.push("itemlist-empty");
+  return out;
+}
+
 /** Alguma oferta da página aponta para este produto pelo @id (padrão @graph: Offer.itemOffered = {"@id": ...}). */
 function offeredById(p: PageData, n: SchemaNode): boolean {
   const id = n.props["@id"];
@@ -323,6 +347,54 @@ export const schemaChecks: Check[] = [
           ? {
               pt: `Blocos JSON-LD com "type" (${types.map((t) => `"${t}"`).join(", ")}) e sem "@context" do schema.org. Sem o contexto, "type" é só um campo qualquer: o Google não reconhece o tipo e ignora o bloco.`,
               en: `JSON-LD blocks with "type" (${types.map((t) => `"${t}"`).join(", ")}) and no schema.org "@context". Without the context, "type" is just an ordinary field: Google doesn't recognize the type and ignores the block.`,
+            }
+          : undefined,
+      };
+    },
+  },
+  {
+    id: "schema-faq-not-visible",
+    category: "structured-data",
+    severity: "notice",
+    since: 4,
+    title: "Perguntas do FAQ no schema que não aparecem na página",
+    description:
+      "O JSON-LD FAQPage (ou QAPage) traz perguntas que não estão no texto da página. A regra do Google é que todo conteúdo marcado precisa estar visível para o visitante; marcação de conteúdo escondido pode tirar o site dos resultados enriquecidos.",
+    recommendation: "Mostre na página as mesmas perguntas e respostas do JSON-LD (pode ser em acordeão), ou tire do schema as que não estão na página.",
+    run: (ctx) => {
+      // "a maioria" das perguntas some do texto: uma ou outra com redação diferente não conta
+      const bad = (p: PageData) => !!p.faqVisibility && p.faqVisibility.missing.length * 2 > p.faqVisibility.total;
+      const pages = ctx.htmlPages.filter(bad);
+      const ex = pages[0]?.faqVisibility;
+      return {
+        affectedUrls: pages.map((p) => p.url),
+        description: ex
+          ? {
+              pt: `${ex.missing.length} de ${ex.total} perguntas do FAQ no JSON-LD não aparecem no texto de ${pages[0].url} (ex.: "${ex.missing[0].slice(0, 80)}"). O Google exige que o conteúdo marcado esteja visível na página; marcação de conteúdo escondido pode tirar o site dos resultados enriquecidos.`,
+              en: `${ex.missing.length} of ${ex.total} FAQ questions in the JSON-LD don't appear in the text of ${pages[0].url} (e.g. "${ex.missing[0].slice(0, 80)}"). Google requires marked-up content to be visible on the page; marking up hidden content can remove the site from rich results.`,
+            }
+          : undefined,
+      };
+    },
+  },
+  {
+    id: "schema-structure-invalid",
+    category: "structured-data",
+    severity: "notice",
+    since: 4,
+    title: "JSON-LD com estrutura errada",
+    description:
+      "Um bloco JSON-LD está montado de um jeito que o Google não lê como esperado: \"@type\" e \"@graph\" no mesmo objeto de topo (o tipo fica solto e os itens do @graph podem ser ignorados), ou ItemList sem \"itemListElement\" (lista sem itens).",
+    recommendation: "Use \"@graph\" só com \"@context\" no objeto de topo e ponha cada tipo como um item dentro dele. Em ItemList, liste os itens em \"itemListElement\" (ListItem com position e url).",
+    run: (ctx) => {
+      const pages = ctx.htmlPages.filter((p) => structureProblems(p).length > 0);
+      const probs = [...new Set(pages.flatMap(structureProblems))];
+      return {
+        affectedUrls: pages.map((p) => p.url),
+        description: probs.length
+          ? {
+              pt: `Problemas de estrutura no JSON-LD: ${probs.map((x) => STRUCTURE_TEXT[x].pt).join("; ")}.`,
+              en: `Structure problems in the JSON-LD: ${probs.map((x) => STRUCTURE_TEXT[x].en).join("; ")}.`,
             }
           : undefined,
       };

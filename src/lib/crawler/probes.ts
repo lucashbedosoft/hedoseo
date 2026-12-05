@@ -1,13 +1,15 @@
 import tls from "node:tls";
+import { LLMS_TXT_MAX_LINKS } from "../checks/limits";
 import { fetchUrl, type FetchOpts } from "./fetch";
 import type { ProbeResult, SiteProbes } from "./types";
+import { isSameSite } from "./url";
 
 /**
  * Testes do site como um todo, feitos em paralelo ao rastreio (poucas requisições):
  * - a versão http:// redireciona para https?
  * - com e sem www levam ao mesmo endereço?
  * - uma URL inventada responde 404 (ou "404 falso" com 200)?
- * - existe /llms.txt (guia do site para IAs)?
+ * - existe /llms.txt (guia do site para IAs)? os links do próprio site listados nele estão no ar?
  * - quantos dias faltam para o certificado vencer?
  * - a raiz do domínio está no ar? (quando a auditoria começou num caminho, ex.: /blog/)
  */
@@ -35,7 +37,7 @@ export async function runProbes(origin: string, opts: FetchOpts, startUrl?: stri
     u.protocol === "https:" ? probe(`http://${u.host}/`, false, true) : Promise.resolve(undefined),
     isIp ? Promise.resolve(undefined) : probe(`${u.protocol}//${altHost}${u.port ? `:${u.port}` : ""}/`),
     probe(`${origin}/hedoseo-pagina-inexistente-${token}`),
-    probe(`${origin}/llms.txt`, true),
+    probe(`${origin}/llms.txt`, true).then(async (r) => ({ r, links: await llmsTxtLinks(r, origin, opts) })),
     u.protocol === "https:" && !isIp ? certInfo(u.hostname, Number(u.port) || 443) : Promise.resolve(null),
     startsDeep ? probe(`${origin}/`) : Promise.resolve(undefined),
   ]);
@@ -43,12 +45,40 @@ export async function runProbes(origin: string, opts: FetchOpts, startUrl?: stri
     http,
     altHost: alt && alt.status !== 0 ? alt : undefined,
     notFound,
-    llmsTxt,
+    llmsTxt: llmsTxt.r,
+    ...(llmsTxt.links.length && { llmsTxtLinks: llmsTxt.links }),
     certDaysLeft: cert?.daysLeft ?? null,
     tlsVersion: cert?.protocol ?? null,
     certError: cert && !cert.authorized ? (cert.error ?? "certificado não confiável") : null,
     ...(root && { root }),
   };
+}
+
+/**
+ * Links do próprio site listados no /llms.txt (no máximo LLMS_TXT_MAX_LINKS, em paralelo): status
+ * final e noindex. fetchUrl passa pelo guard.ts, então endereço interno continua bloqueado.
+ */
+async function llmsTxtLinks(r: ProbeResult, origin: string, opts: FetchOpts): Promise<NonNullable<SiteProbes["llmsTxtLinks"]>> {
+  if (r.status !== 200 || !r.body || /^\s*</.test(r.body)) return [];
+  const urls = new Set<string>();
+  for (const m of r.body.matchAll(/\]\(\s*<?([^)\s>]+)>?[^)]*\)|(https?:\/\/[^\s)<>"'\]]+)/g)) {
+    try {
+      const u = new URL(m[1] ?? m[2], r.finalUrl || origin);
+      u.hash = "";
+      if (/^https?:$/.test(u.protocol) && isSameSite(u.href, origin)) urls.add(u.href);
+    } catch {
+      // link inválido: o check de formato já cuida
+    }
+    if (urls.size >= LLMS_TXT_MAX_LINKS) break;
+  }
+  return Promise.all(
+    [...urls].map(async (url) => {
+      const f = await fetchUrl(url, { ...opts, timeoutMs: Math.min(opts.timeoutMs, 5000) });
+      const meta = f.body.slice(0, 200_000).match(/<meta\b[^>]*\bname=["']?robots["']?[^>]*>/i)?.[0] ?? "";
+      const noindex = /noindex|none/i.test(f.headers["x-robots-tag"] ?? "") || /content=["'][^"']*\b(noindex|none)\b/i.test(meta);
+      return { url, status: f.status, noindex: f.status >= 200 && f.status < 300 && noindex };
+    }),
+  );
 }
 
 /** href da <link rel=canonical> no HTML (busca simples, sem montar o DOM), já resolvido. */

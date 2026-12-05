@@ -5,7 +5,7 @@
  *
  * This file must not import types.ts or any check file (types.ts imports it): only ./limits.
  */
-import { LIMITS, PERF_LIMITS } from "./limits";
+import { ANSWER_MIN_WORDS, LIMITS, LLMS_TXT_MAX_LINKS, PERF_LIMITS } from "./limits";
 
 export interface CheckText {
   title: string;
@@ -1086,6 +1086,18 @@ const BASE: Record<string, CheckText> = {
       "A JSON-LD block uses \"type\" instead of \"@type\" and doesn't declare \"@context\": \"https://schema.org\". Without the context, \"type\" is just an ordinary field: Google doesn't recognize the type and ignores the block.",
     recommendation: "Replace \"type\" with \"@type\" and start the block with \"@context\": \"https://schema.org\".",
   },
+  "schema-faq-not-visible": {
+    title: "FAQ schema questions that don't appear on the page",
+    description:
+      "The FAQPage (or QAPage) JSON-LD has questions that aren't in the page's text. Google's rule is that all marked-up content must be visible to the visitor; marking up hidden content can remove the site from rich results.",
+    recommendation: "Show the same questions and answers from the JSON-LD on the page (an accordion is fine), or remove from the schema the ones that aren't on the page.",
+  },
+  "schema-structure-invalid": {
+    title: "JSON-LD with the wrong structure",
+    description:
+      "A JSON-LD block is built in a way Google doesn't read as expected: \"@type\" and \"@graph\" in the same top-level object (the type is left dangling and the @graph items may be ignored), or an ItemList without \"itemListElement\" (a list with no items).",
+    recommendation: "Use \"@graph\" with only \"@context\" in the top-level object and put each type as an item inside it. In an ItemList, list the items in \"itemListElement\" (ListItem with position and url).",
+  },
 
   // ---------- AI search ----------
   "ai-search-bots-blocked": {
@@ -1147,6 +1159,16 @@ const BASE: Record<string, CheckText> = {
     title: "Few pages with long text",
     description: "Less than a third of the indexable pages we analyzed have 300 words or more. Length isn't a rule; it's a tip: AI tools tend to cite pages that fully answer the question.",
     recommendation: "Create pages that answer your customers' questions, with 300+ words and clear subheadings.",
+  },
+  "llms-txt-broken-links": {
+    title: "/llms.txt points to pages with errors or noindex",
+    description: `We tested up to ${LLMS_TXT_MAX_LINKS} of the site's own links listed in /llms.txt: some return an error (4xx/5xx) or have noindex. An AI tool that follows the file lands on a page that doesn't exist or that the site asked not to index.`,
+    recommendation: "Fix or remove from /llms.txt the broken links and the ones to noindex pages. List only pages that are live and that you want to see cited.",
+  },
+  "ai-question-unanswered": {
+    title: "Question subheadings with no answer right below",
+    description: `There are H2/H3s that ask a question, but the text before the next subheading has fewer than ${ANSWER_MIN_WORDS} words. It isn't a Google rule; it's a tip: AI tools quote the passage right below the question, and without a direct answer there they look at another site.`,
+    recommendation: "Right below each question, answer directly in 2 to 4 sentences (40 to 60 words) and only then go into detail.",
   },
 
   // ---------- PageSpeed / Lighthouse ----------

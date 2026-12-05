@@ -52,7 +52,7 @@ export interface Check {
 }
 
 /** Versão atual do conjunto de checks. Suba quando adicionar checks em lote. */
-export const ENGINE_VERSION = 3;
+export const ENGINE_VERSION = 4;
 
 export function defineCheck(check: Check): Check {
   return check;

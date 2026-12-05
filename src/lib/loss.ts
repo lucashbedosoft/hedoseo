@@ -118,6 +118,11 @@ const IMPACT_BY_CHECK: Record<string, number> = {
   "schema-article-wrong-type": 0,
   "schema-type-missing": 0.01,
   "viewport-zoom-blocked": 0,
+  // checks rígidos (motor v4)
+  "llms-txt-broken-links": 0,
+  "ai-question-unanswered": 0,
+  "schema-faq-not-visible": 0.01,
+  "schema-structure-invalid": 0.01,
 };
 
 /**
