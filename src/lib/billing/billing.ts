@@ -527,6 +527,9 @@ export function createBilling(deps: BillingDeps) {
     listMuted: (accountId: string, siteHost: string) => store.listMutedIssues(accountId, siteHost),
     muteIssue: (accountId: string, siteHost: string, checkId: string) => store.muteIssue(accountId, siteHost, checkId),
     unmuteIssue: (accountId: string, siteHost: string, checkId: string) => store.unmuteIssue(accountId, siteHost, checkId),
+    ensureAccount: (id: string, email: string) => store.ensureAccount(id, email),
+    getBrand: (accountId: string) => store.getBrand(accountId),
+    setBrand: (accountId: string, brand: Parameters<BillingStore["setBrand"]>[1]) => store.setBrand(accountId, brand),
   };
 }
 

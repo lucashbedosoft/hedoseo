@@ -486,13 +486,24 @@
 
 /* Relatório com a marca da agência: campos na tela, nome e contato só na folha impressa */
 .hp .brand-print { margin-top: 16px; }
+.hp .brand-logo-row { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+.hp .brand-logo-preview { max-height: 36px; max-width: 180px; object-fit: contain; }
+.hp .brand-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
+.hp .share-panel { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.hp .share-url { min-width: 240px; max-width: 380px; padding: 8px 10px; border: 1px solid var(--hair-2); background: var(--surface); color: var(--ink); font-size: 13px; }
+.hp .shared-brand-head { border-bottom: 1px solid var(--hair); background: var(--surface); padding: 14px 0; }
+.hp .shared-brand-in { display: flex; align-items: center; gap: 14px; }
+.hp .shared-brand-name { margin: 0; font-size: 15px; color: var(--ivory); }
+.hp .shared-brand-contact { margin: 2px 0 0; font-size: 13px; color: var(--stone); }
 .hp .brand-fields { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-top: 12px; }
 .hp .brand-fields label { display: grid; gap: 6px; flex: 1 1 220px; font: 600 10.5px/1.3 var(--body); letter-spacing: 0.14em; text-transform: uppercase; color: var(--stone); }
 .hp .brand-fields input { min-height: 44px; padding: 0 12px; border: 1px solid var(--hair-2); background: none; color: inherit; font: 400 15px/1.2 var(--body); letter-spacing: 0; text-transform: none; }
 .hp .print-brand { display: none; }
 @media print {
   .hp .account, .hp .site-head form { display: none !important; }
-  .hp .print-brand { display: flex; justify-content: space-between; gap: 16px; margin: 0 0 16px; padding-bottom: 10px; border-bottom: 1px solid rgba(28, 26, 23, 0.25); font-size: 12px; color: #1c1a17; }
+  .hp .print-brand { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin: 0 0 16px; padding-bottom: 10px; border-bottom: 1px solid rgba(28, 26, 23, 0.25); font-size: 12px; color: #1c1a17; }
+  .hp .print-brand-id { display: flex; align-items: center; gap: 12px; }
+  .hp .print-brand-logo { max-height: 36px; max-width: 180px; object-fit: contain; }
   .hp .print-brand p { margin: 0; }
 }
 
