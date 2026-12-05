@@ -35,7 +35,7 @@ A auditoria é feita pelo robô Hedoseo-Bot, só quando alguém pede (ou na reau
 
 ## English
 
-Hedoseo is also available in English. Prices are shown in US dollars for reference and charged in Brazilian reais.
+Hedoseo is also available in English. English pages bill in US dollars through Stripe; Portuguese pages bill in Brazilian reais (Pix or card).
 
 - [Home](https://hedoseo.com.br/en): what Hedoseo is, with a free site check
 - [Free SEO audit](https://hedoseo.com.br/en/audit): audits a site and shows the score, the issues and what to fix first

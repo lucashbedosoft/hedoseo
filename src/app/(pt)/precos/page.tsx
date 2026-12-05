@@ -6,7 +6,7 @@ import { PricingView } from "./PricingView";
 
 export const metadata: Metadata = {
   title: "Planos e preços da ferramenta de SEO",
-  description: `Preços da Hedoseo: grátis para começar e, a partir de R$ ${PLANS.starter.priceBRL}/mês, correção pronta para cada erro de SEO. Mensal ou anual, no Pix ou no cartão, com 7 dias para desistir.`,
+  description: `Preços da Hedoseo: grátis para começar e, a partir de R$ ${PLANS.starter.priceBRL}/mês, correção pronta para cada erro de SEO. Pix ou cartão, 7 dias para desistir.`,
   alternates: { canonical: "/precos", languages: languageAlternates("/precos") },
   openGraph: { ...ogBase("pt"), url: "/precos", title: "Planos e preços | Hedoseo" },
 };
