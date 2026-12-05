@@ -29,7 +29,20 @@ describe("proteção SSRF", () => {
     "bloqueia %s",
     (ip) => expect(isPrivateAddress(ip)).toBe(true),
   );
-  it("permite IP público", () => expect(isPrivateAddress("8.8.8.8")).toBe(false));
+  // O Node escreve o IPv4 mapeado em hexa (new URL("http://[::ffff:127.0.0.1]/").hostname === "[::ffff:7f00:1]").
+  it.each(["::ffff:7f00:1", "::ffff:a9fe:a9fe", "::ffff:a00:1", "::7f00:1", "64:ff9b::7f00:1", "2002:7f00:1::", "fe80::1"])(
+    "bloqueia IPv6 que embute IPv4 interno: %s",
+    (ip) => expect(isPrivateAddress(ip)).toBe(true),
+  );
+  it.each(["http://[::ffff:127.0.0.1]/", "http://[::ffff:169.254.169.254]/", "http://[::1]/"])(
+    "recusa a URL %s",
+    async (url) => {
+      await expect(assertPublicHost(url)).rejects.toThrow();
+    },
+  );
+  it.each(["8.8.8.8", "1.1.1.1", "2606:4700:4700::1111", "2001:4860:4860::8888"])("permite IP público %s", (ip) =>
+    expect(isPrivateAddress(ip)).toBe(false),
+  );
   it("recusa localhost", async () => {
     await expect(assertPublicHost("http://localhost:3000")).rejects.toThrow();
   });
