@@ -47,6 +47,11 @@ describe("impacto (computeImpact)", () => {
     }
   });
 
+  it("crítico é sempre impacto alto, para o selo não contradizer o resumo", () => {
+    // 404 interno (0,03) em 1 de 30 páginas daria baixo
+    expect(computeImpact(mk("broken-internal-links", "critical", pages(1)), 30)).toBe("high");
+  });
+
   it("dica é sempre impacto baixo", () => {
     expect(computeImpact(mk("noindex", "critical", pages(30), { advisory: true }), 30)).toBe("low");
   });
@@ -146,11 +151,11 @@ describe("prévia grátis: dicas à parte", () => {
 
 describe("conselho de plano sem R$ e sem \"(s)\"", () => {
   const fix = { howTo: "", items: [], moreItems: 0, prompts: [] };
-  it("recomenda com crítico, no singular certo", () => {
-    const a = planAdvice({ issues: [mk("a", "critical", pages(1), { fix, impact: "medium" })] });
+  it("recomenda com impacto alto (crítico é alto), no singular certo", () => {
+    const a = planAdvice({ issues: [mk("a", "critical", pages(1), { fix })] });
     expect(a.recommendPro).toBe(true);
-    expect(a.headline).toContain("1 problema crítico com correção pronta");
-    expect(a.headline).toContain("1 problema importante com código para colar e prompt para IA, em 1 página");
+    expect(a.headline).toContain("1 problema de impacto alto no tráfego");
+    expect(a.headline).toContain("código para colar e prompt para IA em cada um, em 1 página");
     expect(a.headline).not.toMatch(/\(s\)|R\$\s?\d+ a/);
   });
   it("impacto alto conta como motivo", () => {
@@ -160,12 +165,35 @@ describe("conselho de plano sem R$ e sem \"(s)\"", () => {
   });
   it("honesto: com pouco a fazer, o Grátis basta; dica não conta", () => {
     const issues = [
-      mk("a", "warning", pages(1), { fix, impact: "low" }),
+      mk("a", "warning", pages(1), { fix, impact: "medium" }),
+      mk("b", "warning", pages(1), { fix, impact: "low" }),
       ...["t1", "t2", "t3"].map((id) => mk(id, "warning", pages(30), { fix, impact: "low", advisory: true })),
     ];
     const a = planAdvice({ issues });
     expect(a.recommendPro).toBe(false);
     expect(a.headline).toContain("é só 1 problema importante");
+  });
+  it("a contagem do conselho é a mesma do cartão de impacto", () => {
+    const issues = [
+      ...Array.from({ length: 8 }, (_, k) => mk(`w${k}`, "warning", pages(10), { fix, impact: "medium" as const })),
+      mk("n", "notice", pages(10), { fix, impact: "medium" }), // melhoria de impacto médio também está no cartão
+      mk("l", "warning", pages(10), { fix, impact: "low" }),
+    ];
+    const card = toFreePreview({ url: "https://a.com/", scannedAt: "", pagesCrawled: 30, score: 70, categories: [], issues }).impact!;
+    const a = planAdvice({ issues, pagesCrawled: 30 });
+    expect(card.medium).toBe(9);
+    expect(a.reasons).toContain("9 problemas de impacto médio");
+    expect(a.recommendPro).toBe(true);
+  });
+  it("site de 1 página não ouve que o plano pago compensa", () => {
+    const issues = Array.from({ length: 9 }, (_, k) => mk(`w${k}`, "warning", pages(1), { fix, impact: "medium" as const }));
+    const a = planAdvice({ issues, pagesCrawled: 1 });
+    expect(a.recommendPro).toBe(false);
+    expect(a.headline).not.toContain("compensa");
+    expect(a.headline).toContain("com 1 página analisada, corrigir à mão é rápido");
+    expect(planAdvice({ issues, pagesCrawled: 1 }, "en").headline).toContain("with 1 page analyzed, fixing by hand is quick");
+    // a partir de 3 páginas, o mesmo resultado recomenda
+    expect(planAdvice({ issues, pagesCrawled: 3 }).recommendPro).toBe(true);
   });
 });
 

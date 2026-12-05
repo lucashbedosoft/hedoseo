@@ -179,12 +179,15 @@ export function issueLossShare(issue: Issue, pagesCrawled: number): number {
  * - alto: 8% ou mais (ex.: noindex em 3 de 30 páginas, título ausente em 9 de 30, robots fechando o site);
  * - médio: de 1,5% a 8% (ex.: meta description ausente no site todo, 1 página com erro 404 de 30);
  * - baixo: menos de 1,5% (avisos de boas práticas, problemas em poucas páginas). Dica é sempre baixo.
+ * Problema crítico é sempre alto, para a gravidade e o impacto nunca se contradizerem na tela.
  */
 export const IMPACT_THRESHOLDS = { high: 0.08, medium: 0.015 };
 
 /** Impacto do problema no tráfego, em três níveis (ver IMPACT_THRESHOLDS). */
 export function computeImpact(issue: Issue, pagesCrawled: number): Impact {
   if (issue.advisory) return "low";
+  // Crítico com impacto médio contradizia o selo e o resumo ("0 impacto alto"): crítico é sempre alto
+  if (issue.severity === "critical") return "high";
   const share = issueLossShare(issue, pagesCrawled);
   if (share >= IMPACT_THRESHOLDS.high) return "high";
   if (share >= IMPACT_THRESHOLDS.medium) return "medium";
