@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Analytics } from "@vercel/analytics/next";
 import { DEFAULT_LOCALE } from "@/lib/i18n";
 import { ogBase } from "@/lib/og";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
@@ -30,7 +31,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang={DEFAULT_LOCALE}>
-      <body className="font-sans">{children}<script defer src="/_vercel/insights/script.js" /></body>
+      <body className="font-sans">{children}<Analytics /><script defer src="/_vercel/insights/script.js" /></body>
     </html>
   );
 }
