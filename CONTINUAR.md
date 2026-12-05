@@ -10,8 +10,7 @@ Para qualquer IA (Gemini, ChatGPT, Claude, Cursor): leia AGENTS.md antes de tudo
 - Checks da auditoria ficam em src/lib/checks; texto em inglês em en.ts; correção em src/lib/fixes; peso em loss.ts. Mudou o motor? Suba ENGINE_VERSION.
 
 ## Próximos passos, em ordem
-1. Comparar o site com um concorrente na mesma auditoria.
-2. Grafo de links internos.
+Sem pendências abertas no momento.
 
 ## Feito recentemente
 - Prévia grátis com o que a conta libera; segredo do cron em tempo constante (#44).
@@ -24,9 +23,12 @@ Para qualquer IA (Gemini, ChatGPT, Claude, Cursor): leia AGENTS.md antes de tudo
 - Link público para compartilhar relatório (`/relatorio/[token]` e `/en/report/[token]`, controle no painel).
 - Marca da agência salva no servidor (`accounts.brand_name`, `brand_contact`, `brand_logo` até 120 KB) com logo no PDF e no link compartilhado.
 - Contraste de rótulos cinza sobre superfícies coloridas corrigido em `/precos` (`hedo.css`).
+- Dica (`advisory: true`) para SVG inline grande ou imagem base64 (`inline-media-bloat`, `ENGINE_VERSION = 5`).
+- Provas (`Issue.evidence.snippet`) para checks de HTML e sondas do site (`probes`).
+- Grafo de links internos (`src/lib/link-graph.ts` + `LinkGraph.tsx`) no relatório.
+- Comparação com concorrente na mesma auditoria (`competitorUrl` em `/api/audit` + `src/lib/competitor.ts` + `Report.tsx`).
 
 ## Pendente
-- Comparar com concorrente e grafo de links internos.
 - Nada de nome de autor/CNPJ: decisão do dono.
 
 ## Infra

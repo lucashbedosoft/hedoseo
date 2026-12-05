@@ -516,3 +516,23 @@
 .hp .r-pages details button { padding: 2px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; text-decoration: underline; cursor: pointer; }
 .hp .r-pages-more { margin-top: 10px; font-size: 13px; color: var(--stone); }
 @media (max-width: 720px) { .hp .diff-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Grafo de links internos e comparação com concorrente */
+.hp .lg-stats { display: flex; flex-wrap: wrap; gap: 14px 22px; margin-bottom: 12px; font-size: 13.5px; color: var(--ink-2); }
+.hp .lg-stats b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.hp .lg-stats .bad b { color: var(--crit); }
+.hp .lg-wrap { border: 1px solid var(--hair-2); background: var(--surface); padding: 10px; overflow-x: auto; }
+.hp .lg-svg { width: 100%; max-width: 720px; height: auto; display: block; margin: 0 auto; }
+.hp .lg-col-lbl { font: 600 10px/1 var(--body); fill: var(--ink-3); text-transform: uppercase; letter-spacing: 0.1em; }
+.hp .lg-edge { stroke: rgba(28, 26, 23, 0.14); stroke-width: 1; }
+.hp .lg-edge.hi { stroke: var(--brass-ink); stroke-width: 1.8; }
+.hp .lg-node { cursor: pointer; }
+.hp .lg-node circle { fill: var(--ink); stroke: var(--paper); stroke-width: 1.5; }
+.hp .lg-node.orphan circle { fill: var(--crit); }
+.hp .lg-node.sel circle { fill: var(--brass-ink); stroke: var(--ink); stroke-width: 2.2; }
+.hp .lg-detail { display: flex; flex-wrap: wrap; gap: 10px 18px; margin-top: 10px; font-size: 13px; color: var(--ink-2); }
+.hp .comp-cards, .hp .comp-lists { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 12px; }
+.hp .comp-score { margin: 6px 0 0; font-size: 28px; font-variant-numeric: tabular-nums; }
+@media (max-width: 760px) { .hp .comp-cards, .hp .comp-lists { grid-template-columns: 1fr; } }
+.hp .field-comp { display: grid; gap: 6px; margin-top: 12px; max-width: 420px; }
+.hp .field-comp input { min-height: 42px; padding: 0 12px; border: 1px solid var(--hair-2); background: var(--surface); color: var(--ivory); font-size: 14px; }

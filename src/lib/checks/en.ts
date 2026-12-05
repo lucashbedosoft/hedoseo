@@ -318,6 +318,11 @@ const BASE: Record<string, CheckText> = {
     description: "Pages with more than 10 images without loading=\"lazy\" load everything at once.",
     recommendation: "Add loading=\"lazy\" to images below the fold.",
   },
+  "inline-media-bloat": {
+    title: "Large inline SVG or base64 image in HTML",
+    description: "Very large inline SVGs or base64 images bloat the initial HTML and cannot be cached separately.",
+    recommendation: "Move heavy inline SVGs and base64 images to external cacheable files (.svg, .webp or .avif).",
+  },
 
   // ---------- structured data ----------
   "structured-data-invalid": {

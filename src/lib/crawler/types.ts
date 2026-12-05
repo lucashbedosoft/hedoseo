@@ -137,6 +137,10 @@ export interface PageData {
   inlineScriptBytes?: number;
   inlineStyleBytes?: number;
   domElements?: number;
+  largeInlineSvgBytes?: number;
+  largeInlineSvgCount?: number;
+  base64ImageBytes?: number;
+  base64ImageCount?: number;
   /** links sem texto acessível (sem texto, aria-label, title ou img com alt) */
   emptyLinks?: string[];
   /** links com texto genérico ("clique aqui", "saiba mais") */

@@ -457,6 +457,18 @@ const GENERATORS: Record<string, Generator> = {
         })),
     ),
   }),
+  "inline-media-bloat": (issue, ctx) => ({
+    howTo: ctx.t(
+      "Mova SVGs grandes e imagens em base64 para arquivos externos (.svg, .webp ou .avif) com cache no servidor.",
+      "Move large inline SVGs and base64 images into external cacheable files (.svg, .webp, or .avif).",
+    ),
+    items: issue.affectedUrls.slice(0, 5).map((url) => ({
+      url,
+      label: ctx.t("Trocar mídia embutida por arquivo externo", "Replace inline media with an external file"),
+      code: '<img src="/assets/ilustracao.svg" alt="..." width="320" height="240" loading="lazy">',
+      kind: "html" as const,
+    })),
+  }),
 
   "structured-data-missing": (_issue, ctx) => ({
     howTo: ctx.t(

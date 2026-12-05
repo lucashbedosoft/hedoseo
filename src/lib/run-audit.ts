@@ -125,7 +125,7 @@ export function failureFromResponse(status: number, body: unknown, retryAfter?: 
 export async function runAudit(
   url: string,
   lang: Lang = "pt",
-  opts: { devMock?: boolean } = {},
+  opts: { devMock?: boolean; competitorUrl?: string } = {},
 ): Promise<{ report: AuditReport; isMock: boolean }> {
   const devMock = opts.devMock ?? process.env.NODE_ENV === "development";
   let res: Response | null = null;
@@ -133,7 +133,11 @@ export async function runAudit(
     res = await fetch("/api/audit", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ url, lang }),
+      body: JSON.stringify({
+        url,
+        lang,
+        ...(opts.competitorUrl?.trim() ? { competitorUrl: opts.competitorUrl.trim() } : {}),
+      }),
     });
   } catch {
     res = null;
