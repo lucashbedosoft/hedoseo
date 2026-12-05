@@ -88,3 +88,21 @@ const IMPACT_LABEL: Record<Lang, Record<Impact, string>> = {
 
 /** Rótulo do impacto de um problema no tráfego. */
 export const impactLabel = (impact: Impact, lang: Lang = "pt"): string => IMPACT_LABEL[lang][impact];
+
+/**
+ * Correção de template: o problema pega ao menos metade das páginas HTML rastreadas (e 5 ou mais).
+ * Quase sempre vem do layout/tema, então uma correção conserta todas de uma vez.
+ */
+export function isTemplateIssue(affected: number, htmlPages: number): boolean {
+  return affected >= 5 && htmlPages > 0 && affected * 2 >= htmlPages;
+}
+
+const SEVERITY_RANK: Record<Severity, number> = { critical: 0, warning: 1, notice: 2 };
+
+/**
+ * Gravidade para ordenar: correção de template sobe um nível e meio, ou seja, passa à frente dos
+ * problemas pontuais um nível acima, mas não de outro template mais grave. Não mexe na nota.
+ */
+export function priorityRank(i: { severity: Severity; affectedUrls: string[] }, htmlPages: number): number {
+  return SEVERITY_RANK[i.severity] - (isTemplateIssue(i.affectedUrls.length, htmlPages) ? 1.5 : 0);
+}

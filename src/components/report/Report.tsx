@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { AuditReport, Category, FixItem, FixPrompt, GeoSummary, Impact, Issue, LossRange, Severity } from "@/lib/report-types";
-import { categoryLabel, impactLabel, scoreBand } from "@/lib/report-meta";
+import { categoryLabel, impactLabel, isTemplateIssue, priorityRank, scoreBand } from "@/lib/report-meta";
 import { computeImpact, countByImpact, estimateLoss } from "@/lib/loss";
 import { applyMuted } from "@/lib/muted";
 import { issuesByPage } from "@/lib/pages";
@@ -57,6 +57,9 @@ const COPY = {
     moreItems: (n: number, pages: boolean) =>
       pages ? `E mais ${n} ${n === 1 ? "página" : "páginas"} com a mesma correção.` : `E mais ${n} ${n === 1 ? "trecho" : "trechos"}.`,
     affected: "Páginas afetadas",
+    templateFix: (n: number) => `Correção de template: conserta ${n} páginas de uma vez`,
+    evidence: "Prova (para repassar ao dev)",
+    headerAbsent: "(ausente)",
     others: (n: number) => `+ ${n} outras`,
     eyebrow: "Relatório técnico",
     dateLocale: "pt-BR",
@@ -162,6 +165,9 @@ const COPY = {
     moreItems: (n: number, pages: boolean) =>
       pages ? `And ${n} more ${n === 1 ? "page" : "pages"} with the same fix.` : `And ${n} more ${n === 1 ? "snippet" : "snippets"}.`,
     affected: "Affected pages",
+    templateFix: (n: number) => `Template fix: fixes ${n} pages at once`,
+    evidence: "Evidence (to forward to a dev)",
+    headerAbsent: "(missing)",
     others: (n: number) => `+ ${n} more`,
     eyebrow: "Technical report",
     dateLocale: "en-US",
@@ -401,6 +407,15 @@ function IssueBody({ issue, t, lang, mute }: { issue: Issue; t: Copy; lang: Lang
         </p>
       )}
       {fix && !fix.locked && <FixView issue={issue} t={t} id={`pr-${issue.id}`} />}
+      {issue.evidence && (
+        <div className="r-block">
+          <p className="vlabel">{t.evidence}</p>
+          <pre className="r-evidence">
+            {`${issue.evidence.url}\nHTTP ${issue.evidence.status}`}
+            {issue.evidence.header && `\n${issue.evidence.header}: ${issue.evidence.value ?? t.headerAbsent}`}
+          </pre>
+        </div>
+      )}
       {issue.affectedUrls.length > 0 && (
         <div className="r-block">
           <p className="vlabel">{t.affected}</p>
@@ -518,7 +533,7 @@ function GeoBlock({ geo, lang }: { geo: GeoSummary; lang: Lang }) {
 }
 
 /** Uma linha da lista: gravidade, título, páginas e o selo de impacto (ou o R$, com os números do usuário). */
-function IssueRow({ issue, isOpen, onToggle, showLoss, t, lang, mute, isNew }: { isNew?: boolean; issue: Row; isOpen: boolean; onToggle: () => void; showLoss: boolean; t: Copy; lang: Lang; mute?: MuteAction }) {
+function IssueRow({ issue, isOpen, onToggle, showLoss, t, lang, mute, isNew, template }: { template?: boolean; isNew?: boolean; issue: Row; isOpen: boolean; onToggle: () => void; showLoss: boolean; t: Copy; lang: Lang; mute?: MuteAction }) {
   const bodyId = `ib-${issue.id}`;
   return (
     <li className={`r-issue sev-${issue.advisory ? "tip" : issue.severity}${isOpen ? " open" : ""}`}>
@@ -532,6 +547,7 @@ function IssueRow({ issue, isOpen, onToggle, showLoss, t, lang, mute, isNew }: {
           <small>
             {categoryLabel(issue.category, lang)} · {issue.affectedUrls.length} {t.pages(issue.affectedUrls.length)}
             {issue.fix && !issue.fix.locked && t.fixReady}
+            {template && <> · <span className="r-template">{t.templateFix(issue.affectedUrls.length)}</span></>}
           </small>
         </span>
         {showLoss && issue.loss && issue.loss.maxBRL > 0 ? (
@@ -556,8 +572,8 @@ function IssueRow({ issue, isOpen, onToggle, showLoss, t, lang, mute, isNew }: {
 /** Impacto salvo, ou o calculado com a regra do servidor (relatório antigo sem impacto, ou crítico salvo como médio). */
 const impactOf = (i: Issue, pages: number): Impact => (i.impact && i.severity !== "critical" ? i.impact : computeImpact(i, pages));
 
-const bySeverity = (a: Row, b: Row) =>
-  SEV_ORDER.indexOf(a.severity) - SEV_ORDER.indexOf(b.severity) ||
+const bySeverity = (htmlPages: number) => (a: Row, b: Row) =>
+  priorityRank(a, htmlPages) - priorityRank(b, htmlPages) ||
   IMPACT_ORDER.indexOf(a.impact) - IMPACT_ORDER.indexOf(b.impact) ||
   b.affectedUrls.length - a.affectedUrls.length;
 const byImpact = (a: Row, b: Row) =>
@@ -632,6 +648,7 @@ export function Report({
     [report.muted, report.pagesCrawled],
   );
   const problems = useMemo(() => all.filter((i) => !i.advisory), [all]);
+  const htmlPages = report.coverage?.crawled ?? 0;
   const tips = useMemo(() => all.filter((i) => i.advisory), [all]);
   const counts = useMemo(() => {
     const c: Record<Severity, number> = { critical: 0, warning: 0, notice: 0 };
@@ -648,8 +665,8 @@ export function Report({
       problems
         .filter((i) => (sev === "all" || i.severity === sev) && (cat === "all" || i.category === cat))
         .filter((i) => !q || i.title.toLowerCase().includes(q) || i.affectedUrls.some((u) => u.toLowerCase().includes(q)))
-        .sort(sort === "impact" ? byImpact : bySeverity),
-    [problems, sev, cat, q, sort],
+        .sort(sort === "impact" ? byImpact : bySeverity(htmlPages)),
+    [problems, sev, cat, q, sort, htmlPages],
   );
   // observações de impacto baixo viram um grupo recolhido quando são muitas e não há filtro de gravidade nem busca
   const groupable = sev === "all" && !q && sort === "severity";
@@ -689,6 +706,7 @@ export function Report({
       lang={lang}
       mute={muteOf(issue.id, muted)}
       isNew={!muted && newIds.has(issue.id)}
+      template={isTemplateIssue(issue.affectedUrls.length, htmlPages)}
     />
   );
   const row = (issue: Row) => renderRow(issue, false);

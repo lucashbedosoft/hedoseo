@@ -1072,6 +1072,7 @@ window.HEDO_T = {
     fix: 'Como corrigir:',
     affected: n => window.HEDO_T.plural(n, 'página afetada', 'páginas afetadas'),
     example: ', por exemplo ',
+    template: n => 'Correção de template: conserta ' + n + ' páginas de uma vez',
     empty: 'Não encontramos nenhum problema técnico nas páginas analisadas. Ótimo trabalho.',
     geoTitle: 'Acesso técnico das IAs',
     geoNote: (p, t) => 'robots.txt, JSON-LD e texto sem depender de JavaScript: ' + p + ' de ' + t + ' itens em dia. Não consultamos as IAs; conferimos se elas conseguem ler o site.',
@@ -1282,7 +1283,7 @@ window.HEDO_T = {
       '<i style="--w:' + Math.max(2, c.score) + '%"></i></div>').join('');
     const issues = r.topIssues.map(i =>
       '<li class="issue"><div><p class="chips">' + (i.impact ? '<span class="' + i.impact + ' dot">' + T.IMPACT[i.impact] + '</span>' : '') +
-      '<span>' + esc(cat(i.category)) + '</span></p>' +
+      '<span>' + esc(cat(i.category)) + '</span>' + (i.template ? '<span>' + R.template(i.affectedCount) + '</span>' : '') + '</p>' +
       '<h3>' + esc(i.title) + '</h3><p>' + esc(i.description) + '</p>' +
       '<p class="fix"><b>' + R.fix + '</b> ' + esc(i.recommendation) + '</p>' +
       '<p class="where">' + R.affected(i.affectedCount) +
