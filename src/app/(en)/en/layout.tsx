@@ -29,7 +29,10 @@ export const metadata: Metadata = {
 export default function EnglishRootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body className="font-sans">{children}<Analytics /><script defer src="/_vercel/insights/script.js" /></body>
+      <body className="font-sans">
+        {children}
+        <Analytics />
+      </body>
     </html>
   );
 }
