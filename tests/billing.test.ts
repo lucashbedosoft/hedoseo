@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto";
 import { beforeEach, describe, expect, it } from "vitest";
 import { CARD_GRACE_DAYS, createBilling, siteKey, usagePeriod, type Billing } from "@/lib/billing/billing";
-import { PLANS } from "@/lib/billing/plans";
+import { PLANS, priceFor, type BillingInterval, type PaidPlanId } from "@/lib/billing/plans";
 import { verifyMercadoPagoSignature } from "@/lib/billing/signature";
 import { MemoryBillingStore } from "@/lib/billing/store-memory";
 import { fakeMercadoPago } from "./billing-helpers";
@@ -64,6 +64,21 @@ describe("cobrança", () => {
     return { account, apiKey, subject: { kind: "account" as const, accountId: account.id } };
   }
 
+  /** Assinatura de cartão de um cliente antigo do Mercado Pago (o checkout novo é Kiwify/Stripe). */
+  async function legacyCard(accountId: string, plan: PaidPlanId, interval: BillingInterval = "month") {
+    const sub = await store.createSubscription({ accountId, plan, method: "card", interval });
+    const pre = mp.addPreapproval(`hedoseo-sub:${sub.id}`);
+    await store.updateSubscription(sub.id, { mpPreapprovalId: pre.id });
+    return { subscriptionId: sub.id, pre };
+  }
+
+  /** Pix de um cliente antigo do Mercado Pago, no preço do plano (ou no valor dado). */
+  async function legacyPix(accountId: string, plan: PaidPlanId, interval: BillingInterval = "month", subscriptionId?: string) {
+    const id = subscriptionId ?? (await store.createSubscription({ accountId, plan, method: "pix", interval })).id;
+    const pay = mp.addPixPayment(`hedoseo-sub:${id}`, priceFor(plan, interval)!);
+    return { subscriptionId: id, paymentId: String(pay.id) };
+  }
+
   it("cria conta com chave e resolve pelo header Authorization", async () => {
     const { account, apiKey } = await newAccount();
     expect(account.email).toBe("cliente@exemplo.com");
@@ -118,13 +133,9 @@ describe("cobrança", () => {
     expect((await billing.reserveAudit(subject, new URL("https://a.com"))).result.ok).toBe(true);
   });
 
-  it("cartão: checkout → autorizada vira Pro → cobrança renova → cancelada mantém até o fim", async () => {
+  it("cartão (legado MP): autorizada vira Pro → cobrança renova → cancelada mantém até o fim", async () => {
     const { account, subject } = await newAccount();
-    const { checkoutUrl, subscriptionId } = await billing.startCardCheckout(account.id, "pro", account.email);
-    expect(checkoutUrl).toContain("mercadopago");
-    const pre = [...mp.preapprovals.values()][0];
-    expect(pre.auto_recurring?.transaction_amount).toBe(PLANS.pro.priceBRL);
-    expect(pre.external_reference).toBe(`hedoseo-sub:${subscriptionId}`);
+    const { subscriptionId, pre } = await legacyCard(account.id, "pro");
 
     // ainda pendente: segue Grátis
     await billing.handleNotification("subscription_preapproval", pre.id);
@@ -160,9 +171,7 @@ describe("cobrança", () => {
 
   it("pix: aprovado libera 30 dias, webhook repetido não estende duas vezes, segundo pix soma", async () => {
     const { account, subject } = await newAccount();
-    const r = await billing.startPixPayment(account.id, "agency", account.email);
-    expect(r.pix.qrCode).toBeTruthy();
-    expect(r.amountBRL).toBe(PLANS.agency.priceBRL);
+    const r = await legacyPix(account.id, "agency");
 
     await billing.handleNotification("payment", r.paymentId); // ainda pendente
     expect((await billing.planFor(subject)).plan.id).toBe("free");
@@ -175,8 +184,7 @@ describe("cobrança", () => {
     expect((await billing.planFor(subject)).plan.id).toBe("agency");
 
     // renovação antecipada: soma ao fim atual e reaproveita a mesma assinatura
-    const r2 = await billing.startPixPayment(account.id, "agency", account.email);
-    expect(r2.subscriptionId).toBe(r.subscriptionId);
+    const r2 = await legacyPix(account.id, "agency", "month", r.subscriptionId);
     mp.payments.get(r2.paymentId)!.status = "approved";
     await billing.handleNotification("payment", r2.paymentId);
     expect((await store.getSubscription(r.subscriptionId))!.currentPeriodEnd!.getTime()).toBe(clock.getTime() + 60 * DAY);
@@ -184,8 +192,7 @@ describe("cobrança", () => {
 
   it("starter: plano de entrada libera correções, 1 site e auditorias sem teto prático", async () => {
     const { account, subject } = await newAccount();
-    const r = await billing.startPixPayment(account.id, "starter", account.email);
-    expect(r.amountBRL).toBe(50);
+    const r = await legacyPix(account.id, "starter");
     mp.payments.get(r.paymentId)!.status = "approved";
     await billing.handleNotification("payment", r.paymentId);
     const { plan } = await billing.planFor(subject);
@@ -198,33 +205,18 @@ describe("cobrança", () => {
 
   it("anual no pix: cobra o ano à vista e libera 365 dias; pix mensal não libera o ano", async () => {
     const { account, subject } = await newAccount();
-    const r = await billing.startPixPayment(account.id, "pro", account.email, "year");
-    expect(r.amountBRL).toBe(990);
+    const r = await legacyPix(account.id, "pro", "year");
     // pagou só o valor mensal numa cobrança anual: não libera
     Object.assign(mp.payments.get(r.paymentId)!, { status: "approved", transaction_amount: 127 });
     expect((await billing.handleNotification("payment", r.paymentId)).handled).toBe(false);
     expect((await billing.planFor(subject)).plan.id).toBe("free");
 
-    const r2 = await billing.startPixPayment(account.id, "pro", account.email, "year");
-    expect(r2.subscriptionId).toBe(r.subscriptionId);
+    const r2 = await legacyPix(account.id, "pro", "year", r.subscriptionId);
     mp.payments.get(r2.paymentId)!.status = "approved";
     await billing.handleNotification("payment", r2.paymentId);
     const sub = (await store.getSubscription(r2.subscriptionId))!;
     expect(sub.interval).toBe("year");
     expect(sub.currentPeriodEnd!.getTime()).toBe(clock.getTime() + 365 * DAY);
-
-    // o mensal do mesmo plano é outra assinatura
-    const m = await billing.startPixPayment(account.id, "pro", account.email);
-    expect(m.subscriptionId).not.toBe(r.subscriptionId);
-    expect(m.amountBRL).toBe(127);
-  });
-
-  it("anual no cartão: preapproval de 12 em 12 meses com o preço do ano", async () => {
-    const { account } = await newAccount();
-    const { subscriptionId } = await billing.startCardCheckout(account.id, "starter", account.email, "year");
-    const pre = [...mp.preapprovals.values()].at(-1)!;
-    expect(pre.auto_recurring).toMatchObject({ transaction_amount: 390, frequency: 12, frequency_type: "months" });
-    expect((await store.getSubscription(subscriptionId))!.interval).toBe("year");
   });
 
   it("todos os planos pagos têm ciclo anual", () => {
@@ -235,7 +227,7 @@ describe("cobrança", () => {
 
   it("pix com valor menor que o plano não libera acesso", async () => {
     const { account, subject } = await newAccount();
-    const r = await billing.startPixPayment(account.id, "agency", account.email);
+    const r = await legacyPix(account.id, "agency");
     Object.assign(mp.payments.get(r.paymentId)!, { status: "approved", transaction_amount: 1 });
     const res = await billing.handleNotification("payment", r.paymentId);
     expect(res.handled).toBe(false);
@@ -245,7 +237,7 @@ describe("cobrança", () => {
   it("escolhe o melhor plano quando há duas assinaturas ativas", async () => {
     const { account, subject } = await newAccount();
     for (const plan of ["pro", "agency"] as const) {
-      const r = await billing.startPixPayment(account.id, plan, account.email);
+      const r = await legacyPix(account.id, plan);
       mp.payments.get(r.paymentId)!.status = "approved";
       await billing.handleNotification("payment", r.paymentId);
     }
@@ -255,14 +247,28 @@ describe("cobrança", () => {
   it("ignora notificações desconhecidas e não deixa cancelar assinatura alheia", async () => {
     expect((await billing.handleNotification("merchant_order", "1")).handled).toBe(false);
     const a = await newAccount();
-    const { subscriptionId } = await billing.startCardCheckout(a.account.id, "pro", a.account.email);
+    const { subscriptionId } = await legacyCard(a.account.id, "pro");
     const other = await billing.createAccount("outro@x.com");
     await expect(billing.cancel(other.account.id, subscriptionId)).rejects.toThrow(/não encontrada/);
   });
 
-  it("sem access token, checkout responde 503", async () => {
+  it("sem access token, o webhook do Mercado Pago responde 503", async () => {
     const b = createBilling({ store, mp: null, config: { appUrl: "x", ipSalt: "s" } });
-    const { account } = await b.createAccount("z@z.com");
-    await expect(b.startPixPayment(account.id, "pro", account.email)).rejects.toMatchObject({ status: 503 });
+    await expect(b.handleNotification("payment", "1")).rejects.toMatchObject({ status: 503 });
+  });
+
+  it("assinatura da Kiwify não cancela por aqui: manda cancelar na Kiwify (409)", async () => {
+    const { account } = await newAccount();
+    const sub = await store.createSubscription({ accountId: account.id, plan: "pro", method: "card", interval: "month", mpPreapprovalId: "kiwify:sub_1" });
+    await expect(billing.cancel(account.id, sub.id)).rejects.toMatchObject({ status: 409, message: expect.stringMatching(/Kiwify/) });
+  });
+
+  it("compra pendente por e-mail exige provar o e-mail no cadastro", async () => {
+    expect(await billing.hasPendingPurchase("Comprador@X.com")).toBe(false);
+    await billing.handleKiwifyEvent(
+      { orderId: "o1", eventType: "order_approved", kind: "paid", email: "comprador@x.com", plan: "pro", interval: "month", method: "pix", subscriptionId: null, amountBRL: 127, nextPayment: null },
+      {},
+    );
+    expect(await billing.hasPendingPurchase(" Comprador@X.com ")).toBe(true);
   });
 });

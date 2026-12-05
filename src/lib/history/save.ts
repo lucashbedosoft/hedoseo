@@ -73,12 +73,11 @@ export async function saveAudit(
   return data.id as string;
 }
 
-/** Auditoria mais recente de um site (para comparar com a nova). */
-export async function latestAudit(db: SupabaseClient, siteId: string): Promise<AuditRow | null> {
-  const { data, error } = await db
-    .from("audits")
-    .select("*")
-    .eq("site_id", siteId)
+/** Auditoria mais recente de um site (para comparar com a nova); com `trigger`, só desse tipo. */
+export async function latestAudit(db: SupabaseClient, siteId: string, trigger?: AuditTrigger): Promise<AuditRow | null> {
+  let q = db.from("audits").select("*").eq("site_id", siteId);
+  if (trigger) q = q.eq("trigger", trigger);
+  const { data, error } = await q
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle();

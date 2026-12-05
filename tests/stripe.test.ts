@@ -167,6 +167,17 @@ describe("webhook do Stripe: plano", () => {
     expect((await planOf(ACC)).plan.id).toBe("free");
   });
 
+  it("evento atrasado depois do deleted não reativa a assinatura", async () => {
+    await store.ensureAccount(ACC, "ana@exemplo.com");
+    await webhook(signed("checkout.session.completed", completed(), "evt_1"));
+    await webhook(signed("customer.subscription.deleted", subscription({ status: "canceled" }), "evt_2"));
+    const end = Math.floor(T0.getTime() / 1000) + 30 * 86400;
+    const late = await (await webhook(signed("customer.subscription.updated", subscription({}, end), "evt_0"))).json();
+    expect(late.detail).toMatch(/já encerrada/);
+    await webhook(signed("checkout.session.completed", completed(), "evt_00"));
+    expect((await planOf(ACC)).plan.id).toBe("free");
+  });
+
   it("ignora eventos que não são assinatura paga", async () => {
     await store.ensureAccount(ACC, "ana@exemplo.com");
     await webhook(signed("checkout.session.completed", completed({ payment_status: "unpaid" }), "evt_1"));

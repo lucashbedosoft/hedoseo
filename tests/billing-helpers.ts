@@ -8,20 +8,6 @@ export function fakeMercadoPago() {
   let seq = 1000;
 
   const client: MercadoPagoClient = {
-    async createPreapproval(i) {
-      const id = `pre_${++seq}`;
-      const p: MpPreapproval = {
-        id,
-        status: "pending",
-        init_point: `https://www.mercadopago.com.br/subscriptions/checkout?preapproval_id=${id}`,
-        external_reference: i.externalReference,
-        payer_email: i.payerEmail,
-        next_payment_date: null,
-        auto_recurring: { transaction_amount: i.amountBRL, currency_id: "BRL", frequency: i.frequencyMonths ?? 1, frequency_type: "months" },
-      };
-      preapprovals.set(id, p);
-      return { ...p };
-    },
     async getPreapproval(id) {
       const p = preapprovals.get(id);
       if (!p) throw new Error(`preapproval ${id} não existe`);
@@ -30,20 +16,6 @@ export function fakeMercadoPago() {
     async cancelPreapproval(id) {
       const p = preapprovals.get(id)!;
       p.status = "cancelled";
-      return { ...p };
-    },
-    async createPixPayment(i) {
-      const id = ++seq;
-      const p: MpPayment = {
-        id,
-        status: "pending",
-        transaction_amount: i.amountBRL,
-        currency_id: "BRL",
-        payment_method_id: "pix",
-        external_reference: i.externalReference,
-        point_of_interaction: { transaction_data: { qr_code: "000201...", qr_code_base64: "iVBOR...", ticket_url: "https://mp/t" } },
-      };
-      payments.set(String(id), p);
       return { ...p };
     },
     async getPayment(id) {
@@ -57,5 +29,17 @@ export function fakeMercadoPago() {
       return { ...a };
     },
   };
-  return { client, preapprovals, payments, authorized, nextId: () => ++seq };
+  /** Assinatura de cartão criada no Mercado Pago (o checkout antigo), ainda pendente. */
+  function addPreapproval(externalReference: string): MpPreapproval {
+    const p: MpPreapproval = { id: `pre_${++seq}`, status: "pending", external_reference: externalReference, next_payment_date: null };
+    preapprovals.set(p.id, p);
+    return p;
+  }
+  /** Pix criado no Mercado Pago, ainda pendente. */
+  function addPixPayment(externalReference: string, amountBRL: number): MpPayment {
+    const p: MpPayment = { id: ++seq, status: "pending", transaction_amount: amountBRL, currency_id: "BRL", payment_method_id: "pix", external_reference: externalReference };
+    payments.set(String(p.id), p);
+    return p;
+  }
+  return { client, preapprovals, payments, authorized, nextId: () => ++seq, addPreapproval, addPixPayment };
 }
