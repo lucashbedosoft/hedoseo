@@ -72,6 +72,8 @@ const COPY = {
     sub: "Cole o endereço do site. A Hedoseo lê as páginas públicas como um robô de busca e lista os problemas técnicos, do mais grave ao mais leve, com as páginas afetadas e o que fazer.",
     label: "Endereço do site",
     placeholder: "seusite.com.br",
+    compLabel: "Comparar com um concorrente (opcional)",
+    compPlaceholder: "concorrente.com.br",
     submit: "Analisar",
     whatChecks: "O que a auditoria verifica",
     youGet: "E você recebe",
@@ -149,6 +151,8 @@ const COPY = {
     sub: "Paste your site's address. Hedoseo reads the public pages the way a search crawler does and lists the technical issues, most serious first, with the affected pages and what to do.",
     label: "Website address",
     placeholder: "yoursite.com",
+    compLabel: "Compare with a competitor (optional)",
+    compPlaceholder: "competitor.com",
     submit: "Analyze",
     whatChecks: "What the audit checks",
     youGet: "What you get",
@@ -385,18 +389,19 @@ export function AuditPage({ lang = "pt", children }: { lang?: Lang; children?: R
   const t = COPY[lang];
   const [state, setState] = useState<State>({ phase: "idle" });
   const [value, setValue] = useState("");
+  const [competitorValue, setCompetitorValue] = useState("");
   const [lastHost, setLastHost] = useState<string | null>(null);
   const [loggedIn, setLoggedIn] = useState(false);
   const reportRef = useRef<HTMLDivElement>(null);
   const booted = useRef(false);
 
   const start = useCallback(
-    async (url: string) => {
+    async (url: string, competitorUrl?: string) => {
       setValue(displayHost(url));
       setState({ phase: "scanning", url });
       write("session", SAVED_AUDIT_KEY, null);
       try {
-        const { report, isMock } = await runAudit(url, lang);
+        const { report, isMock } = await runAudit(url, lang, { competitorUrl });
         setState({ phase: "report", report, isMock });
         if (!isMock) {
           const saved: SavedAudit = { url, savedAt: new Date().toISOString(), lang, report };
@@ -452,7 +457,12 @@ export function AuditPage({ lang = "pt", children }: { lang?: Lang; children?: R
       setState({ phase: "idle", error: t.invalid });
       return;
     }
-    void start(url);
+    const comp = competitorValue.trim() ? normalizeUrl(competitorValue) : null;
+    if (competitorValue.trim() && !comp) {
+      setState({ phase: "idle", error: t.invalid });
+      return;
+    }
+    void start(url, comp ?? undefined);
   }
 
   function reset() {
@@ -500,6 +510,19 @@ export function AuditPage({ lang = "pt", children }: { lang?: Lang; children?: R
         <button type="submit" className="btn btn-solid">
           {t.submit} <Arrow />
         </button>
+      </div>
+      <div className="field-comp">
+        <label htmlFor="aud-comp" className="vlabel">
+          {t.compLabel}
+        </label>
+        <input
+          id="aud-comp"
+          value={competitorValue}
+          onChange={(e) => setCompetitorValue(e.target.value)}
+          placeholder={t.compPlaceholder}
+          autoComplete="url"
+          inputMode="url"
+        />
       </div>
       {state.phase === "idle" && state.error && (
         <p id="aud-err" className="pay-err" role="alert">

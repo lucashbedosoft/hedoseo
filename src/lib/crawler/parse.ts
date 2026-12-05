@@ -259,6 +259,29 @@ function extractExtras(
     .reduce((a: number, b: number) => a + b, 0);
   base.domElements = $("*").length;
 
+  let largeInlineSvgBytes = 0;
+  let largeInlineSvgCount = 0;
+  $("svg").each((_, el) => {
+    const len = ($.html(el) ?? "").length;
+    if (len >= 15_360) {
+      largeInlineSvgCount += 1;
+      largeInlineSvgBytes += len;
+    }
+  });
+  let base64ImageBytes = 0;
+  let base64ImageCount = 0;
+  $("img[src^='data:image/' i], source[srcset^='data:image/' i]").each((_, el) => {
+    const raw = ($(el).attr("src") ?? $(el).attr("srcset") ?? "").trim();
+    if (raw.length >= 10_240) {
+      base64ImageCount += 1;
+      base64ImageBytes += raw.length;
+    }
+  });
+  base.largeInlineSvgBytes = largeInlineSvgBytes;
+  base.largeInlineSvgCount = largeInlineSvgCount;
+  base.base64ImageBytes = base64ImageBytes;
+  base.base64ImageCount = base64ImageCount;
+
   // links: sem texto, texto genérico, target=_blank inseguro, http interno numa página https
   const emptyLinks: string[] = [];
   const genericAnchors: string[] = [];

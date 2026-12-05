@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { AuditReport, Category, FixItem, FixPrompt, GeoSummary, Impact, Issue, LossRange, Severity } from "@/lib/report-types";
 import { categoryLabel, impactLabel, isTemplateIssue, priorityRank, scoreBand } from "@/lib/report-meta";
+import { LinkGraph } from "./LinkGraph";
 import { computeImpact, countByImpact, estimateLoss } from "@/lib/loss";
 import { applyMuted } from "@/lib/muted";
 import { issuesByPage } from "@/lib/pages";
@@ -413,6 +414,7 @@ function IssueBody({ issue, t, lang, mute }: { issue: Issue; t: Copy; lang: Lang
           <pre className="r-evidence">
             {`${issue.evidence.url}\nHTTP ${issue.evidence.status}`}
             {issue.evidence.header && `\n${issue.evidence.header}: ${issue.evidence.value ?? t.headerAbsent}`}
+            {issue.evidence.snippet && `\n${issue.evidence.snippet}`}
           </pre>
         </div>
       )}
@@ -993,6 +995,47 @@ export function Report({
             {pages.length > PAGES_SHOWN && <p className="r-pages-more">{t.pagesMore(pages.length - PAGES_SHOWN)}</p>}
           </section>
         )}
+
+        {report.competitor && (
+          <section className="r-sec" aria-labelledby="comp-title">
+            <div className="r-sec-head">
+              <h2 id="comp-title">{lang === "en" ? "Competitor comparison" : "Comparação com concorrente"}</h2>
+              <p className="r-sec-sub">
+                {lang === "en"
+                  ? `Side-by-side against ${report.competitor.url} (${report.competitor.pagesCrawled} pages crawled).`
+                  : `Lado a lado com ${report.competitor.url} (${report.competitor.pagesCrawled} páginas rastreadas).`}
+              </p>
+            </div>
+            <div className="comp-cards">
+              <div className="panel">
+                <p className="vlabel">{lang === "en" ? "Your site" : "Seu site"}</p>
+                <p className="comp-score"><b>{report.score}</b><small>/100</small></p>
+              </div>
+              <div className="panel">
+                <p className="vlabel">{report.competitor.url}</p>
+                <p className="comp-score"><b>{report.competitor.score}</b><small>/100</small></p>
+              </div>
+            </div>
+            {(report.competitor.onlyYours.length > 0 || report.competitor.onlyTheirs.length > 0) && (
+              <div className="comp-lists">
+                <div className="panel">
+                  <p className="vlabel">{lang === "en" ? "Only on your site" : "Só no seu site"}</p>
+                  <ul className="r-urls">
+                    {report.competitor.onlyYours.map((i) => <li key={i.id}>{i.title}</li>)}
+                  </ul>
+                </div>
+                <div className="panel">
+                  <p className="vlabel">{lang === "en" ? "Only on competitor" : "Só no concorrente"}</p>
+                  <ul className="r-urls">
+                    {report.competitor.onlyTheirs.map((i) => <li key={i.id}>{i.title}</li>)}
+                  </ul>
+                </div>
+              </div>
+            )}
+          </section>
+        )}
+
+        {report.linkGraph && <LinkGraph graph={report.linkGraph} lang={lang} />}
 
         {mutedRows.length > 0 && (
           <section aria-labelledby="muted-title" className="no-print">

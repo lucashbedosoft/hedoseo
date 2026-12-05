@@ -134,4 +134,30 @@ export const performanceChecks = [
     recommendation: "Adicione loading=\"lazy\" às imagens abaixo da dobra.",
     run: (ctx) => pagesWhere(ctx, (p) => p.images.filter((i) => !i.lazy).length > 10),
   }),
+  defineCheck({
+    id: "inline-media-bloat",
+    category: "performance",
+    severity: "notice",
+    advisory: true,
+    since: 5,
+    title: "SVG grande ou imagem em base64 no HTML",
+    description: "SVG embutido muito grande ou imagem em base64 aumenta o HTML inicial sem aproveitar cache.",
+    recommendation: "Mova SVGs pesados e imagens em base64 para arquivos externos (.svg, .webp ou .avif) com cache.",
+    run: (ctx) => {
+      const hit = ctx.htmlPages.filter(
+        (p) => (p.largeInlineSvgBytes ?? 0) >= 25_000 || (p.base64ImageBytes ?? 0) >= 20_000,
+      );
+      if (!hit.length) return { affectedUrls: [] };
+      const ex = hit[0];
+      const svgKb = Math.round((ex.largeInlineSvgBytes ?? 0) / 1024);
+      const b64Kb = Math.round((ex.base64ImageBytes ?? 0) / 1024);
+      return {
+        affectedUrls: hit.map((p) => p.url),
+        description: {
+          pt: `Estas páginas embutem mídia pesada direto no HTML (ex.: ${ex.url}: ${svgKb} KB em SVG, ${b64Kb} KB em base64), o que impede o navegador de guardar em cache.`,
+          en: `These pages embed heavy media directly in the HTML (e.g. ${ex.url}: ${svgKb} KB in inline SVG, ${b64Kb} KB in base64), preventing browser caching.`,
+        },
+      };
+    },
+  }),
 ];

@@ -5,6 +5,7 @@ import { auditErrorResponse } from "@/lib/audit-errors";
 import { getBilling } from "@/lib/billing";
 import { billingErrorResponse } from "@/lib/billing/http";
 import { reportForOwner } from "@/lib/billing/muted-site";
+import { buildCompetitorComparison } from "@/lib/competitor";
 import { normalizeInputUrl } from "@/lib/crawler/url";
 import { saveAudit, upsertSite } from "@/lib/history/save";
 import { getCurrentUser } from "@/lib/supabase/server";
@@ -23,6 +24,7 @@ export const maxDuration = 300;
 
 const Body = z.object({
   url: z.string().min(1).max(2048),
+  competitorUrl: z.string().max(2048).optional(),
   /** números do negócio para a conta de perda em R$ (todos opcionais) */
   business: z
     .object({
@@ -59,10 +61,17 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: m.body }, { status: 400 });
   }
   let target: URL;
+  let competitorTarget: URL | null = null;
   try {
     target = normalizeInputUrl(parsed.data.url);
+    if (parsed.data.competitorUrl?.trim()) {
+      competitorTarget = normalizeInputUrl(parsed.data.competitorUrl);
+    }
   } catch {
     return NextResponse.json({ error: m.invalid }, { status: 400 });
+  }
+  if (competitorTarget && competitorTarget.host.toLowerCase() === target.host.toLowerCase()) {
+    competitorTarget = null;
   }
 
   // Cota por plano: reserva antes de rodar, devolve se a auditoria falhar.
@@ -96,12 +105,18 @@ export async function POST(req: Request) {
   }
 
   try {
-    const report = await runAudit(
-      parsed.data.url,
-      { maxPages: plan.limits.maxPagesPerAudit, ...plan.limits.crawl },
-      parsed.data.business,
-      lang,
-    );
+    const baseOpts = { maxPages: plan.limits.maxPagesPerAudit, ...plan.limits.crawl };
+    const report = competitorTarget
+      ? await (async () => {
+          const splitPages = Math.min(25, Math.max(10, Math.floor(plan.limits.maxPagesPerAudit / 2)));
+          const splitBudget = Math.min(35_000, Math.floor((plan.limits.crawl?.budgetMs ?? 45_000) / 2));
+          const [primary, comp] = await Promise.all([
+            runAudit(parsed.data.url, { ...baseOpts, maxPages: splitPages, budgetMs: splitBudget }, parsed.data.business, lang),
+            runAudit(competitorTarget.toString(), { ...baseOpts, maxPages: splitPages, budgetMs: splitBudget, pageSpeed: false }, undefined, lang),
+          ]);
+          return { ...primary, competitor: buildCompetitorComparison(primary, comp) };
+        })()
+      : await runAudit(parsed.data.url, baseOpts, parsed.data.business, lang);
     // Logado: a visão do dono tira os avisos que ele silenciou neste site (o histórico guarda o relatório inteiro)
     const accessible = applyFixAccess(report, plan.id, lang);
     const visible = session ? await reportForOwner(billing, session.id, accessible) : accessible;

@@ -7,6 +7,7 @@ import type { AuditReport, Impact, Issue, IssueEvidence, Severity } from "./repo
 import { priorityRank } from "./report-meta";
 import { buildFix, createFixContext } from "./fixes";
 import { buildGeo } from "./geo";
+import { buildInternalLinkGraph } from "./link-graph";
 import { computeImpact, estimateLoss, type BusinessInput } from "./loss";
 import { planAdvice } from "./plan-advice";
 import type { Lang } from "./lang";
@@ -79,16 +80,114 @@ const EVIDENCE_HEADER: Record<string, string | null> = {
   "insecure-cookies": "set-cookie",
 };
 
+function htmlSnippetFor(id: string, page: CrawlResult["pages"][number]): string | undefined {
+  switch (id) {
+    case "missing-title":
+    case "title-too-short":
+    case "title-too-long":
+    case "duplicate-title":
+      return page.title ? `<title>${page.title.slice(0, 140)}</title>` : "(sem <title> no HTML)";
+    case "missing-meta-description":
+    case "meta-description-too-long":
+    case "duplicate-meta-description":
+      return page.metaDescription
+        ? `<meta name="description" content="${page.metaDescription.slice(0, 140)}">`
+        : '(sem <meta name="description">)';
+    case "missing-h1":
+    case "multiple-h1": {
+      const h1s = page.headings.filter((h) => h.level === 1);
+      return h1s.length ? h1s.slice(0, 3).map((h) => `<h1>${h.text.slice(0, 80)}</h1>`).join(" ") : "(nenhum <h1> encontrado)";
+    }
+    case "missing-canonical":
+    case "canonical-mismatch":
+    case "canonical-in-body":
+    case "canonical-multiple":
+      return page.canonicalRaw
+        ? `<link rel="canonical" href="${page.canonicalRaw.slice(0, 140)}">`
+        : '(sem <link rel="canonical">)';
+    case "missing-viewport":
+      return '(sem <meta name="viewport">)';
+    case "missing-lang":
+      return "<html> (sem atributo lang)";
+    case "missing-doctype":
+      return page.fetch.body.trim().slice(0, 80) || "(documento sem <!DOCTYPE html>)";
+    case "mixed-content":
+      return page.mixedContent[0] ? `src="${page.mixedContent[0].slice(0, 140)}"` : undefined;
+    case "images-missing-alt": {
+      const img = page.images.find((i) => !i.decorative && (i.alt === null || i.alt.trim() === ""));
+      return img ? `<img src="${img.src.slice(0, 120)}">` : undefined;
+    }
+    case "meta-refresh":
+      return page.metaRefresh ? `<meta http-equiv="refresh" content="${page.metaRefresh.slice(0, 120)}">` : undefined;
+    case "schema-invalid-json":
+    case "schema-structure-invalid":
+    case "schema-faq-not-visible": {
+      const node = page.jsonLd.find((j) => !j.valid) ?? page.jsonLd[0];
+      return node ? node.raw.replace(/\s+/g, " ").slice(0, 180) : undefined;
+    }
+    case "inline-media-bloat":
+      return `${page.largeInlineSvgCount ?? 0} SVG(s) (${Math.round((page.largeInlineSvgBytes ?? 0) / 1024)} KB), ${page.base64ImageCount ?? 0} base64 (${Math.round((page.base64ImageBytes ?? 0) / 1024)} KB)`;
+    default:
+      return undefined;
+  }
+}
+
+function probeEvidenceFor(id: string, crawl: CrawlResult): IssueEvidence | undefined {
+  const p = crawl.probes;
+  if (p) {
+    if (id === "no-https-redirect" && p.http) {
+      return { url: p.http.url, status: p.http.status, snippet: `Final: ${p.http.finalUrl}` };
+    }
+    if (id === "www-conflict" && p.altHost) {
+      return { url: p.altHost.url, status: p.altHost.status, snippet: `Final: ${p.altHost.finalUrl}` };
+    }
+    if (id === "fake-404" && p.notFound) {
+      return { url: p.notFound.url, status: p.notFound.status, snippet: `HTTP ${p.notFound.status} em URL inexistente` };
+    }
+    if ((id === "llms-txt-missing" || id === "llms-txt-empty") && p.llmsTxt) {
+      return { url: p.llmsTxt.url, status: p.llmsTxt.status, snippet: id === "llms-txt-empty" ? "(arquivo vazio)" : `HTTP ${p.llmsTxt.status}` };
+    }
+    if (id === "llms-txt-broken-links" && p.llmsTxtLinks?.length) {
+      const broken = p.llmsTxtLinks.find((l) => l.status >= 400 || l.status === 0 || l.noindex) ?? p.llmsTxtLinks[0];
+      return { url: broken.url, status: broken.status, snippet: broken.noindex ? "noindex" : `HTTP ${broken.status}` };
+    }
+    if ((id === "ssl-expiring" || id === "ssl-invalid" || id === "tls-outdated") && (p.certDaysLeft !== undefined || p.certError || p.tlsVersion)) {
+      const parts = [
+        p.tlsVersion ? `TLS: ${p.tlsVersion}` : null,
+        p.certDaysLeft !== null && p.certDaysLeft !== undefined ? `Expira em ${p.certDaysLeft}d` : null,
+        p.certError ? `Erro: ${p.certError}` : null,
+      ].filter(Boolean);
+      return { url: crawl.origin, status: 200, snippet: parts.join(" · ") };
+    }
+  }
+  if ((id === "robots-missing" || id === "robots-blocks-all" || id === "ai-crawlers-blocked") && crawl.robots) {
+    return { url: `${crawl.origin}/robots.txt`, status: crawl.robots.exists ? 200 : 404, snippet: crawl.robots.exists ? "robots.txt" : "(ausente)" };
+  }
+  if ((id === "sitemap-missing" || id === "sitemap-empty") && crawl.sitemap) {
+    return { url: `${crawl.origin}/sitemap.xml`, status: crawl.sitemap.urls.length > 0 ? 200 : 404, snippet: `${crawl.sitemap.urls.length} URLs` };
+  }
+  return undefined;
+}
+
 /**
  * Prova de um problema com a resposta que o crawler já guardou (sem buscar de novo): a primeira URL
- * afetada, o status e o header relevante. Sem resposta guardada para a URL = sem prova.
+ * afetada, o status, o header relevante ou trecho do HTML/probe.
  */
 export function evidenceFor(issue: Issue, crawl: CrawlResult): IssueEvidence | undefined {
-  if (!(issue.id in EVIDENCE_HEADER)) return undefined;
+  const probe = probeEvidenceFor(issue.id, crawl);
+  if (probe) return probe;
+
   const url = issue.affectedUrls[0];
   if (!url) return undefined;
-  const header = EVIDENCE_HEADER[issue.id];
   const page = crawl.pages.find((p) => p.url === url || p.fetch.url === url || p.fetch.finalUrl === url);
+
+  if (!(issue.id in EVIDENCE_HEADER)) {
+    if (!page) return undefined;
+    const snippet = htmlSnippetFor(issue.id, page);
+    return snippet ? { url, status: page.fetch.status, snippet } : undefined;
+  }
+
+  const header = EVIDENCE_HEADER[issue.id];
   if (!page) {
     const link = crawl.linkStatus.get(url);
     return link && !header ? { url, status: link.status } : undefined;
@@ -102,7 +201,10 @@ export function evidenceFor(issue: Issue, crawl: CrawlResult): IssueEvidence | u
   if (!header) return { url, status: f.status };
   const value = f.headers[header];
   // Header ausente só prova algo nos checks de "falta header" (no-*); nos demais o sinal veio do HTML
-  if (value === undefined && !issue.id.startsWith("no-")) return { url, status: f.status };
+  if (value === undefined && !issue.id.startsWith("no-")) {
+    const metaSnippet = header === "x-robots-tag" && page.metaRobots ? `<meta name="robots" content="${page.metaRobots.slice(0, 120)}">` : undefined;
+    return { url, status: f.status, ...(metaSnippet && { snippet: metaSnippet }) };
+  }
   return { url, status: f.status, header, ...(value !== undefined && { value }) };
 }
 
@@ -166,6 +268,7 @@ export function buildReport(crawl: CrawlResult, rawIssues: Issue[], business: Bu
     geo: buildGeo(crawl, lang),
     planAdvice: planAdvice({ issues, loss: total, pagesCrawled: crawl.pages.length }, lang),
     lang,
+    ...(buildInternalLinkGraph(crawl) && { linkGraph: buildInternalLinkGraph(crawl) }),
   };
 }
 

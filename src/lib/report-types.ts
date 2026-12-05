@@ -74,6 +74,7 @@ export interface IssueEvidence {
   status: number;
   header?: string;
   value?: string;
+  snippet?: string;
 }
 
 export interface IssueFix {
@@ -159,6 +160,48 @@ export interface CategoryScore {
   score: number;
 }
 
+export interface LinkGraphNode {
+  url: string;
+  path: string;
+  depth: number;
+  inlinks: number;
+  outlinks: number;
+  orphan?: boolean;
+}
+
+export interface LinkGraphEdge {
+  from: string;
+  to: string;
+}
+
+export interface InternalLinkGraph {
+  totalPages: number;
+  totalEdges: number;
+  maxDepth: number;
+  orphanCount: number;
+  nodes: LinkGraphNode[];
+  edges: LinkGraphEdge[];
+}
+
+export interface CompetitorCategoryDelta {
+  category: Category;
+  yours: number;
+  theirs: number;
+}
+
+export interface CompetitorComparison {
+  url: string;
+  scannedAt: string;
+  score: number;
+  geoScore?: number;
+  pagesCrawled: number;
+  totals: { critical: number; warning: number; notice: number };
+  categories: CompetitorCategoryDelta[];
+  onlyYours: { id: string; severity: Severity; title: string }[];
+  onlyTheirs: { id: string; severity: Severity; title: string }[];
+  sharedCount: number;
+}
+
 export interface AuditReport {
   url: string;
   /** ISO 8601 */
@@ -187,6 +230,10 @@ export interface AuditReport {
   planAdvice?: PlanAdvice;
   /** idioma dos textos (ausente em relatórios antigos = português) */
   lang?: "pt" | "en";
+  /** Grafo de links internos entre páginas rastreadas. */
+  linkGraph?: InternalLinkGraph;
+  /** Comparação com um concorrente auditado junto. */
+  competitor?: CompetitorComparison;
   /**
    * Só na visão de quem é dono do site (logado): os problemas que a pessoa silenciou. Saem de `issues`,
    * da nota, do impacto e da saúde das páginas, e aparecem num grupo recolhido. O relatório guardado não muda.
@@ -284,4 +331,8 @@ export interface FreeAuditPreview {
   planAdvice?: PlanAdvice;
   /** idioma dos textos (ausente em relatórios antigos = português) */
   lang?: "pt" | "en";
+  /** Grafo de links internos entre páginas rastreadas. */
+  linkGraph?: InternalLinkGraph;
+  /** Comparação com um concorrente auditado junto. */
+  competitor?: CompetitorComparison;
 }
