@@ -179,8 +179,8 @@ export function getCopy(lang: Lang) {
             <>
               {agency.limits.crawl.maxDepth} níveis de links e até {n.format(agency.limits.crawl.maxLinkChecks)} links checados
             </>,
+            <>Relatório em PDF com a sua marca, sem a do Hedoseo</>,
           ],
-          note: "Relatório com a sua marca: em breve. Ainda não existe, então não conte com ele ao assinar.",
         },
       },
       ctaPaid: (planName: string, yearly: boolean) => (yearly ? `Assinar 1 ano do ${planName}` : `Assinar o plano ${planName}`),
@@ -401,8 +401,8 @@ export function getCopy(lang: Lang) {
             <>
               {agency.limits.crawl.maxDepth} link levels and up to {n.format(agency.limits.crawl.maxLinkChecks)} links checked
             </>,
+            <>White-label PDF reports, with no Hedoseo branding</>,
           ],
-          note: "White-label reports: coming soon. They don't exist yet, so don't count on them when you subscribe.",
         },
       },
       ctaPaid: (planName: string, yearly: boolean) => (yearly ? `Get 1 year of ${planName}` : `Subscribe to ${planName}`),

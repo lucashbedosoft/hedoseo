@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { reportToCsv, csvCell, CSV_BOM } from "@/lib/export/csv";
+import { reportToCsv, pagesToCsv, csvCell, CSV_BOM } from "@/lib/export/csv";
+import { issuesByPage } from "@/lib/pages";
 import { diffAudits } from "@/lib/history/diff";
 import { PLANS } from "@/lib/billing/plans";
 import type { AuditReport, Issue } from "@/lib/report-types";
@@ -159,5 +160,35 @@ describe("GET /api/audits/:id/export.csv", () => {
     expect(text).toContain("check_id,title");
     expect(text).toContain("Problema a");
     expect(text).not.toContain("muted-one");
+  });
+});
+
+describe("visão por página", () => {
+  const issues = [
+    issue("title-missing", 0, { affectedUrls: ["https://a.com/1", "https://www.a.com/2"] }),
+    issue("no-h1", 0, { severity: "critical", affectedUrls: ["https://a.com/2", "https://a.com/2"] }),
+    issue("broken-external-links", 0, { affectedUrls: ["https://outro.com/x", "https://a.com/logo.png", "https://a.com/1"] }),
+    issue("thin", 0, { severity: "notice", affectedUrls: ["https://a.com/3"] }),
+  ];
+
+  it("agrupa por URL do próprio site (www igual), sem links externos nem arquivos, e ordena pelas piores", () => {
+    const pages = issuesByPage(issues, "https://a.com/");
+    expect(pages.map((p) => p.url)).toEqual(["https://a.com/2", "https://a.com/1", "https://www.a.com/2", "https://a.com/3"]);
+    expect(pages[0]).toMatchObject({ critical: 1, warning: 0, notice: 0 });
+    expect(pages[1]).toMatchObject({ critical: 0, warning: 2, notice: 0 });
+    expect(pages[1].issues.map((i) => i.id)).toEqual(["title-missing", "broken-external-links"]);
+  });
+
+  it("URL do site inválida não quebra: lista vazia", () => {
+    expect(issuesByPage(issues, "não é url")).toEqual([]);
+  });
+
+  it("CSV por página: uma linha por página, dicas fora", () => {
+    const csv = pagesToCsv(report(80, [...issues, issue("dica", 1, { advisory: true })]), "pt");
+    const lines = csv.slice(CSV_BOM.length).trim().split("\r\n");
+    expect(lines[0]).toBe("url,criticos,atencao,observacoes,total,problemas");
+    expect(lines).toHaveLength(5);
+    expect(lines[1]).toBe("https://a.com/2,1,0,0,1,Problema no-h1");
+    expect(csv).not.toContain("Problema dica");
   });
 });

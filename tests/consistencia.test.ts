@@ -119,12 +119,13 @@ describe("reauditoria semanal e white-label", () => {
     const src = readFileSync("src/lib/history/reaudit.ts", "utf8");
     expect(src).toContain("limits.weeklyReaudit");
   });
-  it("white-label: a API não promete o que não existe", async () => {
+  it("white-label: só o Agência tem, nada fica como 'em breve' e o painel gera o relatório", async () => {
     const api = await plansApi().json();
     for (const p of api.plans) {
-      expect(p.limits.whiteLabel).toBe(false);
-      expect(p.comingSoon.whiteLabel).toBe(p.id === "agency");
+      expect(p.limits.whiteLabel).toBe(p.id === "agency");
+      expect(p.comingSoon.whiteLabel).toBe(false);
     }
+    expect(readFileSync("src/components/dashboard/SiteView.tsx", "utf8")).toContain("limits.whiteLabel && <BrandPrint");
   });
 });
 

@@ -101,7 +101,7 @@ export function PricingView({ lang }: { lang: Lang }) {
     }),
   };
 
-  const card = (id: PaidPlanId, items: React.ReactNode[], extra?: React.ReactNode) => (
+  const card = (id: PaidPlanId, items: React.ReactNode[]) => (
     <article className={`plan${id === FEATURED ? " best" : ""}`} aria-labelledby={`p-${id}`}>
       {id === FEATURED && <span className="badge">{t.cards.starter.badge}</span>}
       <h3 id={`p-${id}`}>{name[id]}</h3>
@@ -115,7 +115,6 @@ export function PricingView({ lang }: { lang: Lang }) {
           </li>
         ))}
       </ul>
-      {extra}
       <CheckoutButton plan={id} label={label(id)} primary={id === FEATURED} note={t.guarantee} annual={!!PLANS[id].annualPriceBRL} />
     </article>
   );
@@ -196,7 +195,7 @@ export function PricingView({ lang }: { lang: Lang }) {
                 </article>
                 {card("starter", t.cards.starter.items)}
                 {card("pro", t.cards.pro.items)}
-                {card("agency", t.cards.agency.items, PLANS.agency.comingSoon.whiteLabel ? <p className="plan-note">{t.cards.agency.note}</p> : undefined)}
+                {card("agency", t.cards.agency.items)}
               </div>
               {en && t.currency && (
                 <p className="p-currency">

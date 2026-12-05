@@ -541,7 +541,6 @@
 .hp .plan-grid.four .price b { font-size: clamp(38px, 3.2vw, 48px); }
 .hp .price-was { margin-left: 6px; font-size: 16px; color: var(--stone); }
 .hp .price-note { min-height: 0; margin-top: 6px; font-size: 13px; line-height: 1.45; color: var(--stone); }
-.hp .plan-note { margin: -6px 0 18px; padding: 10px 12px; border: 1px dashed var(--hair-2); font-size: 12.5px; line-height: 1.45; color: var(--stone); }
 .hp .btn-plan { min-height: 48px; padding: 0 16px; font: 600 14px/1.1 var(--body); letter-spacing: 0.01em; text-transform: none; white-space: nowrap; }
 .hp .plan .btn-plan.btn-solid { clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 100%, 0 100%); }
 .hp .guarantee { margin-top: 8px; font-size: 12.5px; text-align: center; color: var(--stone); }

@@ -19,7 +19,7 @@ export interface PlanLimits {
   maxPagesPerAudit: number;
   /** domínios diferentes auditados no mês */
   maxSitesPerMonth: number;
-  /** relatórios sem a marca Hedoseo. false até o recurso existir: nada no código gera esse relatório hoje */
+  /** relatório impresso/PDF com a marca da agência e sem a marca Hedoseo (BrandPrint, no painel do site) */
   whiteLabel: boolean;
   /** reauditoria semanal com alerta por e-mail (só planos pagos) */
   weeklyReaudit: boolean;
@@ -99,12 +99,12 @@ export const PLANS: Record<PlanId, Plan> = {
       auditsPerMonth: 1_000,
       maxPagesPerAudit: 2_500,
       maxSitesPerMonth: 50,
-      whiteLabel: false,
+      whiteLabel: true,
       weeklyReaudit: true,
       csvExport: true,
       crawl: { budgetMs: 270_000, concurrency: 12, maxDepth: 12, maxLinkChecks: 1_500 },
     },
-    comingSoon: { whiteLabel: true },
+    comingSoon: { whiteLabel: false },
   },
 };
 

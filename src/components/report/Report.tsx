@@ -6,6 +6,7 @@ import type { AuditReport, Category, FixItem, FixPrompt, GeoSummary, Impact, Iss
 import { categoryLabel, impactLabel, scoreBand } from "@/lib/report-meta";
 import { computeImpact, countByImpact, estimateLoss } from "@/lib/loss";
 import { applyMuted } from "@/lib/muted";
+import { issuesByPage } from "@/lib/pages";
 import { PRICES_USD } from "@/lib/billing/prices-usd";
 import { PLANS } from "@/lib/billing/plans";
 import { formatMoney, href } from "@/lib/i18n";
@@ -26,6 +27,8 @@ const IMPACT_ORDER: Impact[] = ["high", "medium", "low"];
 const GROUP_MIN = 4;
 /** Linhas da lista de correções trancadas. */
 const LOCKED_ROWS = 6;
+/** Quantas páginas a visão por página mostra (o resto vai no CSV por página). */
+const PAGES_SHOWN = 10;
 
 type Row = Issue & { impact: Impact };
 type Sort = "severity" | "impact";
@@ -123,6 +126,11 @@ const COPY = {
     muteFailed: "Não foi possível salvar. Tente de novo.",
     mutedTitle: (n: number) => `Silenciados (${n})`,
     mutedSub: "Não contam na nota nem nos números. Valem só para este site.",
+    pagesTitle: "Páginas com mais problemas",
+    pagesSub: "Os mesmos problemas da lista, agrupados por página. Abra uma página para ver quais são.",
+    pagesUrl: "Página",
+    pagesIssues: (n: number) => (n === 1 ? "1 problema" : `${n} problemas`),
+    pagesMore: (n: number) => `E mais ${n} ${n === 1 ? "página" : "páginas"}. A lista completa sai no CSV por página, nos planos pagos.`,
     howScore: "Como a nota é calculada",
     howScoreHref: "/sobre#nota",
     next: "Próximo passo",
@@ -223,6 +231,11 @@ const COPY = {
     muteFailed: "Couldn't save. Try again.",
     mutedTitle: (n: number) => `Muted (${n})`,
     mutedSub: "They don't count toward the score or the numbers. They apply to this site only.",
+    pagesTitle: "Pages with the most issues",
+    pagesSub: "The same issues as the list, grouped by page. Open a page to see which ones.",
+    pagesUrl: "Page",
+    pagesIssues: (n: number) => (n === 1 ? "1 issue" : `${n} issues`),
+    pagesMore: (n: number) => `And ${n} more ${n === 1 ? "page" : "pages"}. The full list is in the by-page CSV, on the paid plans.`,
     howScore: "How the score is calculated",
     howScoreHref: "/en/about#score",
     next: "Next step",
@@ -664,6 +677,7 @@ export function Report({
     }
     return { ok: Math.max(0, total - Math.min(hit.size, total)), total };
   }, [problems, report.pagesCrawled]);
+  const pages = useMemo(() => issuesByPage(problems, report.url), [problems, report.url]);
   const renderRow = (issue: Row, muted: boolean) => (
     <IssueRow
       key={issue.id}
@@ -910,6 +924,57 @@ export function Report({
             </details>
           )}
         </section>
+
+        {pages.length > 0 && (
+          <section aria-labelledby="pages-title">
+            <div className="r-issues-head">
+              <h2 id="pages-title" className="r-h2">
+                {t.pagesTitle}
+              </h2>
+              <p>{t.pagesSub}</p>
+            </div>
+            <div className="table-wrap">
+              <table className="r-pages">
+                <thead>
+                  <tr>
+                    <th scope="col">{t.pagesUrl}</th>
+                    {SEV_ORDER.map((s) => (
+                      <th key={s} scope="col">
+                        {t.sev[s]}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {pages.slice(0, PAGES_SHOWN).map((p) => (
+                    <tr key={p.url}>
+                      <td>
+                        <details>
+                          <summary>
+                            {p.url.replace(/^https?:\/\//, "")} <small>({t.pagesIssues(p.issues.length)})</small>
+                          </summary>
+                          <ul>
+                            {p.issues.map((i) => (
+                              <li key={i.id}>
+                                <button type="button" onClick={() => goTo(i.id)}>
+                                  {i.title}
+                                </button>
+                              </li>
+                            ))}
+                          </ul>
+                        </details>
+                      </td>
+                      {SEV_ORDER.map((s) => (
+                        <td key={s}>{p[s]}</td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {pages.length > PAGES_SHOWN && <p className="r-pages-more">{t.pagesMore(pages.length - PAGES_SHOWN)}</p>}
+          </section>
+        )}
 
         {mutedRows.length > 0 && (
           <section aria-labelledby="muted-title" className="no-print">

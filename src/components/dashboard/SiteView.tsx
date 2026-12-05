@@ -11,7 +11,7 @@ import { href } from "@/lib/i18n";
 import type { Lang } from "@/lib/lang";
 import { applyFixAccess } from "@/lib/plan-features";
 import { getCurrentUser } from "@/lib/supabase/server";
-import { AuditForm, DeleteSiteButton, SiteToggles } from "./components";
+import { AuditForm, BrandPrint, DeleteSiteButton, SiteToggles } from "./components";
 import { Delta, fmtDate, hostOf, scoreTone } from "./format";
 import { planOf } from "./plan";
 
@@ -36,6 +36,7 @@ const COPY = {
     nFixed: (n: number) => (n === 1 ? "corrigido" : "corrigidos"),
     stillOpen: "ainda abertos",
     exportCsv: "Exportar CSV",
+    exportPages: "CSV por página",
     exportLocked: "A exportação em CSV faz parte dos planos pagos.",
     exportUpgrade: "Assinar para exportar",
     pages: "páginas",
@@ -65,6 +66,7 @@ const COPY = {
     nFixed: () => "fixed",
     stillOpen: "still open",
     exportCsv: "Export CSV",
+    exportPages: "CSV by page",
     exportLocked: "CSV export is part of the paid plans.",
     exportUpgrade: "Upgrade to export",
     pages: "pages",
@@ -141,7 +143,7 @@ export async function SiteView({ id, lang }: { id: string; lang: Lang }) {
 
   return (
     <section>
-      <Link href={href(lang, "dashboard")} className="back">
+      <Link href={href(lang, "dashboard")} className="back no-print">
         {t.back}
       </Link>
       <div className="app-head site-head">
@@ -152,7 +154,7 @@ export async function SiteView({ id, lang }: { id: string; lang: Lang }) {
         </div>
         <AuditForm initialUrl={site.url} label={t.auditNow} lang={lang} />
       </div>
-      <div className="panel site-settings">
+      <div className="panel site-settings no-print">
         {PLANS[plan].limits.weeklyReaudit ? (
           <SiteToggles siteId={site.id} weekly={site.weekly_enabled} alerts={site.email_alerts} lang={lang} />
         ) : (
@@ -217,11 +219,18 @@ export async function SiteView({ id, lang }: { id: string; lang: Lang }) {
             </div>
           )}
 
-          <div className="export-csv">
+          {PLANS[plan].limits.whiteLabel && <BrandPrint site={hostOf(site.url)} date={fmtDate(last.created_at, lang)} lang={lang} />}
+
+          <div className="export-csv no-print">
             {PLANS[plan].limits.csvExport ? (
-              <a className="btn btn-ghost btn-auto" href={`/api/audits/${last.id}/export.csv?lang=${lang}`} download>
-                {t.exportCsv}
-              </a>
+              <>
+                <a className="btn btn-ghost btn-auto" href={`/api/audits/${last.id}/export.csv?lang=${lang}`} download>
+                  {t.exportCsv}
+                </a>
+                <a className="btn btn-ghost btn-auto" href={`/api/audits/${last.id}/export.csv?lang=${lang}&by=page`} download>
+                  {t.exportPages}
+                </a>
+              </>
             ) : (
               <>
                 <span className="btn btn-ghost btn-auto" aria-disabled="true">
