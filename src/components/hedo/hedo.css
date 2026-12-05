@@ -531,7 +531,7 @@
 .hp .paper .plan .badge { color: var(--paper); }
 .hp .paper .plan li svg { stroke: var(--ok); }
 .hp .paper .plan li.no svg { stroke: var(--stone); }
-.hp .paper .plan li.no { color: var(--stone); }
+.hp .paper .plan li.no { color: var(--ink-2); }
 .hp .plan-grid.four .plan { padding: 30px 24px 30px; }
 .hp .plan-grid.four .plan ul { margin: 18px 0 20px; padding-top: 18px; gap: 9px; }
 .hp .plan-grid.four .plan li { font-size: 14px; }
@@ -561,6 +561,10 @@
 .hp .price-c .price { margin-top: 0; }
 .hp .price-c .price b { font: 400 26px/1 var(--display); letter-spacing: -0.02em; }
 .hp .price-c .price-was { font-size: 13px; }
+.hp .paper .cmp-row.head span { color: var(--ink-2); }
+.hp .paper .cmp-val.dim { color: var(--ink-2); }
+.hp .paper .cmp-row > .pro .price-note, .hp .paper .cmp-row > .pro .price-was { color: var(--ink-2); }
+.hp .paper .side.pro .side-note, .hp .paper .side.free .side-tag, .hp .paper .unlock-head .vlabel { color: var(--ink-2); }
 .hp .paper .unlock { background: var(--surface); }
 .hp .paper .side.pro { background: var(--paper-2); }
 .hp .paper .locked { min-height: 0; }

@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { EMPTY_BRAND, type AgencyBrand } from "../branding";
 import type { KiwifyEvent } from "./kiwify";
 import type { StripeEventData } from "./stripe";
 import type { Account, BillingStore, ConsumeResult, PaymentRecord, Subscription, UsageSnapshot } from "./types";
@@ -16,6 +17,7 @@ export class MemoryBillingStore implements BillingStore {
   private kiwify = new Map<string, { e: KiwifyEvent; processed: boolean; seq: number }>();
   /** conta|host -> ids das verificações silenciadas */
   private muted = new Map<string, Set<string>>();
+  private brands = new Map<string, AgencyBrand>();
 
   async createAccount(email: string, apiKeyHash: string): Promise<Account> {
     if (await this.findAccountByEmail(email)) throw new Error("E-mail já cadastrado");
@@ -40,6 +42,43 @@ export class MemoryBillingStore implements BillingStore {
     if (existing) {
       existing.email = email;
       return strip(existing);
+    }
+    const byEmail = [...this.accounts.values()].find((a) => a.email.toLowerCase() === email.toLowerCase());
+    if (byEmail && byEmail.id !== id) {
+      const oldId = byEmail.id;
+      this.accounts.delete(oldId);
+      const relinked = { ...byEmail, id, email };
+      this.accounts.set(id, relinked);
+      for (const s of this.subs.values()) if (s.accountId === oldId) s.accountId = id;
+      for (const p of this.payments.values()) if (p.accountId === oldId) p.accountId = id;
+      const prefix = `${oldId}|`;
+      for (const [k, v] of [...this.muted.entries()]) {
+        if (k.startsWith(prefix)) {
+          this.muted.delete(k);
+          this.muted.set(`${id}|${k.slice(prefix.length)}`, v);
+        }
+      }
+      const oldBrand = this.brands.get(oldId);
+      if (oldBrand) {
+        this.brands.delete(oldId);
+        this.brands.set(id, oldBrand);
+      }
+      const oldSubj = `acc:${oldId}`;
+      const newSubj = `acc:${id}`;
+      for (const [k, u] of [...this.usage.entries()]) {
+        if (k.startsWith(`${oldSubj}|`)) {
+          const period = k.slice(oldSubj.length + 1);
+          const targetKey = `${newSubj}|${period}`;
+          const cur = this.usage.get(targetKey);
+          this.usage.delete(k);
+          this.usage.set(targetKey, {
+            period,
+            audits: (cur?.audits ?? 0) + u.audits,
+            domains: [...new Set([...(cur?.domains ?? []), ...u.domains])],
+          });
+        }
+      }
+      return strip(relinked);
     }
     const acc = { id, email, createdAt: new Date(), apiKeyHash: null };
     this.accounts.set(id, acc);
@@ -155,6 +194,16 @@ export class MemoryBillingStore implements BillingStore {
   }
   async unmuteIssue(accountId: string, siteHost: string, checkId: string) {
     this.muted.get(`${accountId}|${siteHost}`)?.delete(checkId);
+  }
+
+  async getBrand(accountId: string): Promise<AgencyBrand> {
+    return this.brands.get(accountId) ?? { ...EMPTY_BRAND };
+  }
+
+  async setBrand(accountId: string, brand: AgencyBrand): Promise<AgencyBrand> {
+    const saved = { ...brand };
+    this.brands.set(accountId, saved);
+    return saved;
   }
 }
 

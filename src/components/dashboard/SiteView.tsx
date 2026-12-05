@@ -4,6 +4,7 @@ import { Report } from "@/components/report/Report";
 import { diffAudits } from "@/lib/history/diff";
 import type { AuditRow, SiteRow } from "@/lib/history/save";
 import { getBilling } from "@/lib/billing";
+import { EMPTY_BRAND } from "@/lib/branding";
 import { mutedIdsFor, reportForOwner } from "@/lib/billing/muted-site";
 import { PLANS } from "@/lib/billing/plans";
 import { PRICES_USD } from "@/lib/billing/prices-usd";
@@ -11,7 +12,7 @@ import { href } from "@/lib/i18n";
 import type { Lang } from "@/lib/lang";
 import { applyFixAccess } from "@/lib/plan-features";
 import { getCurrentUser } from "@/lib/supabase/server";
-import { AuditForm, BrandPrint, DeleteSiteButton, SiteToggles } from "./components";
+import { AuditForm, BrandPrint, DeleteSiteButton, ShareReportButton, SiteToggles } from "./components";
 import { Delta, fmtDate, hostOf, scoreTone } from "./format";
 import { planOf } from "./plan";
 
@@ -140,6 +141,9 @@ export async function SiteView({ id, lang }: { id: string; lang: Lang }) {
   }
   // Mesma lista de silenciados nos dois lados da comparação
   const comparison = last && prev ? diffAudits(prev.report, last.report, await mutedIdsFor(getBilling(), user.id, last.report.url)) : null;
+  const initialBrand = PLANS[plan].limits.whiteLabel
+    ? await getBilling().getBrand(user.id).catch(() => EMPTY_BRAND)
+    : EMPTY_BRAND;
 
   return (
     <section>
@@ -219,9 +223,10 @@ export async function SiteView({ id, lang }: { id: string; lang: Lang }) {
             </div>
           )}
 
-          {PLANS[plan].limits.whiteLabel && <BrandPrint site={hostOf(site.url)} date={fmtDate(last.created_at, lang)} lang={lang} />}
+          {PLANS[plan].limits.whiteLabel && <BrandPrint site={hostOf(site.url)} date={fmtDate(last.created_at, lang)} initialBrand={initialBrand} lang={lang} />}
 
           <div className="export-csv no-print">
+            <ShareReportButton auditId={last.id} initialToken={last.share_token ?? null} lang={lang} />
             {PLANS[plan].limits.csvExport ? (
               <>
                 <a className="btn btn-ghost btn-auto" href={`/api/audits/${last.id}/export.csv?lang=${lang}`} download>

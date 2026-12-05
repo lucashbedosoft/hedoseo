@@ -1,3 +1,4 @@
+import type { AgencyBrand } from "../branding";
 import type { KiwifyEvent } from "./kiwify";
 import type { StripeEventData } from "./stripe";
 import type { BillingInterval, PaidPlanId } from "./plans";
@@ -140,4 +141,8 @@ export interface BillingStore {
   muteIssue(accountId: string, siteHost: string, checkId: string): Promise<void>;
   /** Volta a mostrar o aviso. Idempotente: tirar o que não está silenciado não é erro. */
   unmuteIssue(accountId: string, siteHost: string, checkId: string): Promise<void>;
+
+  /** Marca branca da agência (nome, contato e logo opcional). */
+  getBrand(accountId: string): Promise<AgencyBrand>;
+  setBrand(accountId: string, brand: AgencyBrand): Promise<AgencyBrand>;
 }

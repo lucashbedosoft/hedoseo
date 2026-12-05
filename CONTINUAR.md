@@ -10,11 +10,8 @@ Para qualquer IA (Gemini, ChatGPT, Claude, Cursor): leia AGENTS.md antes de tudo
 - Checks da auditoria ficam em src/lib/checks; texto em inglês em en.ts; correção em src/lib/fixes; peso em loss.ts. Mudou o motor? Suba ENGINE_VERSION.
 
 ## Próximos passos, em ordem
-1. Corrigir conta apagada e recriada com o mesmo e-mail (ver Pendente).
-2. Link público para compartilhar o relatório (token + migração).
-3. Marca da agência salva no servidor, com logo no PDF.
-4. Comparar o site com um concorrente na mesma auditoria.
-5. Grafo de links internos.
+1. Comparar o site com um concorrente na mesma auditoria.
+2. Grafo de links internos.
 
 ## Feito recentemente
 - Prévia grátis com o que a conta libera; segredo do cron em tempo constante (#44).
@@ -23,13 +20,13 @@ Para qualquer IA (Gemini, ChatGPT, Claude, Cursor): leia AGENTS.md antes de tudo
 - Checks novos: `schema-faq-not-visible`, `schema-structure-invalid`, `llms-txt-broken-links`, `ai-question-unanswered`; ENGINE_VERSION 4 (#47).
 - Auditoria de código (#48): cadastro com e-mail confirmado quando há compra pendente ou e-mail de admin; cron limitado por plano, 8×80 sem PageSpeed; alerta só compara reauditorias agendadas; Stripe ignora evento velho de assinatura encerrada; cancelar Kiwify → 409; 1 e-mail por leadToken; checkout MP morto removido.
 - Lacunas vs concorrentes (#49): páginas com mais problemas, CSV `?by=page`, PDF com marca da agência (texto, salvo no localStorage).
+- Conta apagada no Auth e recriada com o mesmo e-mail religada automaticamente em `ensureAccount` (com `ON UPDATE CASCADE` nas FKs de `accounts`).
+- Link público para compartilhar relatório (`/relatorio/[token]` e `/en/report/[token]`, controle no painel).
+- Marca da agência salva no servidor (`accounts.brand_name`, `brand_contact`, `brand_logo` até 120 KB) com logo no PDF e no link compartilhado.
+- Contraste de rótulos cinza sobre superfícies coloridas corrigido em `/precos` (`hedo.css`).
 
 ## Pendente
-- Conta apagada no Supabase e recriada com o mesmo e-mail trava (`accounts.email` único). Não usar FK com cascade: apagaria assinaturas e pagamentos. Opção: no `ensureAccount`, em conflito de e-mail com id órfão, religar o id.
-- Link público do relatório (precisa token + migração e cuidado com dados do cliente).
-- Logo no PDF white-label (CSP + storage); marca salva no servidor, não só no navegador.
 - Comparar com concorrente e grafo de links internos.
-- Rótulo cinza sobre cor em /precos (contraste baixo apontado pelo impeccable).
 - Nada de nome de autor/CNPJ: decisão do dono.
 
 ## Infra

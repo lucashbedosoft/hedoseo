@@ -26,6 +26,8 @@ export interface AuditRow {
   warning_count: number;
   notice_count: number;
   report: AuditReport;
+  share_token?: string | null;
+  shared_at?: string | null;
   created_at: string;
 }
 

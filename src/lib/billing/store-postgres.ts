@@ -1,4 +1,5 @@
 import postgres from "postgres";
+import { EMPTY_BRAND, type AgencyBrand } from "../branding";
 import { parseDatabaseUrl } from "@/lib/db/parse-url";
 import type { KiwifyEvent, KiwifyKind } from "./kiwify";
 import { reviveStripeEvent, type StripeEventData } from "./stripe";
@@ -81,11 +82,55 @@ export class PostgresBillingStore implements BillingStore {
     return r ? toAccount(r as never) : null;
   }
   async ensureAccount(id: string, email: string) {
-    const [r] = await this.sql`
-      insert into accounts (id, email) values (${id}, ${email})
-      on conflict (id) do update set email = excluded.email
-      returning id, email, created_at`;
-    return toAccount(r as never);
+    return this.sql.begin(async (tx) => {
+      const q = tx as unknown as Sql;
+      const [byId] = await q`select id, email, created_at from accounts where id = ${id}`;
+      if (byId) {
+        if (byId.email !== email) {
+          const [updated] = await q`
+            update accounts set email = ${email} where id = ${id} returning id, email, created_at`;
+          return toAccount(updated as never);
+        }
+        return toAccount(byId as never);
+      }
+
+      const [byEmail] = await q`
+        select id, email, created_at from accounts where lower(email) = lower(${email}) limit 1`;
+      if (byEmail && byEmail.id !== id) {
+        const [reg] = await q<{ t: string | null }[]>`select to_regclass('auth.users')::text as t`;
+        if (reg?.t) {
+          const [live] = await q`select 1 from auth.users where id = ${byEmail.id} limit 1`;
+          if (live) {
+            throw new Error("Conta ativa já existe com este e-mail");
+          }
+        }
+        // Conta órfã (usuário apagado no Auth e recriado com o mesmo e-mail): religa o id preservando assinaturas, pagamentos e histórico.
+        const [relinked] = await q`
+          update accounts set id = ${id}, email = ${email} where id = ${byEmail.id}
+          returning id, email, created_at`;
+        const [eventsTbl] = await q<{ t: string | null }[]>`select to_regclass('public.events')::text as t`;
+        if (eventsTbl?.t) {
+          await q`update events set account_id = ${id} where account_id = ${byEmail.id}`;
+        }
+        const oldSubj = `acc:${byEmail.id}`;
+        const newSubj = `acc:${id}`;
+        await q`
+          insert into usage (subject, period, audits, domains)
+          select ${newSubj}, period, audits, domains
+          from usage where subject = ${oldSubj}
+          on conflict (subject, period) do update set
+            audits = usage.audits + excluded.audits,
+            domains = (select coalesce(array_agg(distinct d), '{}') from unnest(usage.domains || excluded.domains) as d)`;
+        await q`delete from usage where subject = ${oldSubj}`;
+        return toAccount(relinked as never);
+      }
+
+      const [r] = await q`
+        insert into accounts (id, email) values (${id}, ${email})
+        on conflict (id) do update set email = excluded.email
+        returning id, email, created_at`;
+      return toAccount(r as never);
+    });
   }
   async setApiKeyHash(accountId: string, hash: string) {
     await this.sql`update accounts set api_key_hash = ${hash} where id = ${accountId}`;
@@ -268,5 +313,32 @@ export class PostgresBillingStore implements BillingStore {
   async unmuteIssue(accountId: string, siteHost: string, checkId: string) {
     await this.sql`
       delete from muted_issues where account_id = ${accountId} and site_host = ${siteHost} and check_id = ${checkId}`;
+  }
+
+  async getBrand(accountId: string): Promise<AgencyBrand> {
+    const [r] = await this.sql<{ brand_name: string | null; brand_contact: string | null; brand_logo: string | null }[]>`
+      select brand_name, brand_contact, brand_logo from accounts where id = ${accountId}`;
+    if (!r) return { ...EMPTY_BRAND };
+    return {
+      name: r.brand_name ?? "",
+      contact: r.brand_contact ?? "",
+      logo: r.brand_logo ?? null,
+    };
+  }
+
+  async setBrand(accountId: string, brand: AgencyBrand): Promise<AgencyBrand> {
+    const [r] = await this.sql<{ brand_name: string | null; brand_contact: string | null; brand_logo: string | null }[]>`
+      update accounts
+      set brand_name = ${brand.name || null},
+          brand_contact = ${brand.contact || null},
+          brand_logo = ${brand.logo ?? null}
+      where id = ${accountId}
+      returning brand_name, brand_contact, brand_logo`;
+    if (!r) return { ...EMPTY_BRAND };
+    return {
+      name: r.brand_name ?? "",
+      contact: r.brand_contact ?? "",
+      logo: r.brand_logo ?? null,
+    };
   }
 }
