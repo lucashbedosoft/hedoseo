@@ -274,8 +274,11 @@
   .next{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;align-items:start;margin-top:40px;padding:30px;background:var(--card);border:1px solid var(--rule-2)}
   .next h3{font:300 clamp(24px,2.6vw,30px)/1.2 var(--display)}
   .next p{margin-top:10px;font-size:15.5px;color:var(--fg-2)}
-  .next p.advice{color:var(--fg)}
-  .next p.advice a{color:var(--fg);font-weight:700}
+  .next .unlock{margin-top:18px;display:grid;gap:12px;list-style:none;padding:0;border:0;background:none}
+  .next .unlock li{display:grid;grid-template-columns:20px 1fr;gap:10px;font-size:15px;line-height:1.45;color:var(--fg-2)}
+  .next .unlock b{color:var(--fg)}
+  .next .unlock svg{width:20px;height:20px;margin-top:1px;fill:none;stroke:var(--fg);stroke-width:2}
+  .next .unlock li.paid svg{stroke:var(--fg-2)}
   .next label{display:block;font:700 12px/1.3 var(--body);letter-spacing:.14em;text-transform:uppercase}
   .next .field{margin-top:10px;background:#fff;border-color:var(--rule-2)}
   .next .field input{color:var(--ink)}
@@ -1073,10 +1076,16 @@ window.HEDO_T = {
     others: 'We also found',
     othersNote: 'The explanation and affected pages of each one are in your free account.',
     tips: 'Tips (don\'t count toward the score)',
-    nextTitleMore: 'The full list, with the affected pages of each issue, is in your free account.',
+    nextTitleMore: 'See the full report in your free account.',
     nextTitleAll: 'Keep an eye on your site for free.',
-    nextCopy: 'Create a free account with your email: you see every detail, get 5 audits a month and receive a summary of this check.',
-    advicePlans: 'See plans',
+    nextCopy: 'All it takes is your email. Once you are in, we run this check again and save it to your history.',
+    /* [title, detail, paid plans only?] */
+    unlock: price => [
+      ['Every issue,', 'each with the affected pages.', false],
+      ['How to fix each one,', 'in plain language. The ready-made fix, with code to paste, comes with paid plans.', false],
+      ['Audit history,', 'to compare before and after. 5 audits a month.', false],
+      ['Weekly re-audit,', 'with an email alert when something gets worse. On paid plans, from ' + price + '.', true],
+    ],
     emailLabel: 'Your email',
     emailPh: 'you@company.com',
     create: 'Create free account',
@@ -1264,6 +1273,7 @@ window.HEDO_T = {
       '<b aria-hidden="true">' + score + '<small>' + R.of100 + '</small></b></div>' + (big ? '<span class="verdict">' + esc(T.verdict(score)) + '</span>' : '');
   }
   const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+  const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>';
 
   function render(r) {
     const host = (() => { try { return new URL(r.url).hostname; } catch { return r.url; } })();
@@ -1303,8 +1313,9 @@ window.HEDO_T = {
           '<span class="d">' + esc(i.detail) + '</span></span></li>').join('') + '</ul>'
       : '';
     const L = r.locked || { issues: 0 };
-    const advice = r.planAdvice && r.planAdvice.headline
-      ? '<p class="advice">' + esc(r.planAdvice.headline) + ' <a href="' + T.plansHref + '">' + R.advicePlans + '</a></p>' : '';
+    // o que a conta grátis libera; os itens pagos dizem que são pagos e o preço vem de T.view (plans.ts)
+    const unlock = R.unlock(T.view.starter.month[0] + T.view.starter.month[1]).map(u =>
+      '<li' + (u[2] ? ' class="paid"' : '') + '>' + (u[2] ? LOCK : CHECK) + '<span><b>' + esc(u[0]) + '</b> ' + esc(u[1]) + '</span></li>').join('');
 
     out.innerHTML =
       '<div class="rep-head"><div><p class="eyebrow">' + R.eyebrow + '</p><h2>' + esc(host) + '</h2>' +
@@ -1316,7 +1327,7 @@ window.HEDO_T = {
       geo +
       (others ? '<p class="rep-sub">' + R.others + '</p><p class="rep-sub-note">' + R.othersNote + '</p><ul class="rows">' + others + '</ul>' : '') +
       (tips ? '<p class="rep-sub">' + R.tips + '</p><ul class="rows">' + tips + '</ul>' : '') +
-      '<div class="next"><div><h3>' + (L.issues ? R.nextTitleMore : R.nextTitleAll) + '</h3><p>' + R.nextCopy + '</p>' + advice + '</div>' +
+      '<div class="next"><div><h3>' + (L.issues ? R.nextTitleMore : R.nextTitleAll) + '</h3><p>' + R.nextCopy + '</p><ul class="unlock">' + unlock + '</ul></div>' +
       '<form class="lead" novalidate><label for="lead-email">' + R.emailLabel + '</label>' +
       '<div class="field"><input id="lead-email" type="email" inputmode="email" autocomplete="email" placeholder="' + R.emailPh + '" required>' +
       '<button class="btn btn-ink" type="submit">' + R.create + '</button></div>' +
