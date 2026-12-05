@@ -3,7 +3,7 @@ import { planOf } from "@/components/dashboard/plan";
 import { getBilling } from "@/lib/billing";
 import { reportForOwner } from "@/lib/billing/muted-site";
 import { PLANS } from "@/lib/billing/plans";
-import { reportToCsv } from "@/lib/export/csv";
+import { pagesToCsv, reportToCsv } from "@/lib/export/csv";
 import type { AuditRow } from "@/lib/history/save";
 import { langOf } from "@/lib/lang";
 import { getCurrentUser } from "@/lib/supabase/server";
@@ -18,10 +18,12 @@ const MSG = {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Baixa os problemas de uma auditoria em CSV (uma linha por problema e URL). Só o dono, só planos pagos. */
+/** Baixa os problemas de uma auditoria em CSV (uma linha por problema e URL, ou por página com ?by=page). Só o dono, só planos pagos. */
 export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const { id } = await ctx.params;
-  const lang = langOf(new URL(req.url).searchParams.get("lang"));
+  const params = new URL(req.url).searchParams;
+  const lang = langOf(params.get("lang"));
+  const byPage = params.get("by") === "page";
   const m = MSG[lang];
   const { supabase, user } = await getCurrentUser();
   if (!supabase || !user) return NextResponse.json({ error: m.auth }, { status: 401 });
@@ -47,10 +49,10 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
     // mantém "site"
   }
   const day = new Date(audit.created_at).toISOString().slice(0, 10);
-  return new NextResponse(reportToCsv(report, lang), {
+  return new NextResponse(byPage ? pagesToCsv(report, lang) : reportToCsv(report, lang), {
     headers: {
       "content-type": "text/csv; charset=utf-8",
-      "content-disposition": `attachment; filename="hedoseo-${host}-${day}.csv"`,
+      "content-disposition": `attachment; filename="hedoseo-${host}-${day}${byPage ? (lang === "en" ? "-pages" : "-paginas") : ""}.csv"`,
       "cache-control": "no-store",
     },
   });
