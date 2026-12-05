@@ -6,7 +6,7 @@ import { PricingView } from "@/app/(pt)/precos/PricingView";
 
 export const metadata: Metadata = {
   title: "SEO tool plans and pricing",
-  description: `Hedoseo pricing: free to start, and from $${PRICES_USD.starter.month} a month, ready-made fixes and AI prompts for every SEO issue. Billed in US dollars through Stripe, monthly or annual, with 7 days to cancel for a refund.`,
+  description: `Hedoseo pricing: free to start, and from $${PRICES_USD.starter.month}/month for a ready-made fix for every SEO issue. Billed in USD, 7-day refund.`,
   alternates: { canonical: "/en/pricing", languages: languageAlternatesEn("/en/pricing") },
   openGraph: { ...ogBase("en"), url: "/en/pricing", title: "Plans and pricing | Hedoseo" },
 };
