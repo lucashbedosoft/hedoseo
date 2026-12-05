@@ -20,8 +20,9 @@ export async function GET(req: Request) {
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? process.env.APP_URL ?? new URL(req.url).origin;
   const results = await runReauditBatch(createSupabaseAdmin(), {
     appUrl,
-    maxSites: 40,
-    concurrency: 4,
+    // 8 em paralelo (quase tudo é espera de rede): com 50 s por site e início até 220 s, cabem ~40 por dia
+    maxSites: 80,
+    concurrency: 8,
     budgetMs: 270_000,
   });
   return NextResponse.json({

@@ -24,16 +24,20 @@ export async function saveLead(input: { email: string; url: string | null; lang:
     return { saved: false, emailed: false };
   }
   const s = input.summary;
+  const summaryJson = s ? sql.json(JSON.parse(JSON.stringify(s))) : null;
   try {
-    const recent = await sql`
-      select 1 from hedoseo_leads where email = ${input.email} and emailed_at > now() - interval '1 day' limit 1`;
+    // Um e-mail por endereço por dia e um por resumo assinado (leadToken): sem isso, o formulário serviria
+    // para lotar a caixa de alguém ou para mandar o mesmo relatório para mil endereços.
+    const sent = await sql`
+      select 1 from hedoseo_leads where emailed_at is not null and (
+        (email = ${input.email} and emailed_at > now() - interval '1 day') or summary = ${summaryJson}
+      ) limit 1`;
     const [row] = await sql<{ id: number }[]>`
       insert into hedoseo_leads (email, url, lang, score, summary)
-      values (${input.email}, ${s?.url ?? input.url}, ${input.lang}, ${s?.score ?? null}, ${s ? sql.json(JSON.parse(JSON.stringify(s))) : null})
+      values (${input.email}, ${s?.url ?? input.url}, ${input.lang}, ${s?.score ?? null}, ${summaryJson})
       returning id`;
 
-    // Um e-mail por endereço por dia, no máximo: evita usar o formulário para lotar a caixa de alguém.
-    if (!s || recent.length > 0) return { saved: true, emailed: false };
+    if (!s || sent.length > 0) return { saved: true, emailed: false };
     const msg = buildLeadEmail(s, SITE_URL);
     const emailed = await Promise.race([
       sendEmail({ to: input.email, ...msg }).catch(() => false),

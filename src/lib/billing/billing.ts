@@ -2,7 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import type { KiwifyEvent } from "./kiwify";
 import type { StripeEventData } from "./stripe";
 import type { MercadoPagoClient, MpPreapproval } from "./mercadopago";
-import { isPaidPlan, pixDaysFor, PLAN_RANK, PLANS, priceFor, type BillingInterval, type PaidPlanId, type Plan } from "./plans";
+import { isPaidPlan, pixDaysFor, PLAN_RANK, PLANS, priceFor, type Plan } from "./plans";
 import type { Account, BillingStore, ConsumeResult, Subject, Subscription, SubscriptionStatus } from "./types";
 import { subjectKey } from "./types";
 
@@ -85,12 +85,6 @@ export function createBilling(deps: BillingDeps) {
   function requireMp(): MercadoPagoClient {
     if (!deps.mp) throw new BillingError("Pagamentos não configurados (MERCADOPAGO_ACCESS_TOKEN ausente)", 503, "Payments aren't set up yet. Try again later.");
     return deps.mp;
-  }
-
-  function requirePrice(plan: PaidPlanId, interval: BillingInterval): number {
-    const price = priceFor(plan, interval);
-    if (price === null) throw new BillingError(`O plano ${PLANS[plan].name} não tem pagamento anual`, 400, `The ${plan === "agency" ? "Agency" : PLANS[plan].name} plan has no annual billing`);
-    return price;
   }
 
   /** Plano vigente: o melhor entre as assinaturas com período pago ainda válido. */
@@ -199,6 +193,11 @@ export function createBilling(deps: BillingDeps) {
     let sub = await store.findSubscriptionByPreapproval(key);
     if (sub && sub.accountId !== accountId) return `assinatura ${sub.id} é de outra conta`;
     const t = now().getTime();
+    // Já encerrada: um evento velho que chega atrasado (o Stripe não garante a ordem e reenvia por dias)
+    // não pode reativá-la. Assinar de novo cria outro sub_..., que não cai aqui.
+    if (sub && sub.status === "cancelled" && sub.currentPeriodEnd && sub.currentPeriodEnd.getTime() <= t) {
+      return `${ev.eventType}: assinatura ${sub.id} já encerrada; evento ignorado`;
+    }
 
     if (ev.kind === "deleted") {
       if (!sub) return `${ev.eventType}: nenhuma assinatura local para ${ev.subscriptionId}`;
@@ -318,6 +317,12 @@ export function createBilling(deps: BillingDeps) {
       return { handled: true, detail };
     },
 
+    /** Há compra da Kiwify ou do Stripe esperando por este e-mail? Então o cadastro precisa provar que o e-mail é da pessoa. */
+    async hasPendingPurchase(emailRaw: string): Promise<boolean> {
+      const email = emailRaw.trim().toLowerCase();
+      return (await store.listPendingKiwifyEvents(email)).length > 0 || (await store.listPendingStripeEvents(email)).length > 0;
+    },
+
     /** Assinatura do Stripe da conta (para abrir o portal de cobrança): a vigente, ou a mais recente. */
     async findStripeSubscription(accountId: string): Promise<{ subscription: Subscription; stripeSubscriptionId: string } | null> {
       const mine = (await store.listSubscriptions(accountId)).filter((x) => x.mpPreapprovalId?.startsWith("stripe:"));
@@ -414,58 +419,12 @@ export function createBilling(deps: BillingDeps) {
       };
     },
 
-    /** Cartão recorrente: cria a preapproval e devolve o link do checkout do Mercado Pago. */
-    async startCardCheckout(
-      accountId: string,
-      plan: PaidPlanId,
-      payerEmail: string,
-      interval: BillingInterval = "month",
-      /** idioma da página de volta do Mercado Pago */
-      lang: "pt" | "en" = "pt",
-    ) {
-      const mp = requireMp();
-      const amountBRL = requirePrice(plan, interval);
-      const sub = await store.createSubscription({ accountId, plan, method: "card", interval });
-      const pre = await mp.createPreapproval({
-        reason: `Hedoseo ${PLANS[plan].name} (${interval === "year" ? "anual" : "mensal"})`,
-        amountBRL,
-        frequencyMonths: interval === "year" ? 12 : 1,
-        payerEmail,
-        externalReference: externalRefFor(sub.id),
-        backUrl: `${config.appUrl}${lang === "en" ? "/en/subscription/return" : "/assinatura/retorno"}`,
-      });
-      await store.updateSubscription(sub.id, { mpPreapprovalId: pre.id });
-      if (!pre.init_point) throw new BillingError("Mercado Pago não devolveu o link de checkout", 502, "Mercado Pago didn't return a checkout link. Try again.");
-      return { subscriptionId: sub.id, checkoutUrl: pre.init_point };
-    },
-
-    /** Pix: cobrança avulsa que libera 30 dias (mensal) ou 365 dias (anual) ao ser aprovada. */
-    async startPixPayment(accountId: string, plan: PaidPlanId, payerEmail: string, interval: BillingInterval = "month") {
-      const mp = requireMp();
-      const amountBRL = requirePrice(plan, interval);
-      const subs = await store.listSubscriptions(accountId);
-      const sub =
-        subs.find((s) => s.method === "pix" && s.plan === plan && s.interval === interval) ??
-        (await store.createSubscription({ accountId, plan, method: "pix", interval }));
-      const payment = await mp.createPixPayment({
-        description: `Hedoseo ${PLANS[plan].name} (${pixDaysFor(interval)} dias)`,
-        amountBRL,
-        payerEmail,
-        externalReference: externalRefFor(sub.id),
-        // sem notification_url: o aviso chega pelo webhook do painel, que vem assinado
-      });
-      const td = payment.point_of_interaction?.transaction_data;
-      return {
-        subscriptionId: sub.id,
-        paymentId: String(payment.id),
-        amountBRL: payment.transaction_amount,
-        pix: { qrCode: td?.qr_code ?? null, qrCodeBase64: td?.qr_code_base64 ?? null, ticketUrl: td?.ticket_url ?? null },
-      };
-    },
-
     async cancel(accountId: string, subscriptionId: string) {
       const sub = await store.getSubscription(subscriptionId);
       if (!sub || sub.accountId !== accountId) throw new BillingError("Assinatura não encontrada", 404, "Subscription not found");
+      if (sub.mpPreapprovalId?.startsWith("kiwify:")) {
+        throw new BillingError("Esta assinatura é cobrada pela Kiwify: cancele pela Kiwify", 409, "This subscription is billed through Kiwify: cancel it on Kiwify");
+      }
       if (sub.mpPreapprovalId?.startsWith("stripe:")) {
         throw new BillingError(
           "Esta assinatura é cobrada pelo Stripe: cancele pelo portal de cobrança",

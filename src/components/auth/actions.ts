@@ -5,6 +5,8 @@ import { redirect } from "next/navigation";
 import { langOf } from "@/lib/lang";
 import { createSupabaseServer } from "@/lib/supabase/server";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
+import { getBilling } from "@/lib/billing";
+import { isAdminEmail } from "@/lib/metrics/compute";
 import { authErrorCode, type AuthCode } from "@/lib/supabase/auth-errors";
 import { AUTH_PATHS, authDestination, googleLoginEnabled } from "./paths";
 
@@ -52,6 +54,20 @@ function hasAdmin() {
   return Boolean(process.env.SUPABASE_SECRET_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY);
 }
 
+/**
+ * E-mail de admin ou com compra esperando o primeiro login: o cadastro passa pelo link de confirmação,
+ * senão quem cadastrar o e-mail de outra pessoa levaria o plano pago (ou o painel /admin) dela.
+ * Na dúvida (banco fora do ar), exige a confirmação.
+ */
+async function needsEmailProof(email: string): Promise<boolean> {
+  if (isAdminEmail(email)) return true;
+  try {
+    return await getBilling().hasPendingPurchase(email);
+  } catch {
+    return true;
+  }
+}
+
 export async function signIn(_prev: AuthState, form: FormData): Promise<AuthState> {
   const { dest, email, password } = readForm(form);
   const invalid = checkFields(email, password);
@@ -67,7 +83,7 @@ export async function signIn(_prev: AuthState, form: FormData): Promise<AuthStat
  * Cria a conta já confirmada e entra direto, sem depender de e-mail.
  * O remetente padrão do Supabase só manda poucos e-mails por hora e o link de confirmação
  * quebra quando é aberto em outro navegador, então o cadastro não passa mais por ele.
- * Sem a chave secreta no servidor, cai para o cadastro comum (com e-mail de confirmação).
+ * Sem a chave secreta no servidor, ou quando needsEmailProof pede, cai para o cadastro comum (com e-mail de confirmação).
  */
 export async function signUp(_prev: AuthState, form: FormData): Promise<AuthState> {
   const { lang, dest, email, password } = readForm(form);
@@ -77,7 +93,7 @@ export async function signUp(_prev: AuthState, form: FormData): Promise<AuthStat
   const supabase = await createSupabaseServer();
   if (!supabase) return done("unavailable");
 
-  if (hasAdmin()) {
+  if (hasAdmin() && !(await needsEmailProof(email))) {
     const { error } = await createSupabaseAdmin().auth.admin.createUser({
       email,
       password,
