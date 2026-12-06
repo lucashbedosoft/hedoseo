@@ -15,6 +15,7 @@ import {
   hasSessionCookie,
   normalizeUrl,
   parseSavedAudit,
+  prefilledSiteFromHash,
   runAudit,
   toggleWww,
   urlFromSearch,
@@ -397,6 +398,9 @@ export function AuditPage({ lang = "pt", children }: { lang?: Lang; children?: R
 
   const start = useCallback(
     async (url: string, competitorUrl?: string) => {
+      if (prefilledSiteFromHash(window.location.hash) || window.location.hash === "#exemplo") {
+        window.history.replaceState(null, "", window.location.pathname + window.location.search);
+      }
       setValue(displayHost(url));
       setState({ phase: "scanning", url });
       write("session", SAVED_AUDIT_KEY, null);
@@ -425,6 +429,18 @@ export function AuditPage({ lang = "pt", children }: { lang?: Lang; children?: R
     booted.current = true;
     setLastHost(read("local", LAST_HOST_KEY));
     setLoggedIn(hasSessionCookie(document.cookie));
+    const draft = prefilledSiteFromHash(window.location.hash);
+    if (draft) {
+      setValue(draft);
+      return;
+    }
+    if (window.location.hash === "#exemplo") {
+      let active = true;
+      void import("@/lib/sample-report").then(({ sampleReport }) => {
+        if (active) setState({ phase: "report", report: sampleReport(lang), isMock: true });
+      });
+      return () => { active = false; booted.current = false; };
+    }
     const fromLink = urlFromSearch(window.location.search);
     if (fromLink) {
       // tira o ?url= da barra: recarregar a página mostra o relatório guardado, não roda outra análise
@@ -466,7 +482,11 @@ export function AuditPage({ lang = "pt", children }: { lang?: Lang; children?: R
   }
 
   function reset() {
-    write("session", SAVED_AUDIT_KEY, null);
+    if (state.phase === "report" && state.isMock && window.location.hash === "#exemplo") {
+      window.history.replaceState(null, "", window.location.pathname);
+    } else {
+      write("session", SAVED_AUDIT_KEY, null);
+    }
     setState({ phase: "idle" });
   }
 

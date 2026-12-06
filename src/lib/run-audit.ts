@@ -192,6 +192,13 @@ export function urlFromSearch(search: string): string | null {
   return raw ? normalizeUrl(raw) : null;
 }
 
+/** A landing passa o endereço no fragmento, que não é enviado ao servidor na navegação. */
+export function prefilledSiteFromHash(hash: string): string | null {
+  const raw = new URLSearchParams(hash.replace(/^#/, "")).get("site");
+  const value = raw?.trim();
+  return value && value.length <= 2048 ? value : null;
+}
+
 /** Cookie de sessão do Supabase (não é httpOnly): diz, sem ir ao servidor, se há alguém logado neste navegador. */
 export function hasSessionCookie(cookie: string): boolean {
   return /(?:^|;\s*)sb-[^=;]+-auth-token(?:\.\d+)?=[^;]/.test(cookie);

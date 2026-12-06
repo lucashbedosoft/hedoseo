@@ -152,6 +152,8 @@
   .field input::placeholder{color:#a39c8e;opacity:1}
   .field input:focus{outline:none}
   .field .btn{min-height:56px}
+  .audit-links{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-top:12px}
+  .audit-links>a:not(.btn){font-size:14px;text-decoration:underline;text-underline-offset:3px}
   .assure{margin-top:14px;font-size:14px;color:var(--fg-2)}
   .msg{min-height:22px;margin-top:10px;font-size:14.5px;color:var(--fg)}
   .audit.busy .btn{opacity:.7;pointer-events:none}
@@ -587,11 +589,12 @@
           <label for="site">Website address</label>
           <div class="field">
             <input id="site" name="site" type="url" inputmode="url" placeholder="yoursite.com" autocomplete="url" autocapitalize="off" spellcheck="false" aria-describedby="site-assure site-msg" required>
-            <button class="btn btn-main" type="submit">Check for free
+            <button class="btn btn-main" type="submit">Free quick preview
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
             </button>
           </div>
-          <p class="assure" id="site-assure">Free quick preview · no sign-up · under a minute · up to 25 pages · the 3 most urgent issues. Want the full list with affected pages? Use the <a href="/en/audit">detailed free audit</a>.</p>
+          <div class="audit-links"><a class="btn btn-ghost" data-detailed-audit href="/en/audit">Free detailed audit</a><a href="/en/audit#exemplo">View sample report</a></div>
+          <p class="assure" id="site-assure">The preview shows the 3 most urgent issues across up to 25 pages. The detailed audit lists every issue found and the affected pages.</p>
           <p class="msg" id="site-msg" role="status" aria-live="polite"></p>
           <div class="err-slot"></div>
         </form>
@@ -947,11 +950,12 @@ Instructions:
         <label for="site-2">Website address</label>
         <div class="field">
           <input id="site-2" name="site" type="url" inputmode="url" placeholder="yoursite.com" autocomplete="url" autocapitalize="off" spellcheck="false" aria-describedby="site-2-assure site-2-msg" required>
-          <button class="btn btn-main" type="submit">Check for free
+          <button class="btn btn-main" type="submit">Free quick preview
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
           </button>
         </div>
-        <p class="assure" id="site-2-assure">Free quick preview · no sign-up · under a minute · up to 25 pages · the 3 most urgent issues. Want the full list with affected pages? Use the <a href="/en/audit">detailed free audit</a>.</p>
+        <div class="audit-links"><a class="btn btn-ghost" data-detailed-audit href="/en/audit">Free detailed audit</a><a href="/en/audit#exemplo">View sample report</a></div>
+          <p class="assure" id="site-2-assure">The preview shows the 3 most urgent issues across up to 25 pages. The detailed audit lists every issue found and the affected pages.</p>
         <p class="msg" id="site-2-msg" role="status" aria-live="polite"></p>
         <div class="err-slot"></div>
       </form>
@@ -1175,6 +1179,21 @@ window.HEDO_T = {
 
   /* ---------- todo link para a análise leva ao campo do endereço, pronto para digitar ---------- */
   const forms = $$('form.audit');
+  forms.forEach(form => {
+    const link = $('[data-detailed-audit]', form);
+    const input = $('input[name="site"]', form);
+    const path = link.getAttribute('href');
+    const syncLink = () => {
+      const address = input.value.trim();
+      link.href = address && address.length <= 2048
+        ? path + '#' + new URLSearchParams({ site: address })
+        : path;
+    };
+    input.addEventListener('input', syncLink);
+    link.addEventListener('click', syncLink);
+    window.addEventListener('pageshow', syncLink);
+    syncLink();
+  });
   $$('a[href="#' + forms[0].id + '"]').forEach(a => a.addEventListener('click', () => {
     setTimeout(() => $('input', forms[0]).focus({ preventScroll: true }), reduce ? 0 : 650);
   }));

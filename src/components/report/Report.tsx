@@ -72,7 +72,12 @@ const COPY = {
     covRobots: (n: number) => `${n} bloqueada(s) pelo robots.txt`,
     covStop: { limit: "parou no limite do plano", time: "parou pelo tempo máximo", complete: "leu todas as páginas encontradas" } as Record<string, string>,
     covSpeed: { field: "velocidade: dados reais do Chrome (CrUX)", lab: "velocidade: teste de laboratório (Lighthouse)", none: "sem medição de velocidade" } as Record<string, string>,
-    sample: "dados de exemplo",
+    sample: "Relatório de exemplo · site fictício",
+    checkSummary: (run: string, total: string) => `${run} de ${total} verificações concluídas`,
+    checkCount: (run: string) => `${run} verificações concluídas`,
+    skippedSpeed: (count: string) => `PageSpeed: ${count} verificações não executadas`,
+    failedChecks: (count: string) => `${count} verificações com falha`,
+    duration: (seconds: string) => `Duração: ${seconds} s`,
     seoScore: "Nota de SEO",
     geoMini: "Acesso técnico das IAs",
     losing: "Com os seus números, pode custar",
@@ -180,7 +185,12 @@ const COPY = {
     covRobots: (n: number) => `${n} blocked by robots.txt`,
     covStop: { limit: "stopped at the plan limit", time: "stopped at the time limit", complete: "read every page found" } as Record<string, string>,
     covSpeed: { field: "speed: real Chrome user data (CrUX)", lab: "speed: lab test (Lighthouse)", none: "no speed measurement" } as Record<string, string>,
-    sample: "sample data",
+    sample: "Sample report · fictional website",
+    checkSummary: (run: string, total: string) => `${run} of ${total} checks completed`,
+    checkCount: (run: string) => `${run} checks completed`,
+    skippedSpeed: (count: string) => `PageSpeed: ${count} checks skipped`,
+    failedChecks: (count: string) => `${count} checks failed`,
+    duration: (seconds: string) => `Duration: ${seconds} s`,
     seoScore: "SEO score",
     geoMini: "Technical AI access",
     losing: "With your numbers, it may cost",
@@ -742,6 +752,17 @@ export function Report({
               {!!cov?.failed && <li>{t.covFailed(cov.failed)}</li>}
               {!!cov?.blockedByRobots && <li>{t.covRobots(cov.blockedByRobots)}</li>}
               {cov?.speedSource && <li>{t.covSpeed[cov.speedSource]}</li>}
+              {!isMock && report.checksRun !== undefined && (
+                <li>{report.checksTotal === undefined
+                  ? t.checkCount(t.num(report.checksRun))
+                  : t.checkSummary(t.num(report.checksRun), t.num(report.checksTotal))}</li>
+              )}
+              {!isMock && report.pageSpeed === false && report.checksTotal !== undefined && report.checksRun !== undefined &&
+                report.checksTotal > report.checksRun + (report.checksFailed ?? 0) && (
+                  <li>{t.skippedSpeed(t.num(report.checksTotal - report.checksRun - (report.checksFailed ?? 0)))}</li>
+              )}
+              {!isMock && !!report.checksFailed && <li>{t.failedChecks(t.num(report.checksFailed))}</li>}
+              {!isMock && report.durationMs !== undefined && <li>{t.duration(t.num(Math.round(report.durationMs / 1000)))}</li>}
               {isMock && <li>{t.sample}</li>}
             </ul>
             {showHead && actions && <div className="r-actions no-print">{actions}</div>}

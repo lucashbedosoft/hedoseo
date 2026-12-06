@@ -30,16 +30,18 @@ export function byPriority(a: Issue, b: Issue, htmlPages = 0): number {
 }
 
 /** Roda os checks sobre um crawl já feito (separado para facilitar testes). */
-export async function runChecks(crawl: CrawlResult, checks: Check[] = ALL_CHECKS, lang: Lang = "pt"): Promise<Issue[]> {
+export async function runChecks(crawl: CrawlResult, checks: Check[] = ALL_CHECKS, lang: Lang = "pt", failed?: Set<string>): Promise<Issue[]> {
   const htmlPages = crawl.pages.filter((p) => p.isHtml && p.fetch.status >= 200 && p.fetch.status < 300);
   const ctx = { crawl, htmlPages, lang };
   const issues: Issue[] = [];
   for (const check of checks) {
+    if (!crawl.pageSpeed && PAGESPEED_CHECK_IDS.has(check.id)) continue;
     try {
       const issue = toIssue(check, await check.run(ctx), lang);
       if (issue) issues.push(issue);
     } catch (err) {
       // Um check com bug não derruba a auditoria inteira
+      failed?.add(check.id);
       console.error(`[audit] check ${check.id} falhou`, err);
     }
   }
@@ -263,6 +265,7 @@ export function buildReport(crawl: CrawlResult, rawIssues: Issue[], business: Bu
     issues,
     ...(total && { loss: total }),
     checksRun: countChecksRun(crawl),
+    checksTotal: ALL_CHECKS.length,
     engineVersion: ENGINE_VERSION,
     pageSpeed: !!crawl.pageSpeed,
     geo: buildGeo(crawl, lang),
@@ -283,6 +286,15 @@ export async function runAudit(
   business: BusinessInput = {},
   lang: Lang = "pt",
 ): Promise<AuditReport> {
+  const started = Date.now();
   const crawl = await crawlSite(url, { pageSpeedLocale: lang === "en" ? "en" : "pt_BR", ...options });
-  return buildReport(crawl, await runChecks(crawl, ALL_CHECKS, lang), business, lang);
+  const failed = new Set<string>();
+  const issues = await runChecks(crawl, ALL_CHECKS, lang, failed);
+  const report = buildReport(crawl, issues, business, lang);
+  return {
+    ...report,
+    checksRun: countChecksRun(crawl) - failed.size,
+    checksFailed: failed.size,
+    durationMs: Date.now() - started,
+  };
 }

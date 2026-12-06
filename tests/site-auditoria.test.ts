@@ -6,6 +6,7 @@ import {
   normalizeUrl,
   parseRetryAfter,
   parseSavedAudit,
+  prefilledSiteFromHash,
   runAudit,
   safeInternalPath,
   toggleWww,
@@ -135,6 +136,15 @@ describe("utilitários", () => {
     expect(urlFromSearch("?url=exemplo.com.br")).toBe("https://exemplo.com.br/");
     expect(urlFromSearch("?url=javascript%3Aalert(1)")).toBeNull();
     expect(urlFromSearch("?x=1")).toBeNull();
+  });
+
+  it("preserva o endereço da home no fragmento sem iniciar uma auditoria", () => {
+    const draft = "www.exemplo.com.br/página?a=1&b=2";
+    const hash = "#" + new URLSearchParams({ site: draft });
+    expect(prefilledSiteFromHash(hash)).toBe(draft);
+    expect(prefilledSiteFromHash("#exemplo")).toBeNull();
+    expect(prefilledSiteFromHash("#site=%20")).toBeNull();
+    expect(urlFromSearch(hash)).toBeNull();
   });
 
   it("parseSavedAudit valida idioma e formato", () => {
