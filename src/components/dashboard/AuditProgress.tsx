@@ -11,7 +11,9 @@ const COPY = {
     improvedPages: "Páginas com menos problemas", regressedPages: "Páginas com mais problemas",
     scope: (before: number, after: number, common: number) =>
       `${before} páginas lidas antes, ${after} agora e ${common} em ambas as auditorias.`,
-    noScope: "O histórico ainda não tem os endereços das páginas lidas nas duas auditorias.",
+    noScope: "Este histórico ainda não permite comparar página por página. A evolução da nota e dos problemas aparece abaixo.",
+    partialScope: (common: number) => `A auditoria antiga guardou uma amostra de páginas. A comparação usa as ${common} que também foram lidas na outra auditoria.`,
+    emptyScope: "Nenhuma página em comum pôde ser confirmada nos relatórios salvos.",
     checkScope: "As verificações mudaram ou tiveram falhas. A comparação por página ficará disponível após duas auditorias comparáveis.",
     unverifiedHelp: "Esses problemas deixaram de aparecer. Para confirmar a correção, a próxima auditoria precisa verificar as mesmas páginas e os mesmos pontos.",
     empty: "As páginas lidas nas duas auditorias mantiveram a mesma quantidade de problemas nas verificações comparáveis.",
@@ -24,7 +26,9 @@ const COPY = {
     improvedPages: "Pages with fewer issues", regressedPages: "Pages with more issues",
     scope: (before: number, after: number, common: number) =>
       `${before} pages read before, ${after} now, and ${common} in both audits.`,
-    noScope: "History does not yet include the addresses of pages read in both audits.",
+    noScope: "This history does not yet support page-by-page comparisons. The score and issue changes are shown below.",
+    partialScope: (common: number) => `The older audit saved a sample of pages. The comparison uses the ${common} that were also read in the other audit.`,
+    emptyScope: "No pages in common could be confirmed from the saved reports.",
     checkScope: "The checks changed or some failed. Page comparisons will be available after two comparable audits.",
     unverifiedHelp: "These issues no longer appear. To confirm the fixes, the next audit needs to run the same checks on the same pages.",
     empty: "Pages read in both audits had the same issue counts for comparable checks.",
@@ -58,7 +62,11 @@ export function AuditProgress({ comparison, lang }: { comparison: AuditDiff; lan
       <h2 id="audit-progress-title" className="r-h2">{t.title}</h2>
       <p className="diff-scope">{comparison.commonPages === null
         ? t.noScope
-        : t.scope(comparison.previousPages, comparison.currentPages, comparison.commonPages)}</p>
+        : comparison.commonPages === 0
+          ? t.emptyScope
+          : comparison.partialPageCoverage
+            ? t.partialScope(comparison.commonPages)
+            : t.scope(comparison.previousPages, comparison.currentPages, comparison.commonPages)}</p>
       {!comparison.comparableChecks && <p className="diff-scope">{t.checkScope}</p>}
       <ul className="diff-stats">
         <li><b>{comparison.previousScore} → {comparison.currentScore} <Delta value={comparison.scoreDelta} /></b><span>{t.score}</span></li>
