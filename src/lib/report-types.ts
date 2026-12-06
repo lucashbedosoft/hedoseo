@@ -220,6 +220,9 @@ export interface AuditReport {
   coverage?: CrawlCoverage;
   /** quantas verificações rodaram nesta auditoria (para a tela: "verificamos N pontos") */
   checksRun?: number;
+  checksTotal?: number;
+  checksFailed?: number;
+  durationMs?: number;
   /** versão do conjunto de verificações (ver ENGINE_VERSION em checks/types.ts) */
   engineVersion?: number;
   /** a velocidade real do Google (PageSpeed) entrou nesta auditoria */

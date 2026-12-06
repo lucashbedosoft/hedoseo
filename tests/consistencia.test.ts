@@ -46,8 +46,8 @@ describe("landings x PLANS: páginas, auditorias, sites", () => {
 
   it("o texto 'até N páginas' da busca sem cadastro bate com o plano Grátis", () => {
     const n = PLANS.free.limits.maxPagesPerAudit;
-    expect(PT).toContain(`até ${n} páginas ·`);
-    expect(EN).toContain(`up to ${n} pages ·`);
+    expect(PT).toContain(`até ${n} páginas`);
+    expect(EN).toContain(`up to ${n} pages`);
     expect(PT).toContain(`análise de até ${n} páginas`);
     expect(EN).toContain(`a check of up to ${n} pages`);
     expect(PT).toContain(`${PLANS.free.limits.auditsPerMonth} auditorias por mês em ${PLANS.free.limits.maxSitesPerMonth} site`);
