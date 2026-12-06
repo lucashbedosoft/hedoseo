@@ -1,3 +1,4 @@
+import { SiteAccessError } from "./crawler/access-error";
 import type { AuditReport, CompetitorCategoryDelta, CompetitorComparison } from "./report-types";
 
 export function buildCompetitorComparison(
@@ -52,4 +53,21 @@ export function buildCompetitorComparison(
     onlyTheirs,
     sharedCount,
   };
+}
+
+/** A comparação é opcional. Uma falha do site secundário não descarta a auditoria principal. */
+export async function completeCompetitorAudit(
+  primary: Promise<AuditReport>,
+  competitor: Promise<AuditReport>,
+): Promise<AuditReport> {
+  const [report, comparison] = await Promise.all([
+    primary,
+    competitor.catch((error: unknown) => {
+      console.warn("[audit-competitor] análise indisponível", error instanceof SiteAccessError ? error.code : "internal");
+      return null;
+    }),
+  ]);
+  return comparison
+    ? { ...report, competitor: buildCompetitorComparison(report, comparison) }
+    : { ...report, competitorUnavailable: true };
 }

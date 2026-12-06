@@ -239,6 +239,8 @@ export interface AuditReport {
   linkGraph?: InternalLinkGraph;
   /** Comparação com um concorrente auditado junto. */
   competitor?: CompetitorComparison;
+  /** O site secundário falhou, mas o relatório principal está disponível. */
+  competitorUnavailable?: boolean;
   /**
    * Só na visão de quem é dono do site (logado): os problemas que a pessoa silenciou. Saem de `issues`,
    * da nota, do impacto e da saúde das páginas, e aparecem num grupo recolhido. O relatório guardado não muda.
