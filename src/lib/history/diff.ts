@@ -21,11 +21,25 @@ export interface AuditDiff {
   worsened: { issue: Issue; previousCount: number }[];
   stillOpen: number;
   commonPages: number | null;
+  partialPageCoverage: boolean;
   previousPages: number;
   currentPages: number;
   comparableChecks: boolean;
   improvedPages: PageChange[];
   regressedPages: PageChange[];
+}
+
+function pageCoverage(report: AuditReport): { urls: Set<string>; partial: boolean } | null {
+  if (report.auditedHtmlUrls) return { urls: new Set(report.auditedHtmlUrls), partial: false };
+
+  // O grafo antigo já guardava o endereço final das páginas HTML que responderam
+  // com sucesso. Ele pode mostrar só uma amostra, portanto só seus nós provam leitura.
+  const graph = report.linkGraph;
+  if (!graph?.nodes.length) return null;
+  return {
+    urls: new Set(graph.nodes.map((node) => node.url)),
+    partial: graph.nodes.length < graph.totalPages,
+  };
 }
 
 /** Compara relatórios salvos do mesmo site, sem novo rastreio. */
@@ -36,16 +50,19 @@ export function diffAudits(previous: AuditReport, current: AuditReport, mutedIds
   const c = compareAudits(prev, curr);
   const prevIds = new Set(prev.issues.filter((i) => !i.advisory).map((i) => i.id));
   const stillOpen = curr.issues.filter((i) => !i.advisory && prevIds.has(i.id)).length;
-  const previousUrls = new Set(prev.auditedHtmlUrls ?? []);
-  const currentUrls = new Set(curr.auditedHtmlUrls ?? []);
-  const common = new Set([...previousUrls].filter((url) => currentUrls.has(url)));
-  const hasPageCoverage = !!prev.auditedHtmlUrls && !!curr.auditedHtmlUrls;
+  const previousCoverage = pageCoverage(prev);
+  const currentCoverage = pageCoverage(curr);
+  const common = new Set(previousCoverage && currentCoverage
+    ? [...previousCoverage.urls].filter((url) => currentCoverage.urls.has(url))
+    : []);
   const comparableChecks =
     prev.engineVersion === curr.engineVersion &&
     (prev.checksFailed ?? 0) === 0 &&
     (curr.checksFailed ?? 0) === 0;
+  const previousSpeedSource = prev.coverage?.speedSource;
   const sameSpeedSource = prev.pageSpeed === true && curr.pageSpeed === true &&
-    prev.coverage?.speedSource === curr.coverage?.speedSource;
+    (previousSpeedSource === "field" || previousSpeedSource === "lab") &&
+    previousSpeedSource === curr.coverage?.speedSource;
   const comparableIssue = (issue: Issue) => !PAGESPEED_CHECK_IDS.has(issue.id) || sameSpeedSource;
   const confirmed = (issue: Issue) => comparableChecks && comparableIssue(issue) &&
     issue.affectedUrls.length > 0 && issue.affectedUrls.every((url) => common.has(url));
@@ -77,7 +94,8 @@ export function diffAudits(previous: AuditReport, current: AuditReport, mutedIds
     unverifiedIssues: c.resolvedIssues.filter((issue) => !confirmed(issue)),
     worsened: c.worsenedIssues,
     stillOpen,
-    commonPages: hasPageCoverage ? common.size : null,
+    commonPages: previousCoverage && currentCoverage ? common.size : null,
+    partialPageCoverage: Boolean(previousCoverage?.partial || currentCoverage?.partial),
     previousPages: prev.coverage?.crawled ?? prev.pagesCrawled,
     currentPages: curr.coverage?.crawled ?? curr.pagesCrawled,
     comparableChecks,

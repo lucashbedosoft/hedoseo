@@ -52,6 +52,23 @@ describe("diffAudits", () => {
     expect(diffAudits(a, { ...b, engineVersion: 4 }).fixedIssues).toEqual([]);
   });
 
+  it("reaproveita os nós HTML do grafo antigo sem confirmar páginas omitidas na amostra", () => {
+    const node = { url: "https://a.com/0", path: "/0", depth: 1, inlinks: 1, outlinks: 0 };
+    const old = {
+      ...report(71, [issue("title-missing"), issue("no-hsts", 2)]),
+      auditedHtmlUrls: undefined,
+      linkGraph: { totalPages: 60, totalEdges: 4, maxDepth: 2, orphanCount: 0, nodes: [node], edges: [] },
+    };
+    const next = report(90, []);
+    const changes = diffAudits(old, next);
+    expect(changes.commonPages).toBe(1);
+    expect(changes.partialPageCoverage).toBe(true);
+    expect(changes.fixedIssues.map((entry) => entry.id)).toEqual(["title-missing"]);
+    expect(changes.unverifiedIssues.map((entry) => entry.id)).toEqual(["no-hsts"]);
+    expect(changes.improvedPages.map((page) => page.url)).toEqual([node.url]);
+    expect(diffAudits({ ...old, auditedHtmlUrls: [] }, next).commonPages).toBe(0);
+  });
+
   it("silenciados saem dos novos, dos corrigidos e dos abertos", () => {
     const d = diffAudits(prev, curr, ["broken-links", "no-hsts", "h1"]);
     expect(d.newIssues).toEqual([]);
