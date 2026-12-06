@@ -1,7 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { evidenceFor } from "@/lib/audit";
 import { ALL_CHECKS } from "@/lib/checks";
-import { buildCompetitorComparison } from "@/lib/competitor";
+import { buildCompetitorComparison, completeCompetitorAudit } from "@/lib/competitor";
 import { parsePage } from "@/lib/crawler/parse";
 import type { CrawlResult, FetchResult } from "@/lib/crawler/types";
 import { buildInternalLinkGraph } from "@/lib/link-graph";
@@ -125,5 +125,31 @@ describe("buildInternalLinkGraph & buildCompetitorComparison", () => {
     expect(cmp.onlyYours.map((i) => i.id)).toEqual(["missing-h1"]);
     expect(cmp.onlyTheirs.map((i) => i.id)).toEqual(["no-hsts"]);
     expect(cmp.sharedCount).toBe(0);
+  });
+});
+
+describe("competitor audit recovery", () => {
+  const primary: AuditReport = {
+    url: "https://example.com/",
+    scannedAt: "2026-12-06T00:00:00Z",
+    pagesCrawled: 10,
+    score: 82,
+    categories: [],
+    issues: [],
+  };
+
+  it("delivers the primary report when the competitor cannot be crawled", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const report = await completeCompetitorAudit(Promise.resolve(primary), Promise.reject(new Error("unavailable")));
+      expect(report).toEqual({ ...primary, competitorUnavailable: true });
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it("still propagates failure when the primary audit fails", async () => {
+    const error = new Error("primary unavailable");
+    await expect(completeCompetitorAudit(Promise.reject(error), Promise.resolve(primary))).rejects.toBe(error);
   });
 });

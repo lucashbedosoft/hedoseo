@@ -5,7 +5,7 @@ import { auditErrorResponse } from "@/lib/audit-errors";
 import { getBilling } from "@/lib/billing";
 import { billingErrorResponse } from "@/lib/billing/http";
 import { reportForOwner } from "@/lib/billing/muted-site";
-import { buildCompetitorComparison } from "@/lib/competitor";
+import { completeCompetitorAudit } from "@/lib/competitor";
 import { normalizeInputUrl } from "@/lib/crawler/url";
 import { saveAudit, upsertSite } from "@/lib/history/save";
 import { getCurrentUser } from "@/lib/supabase/server";
@@ -110,11 +110,11 @@ export async function POST(req: Request) {
       ? await (async () => {
           const splitPages = Math.min(25, Math.max(10, Math.floor(plan.limits.maxPagesPerAudit / 2)));
           const splitBudget = Math.min(35_000, Math.floor((plan.limits.crawl?.budgetMs ?? 45_000) / 2));
-          const [primary, comp] = await Promise.all([
-            runAudit(parsed.data.url, { ...baseOpts, maxPages: splitPages, budgetMs: splitBudget }, parsed.data.business, lang),
-            runAudit(competitorTarget.toString(), { ...baseOpts, maxPages: splitPages, budgetMs: splitBudget, pageSpeed: false }, undefined, lang),
-          ]);
-          return { ...primary, competitor: buildCompetitorComparison(primary, comp) };
+          const comparisonOpts = { ...baseOpts, maxPages: splitPages, budgetMs: splitBudget };
+          return completeCompetitorAudit(
+            runAudit(parsed.data.url, comparisonOpts, parsed.data.business, lang),
+            runAudit(competitorTarget.toString(), { ...comparisonOpts, pageSpeed: false }, undefined, lang),
+          );
         })()
       : await runAudit(parsed.data.url, baseOpts, parsed.data.business, lang);
     // Logado: a visão do dono tira os avisos que ele silenciou neste site (o histórico guarda o relatório inteiro)

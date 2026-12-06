@@ -1017,6 +1017,21 @@ export function Report({
           </section>
         )}
 
+        {report.competitorUnavailable && !report.competitor && (
+          <section className="r-sec" aria-labelledby="comp-unavailable-title">
+            <div className="r-sec-head">
+              <h2 id="comp-unavailable-title">
+                {lang === "en" ? "Competitor comparison unavailable" : "Comparação com concorrente indisponível"}
+              </h2>
+              <p className="r-sec-sub">
+                {lang === "en"
+                  ? "We completed your site's audit. Check the competitor's address and try the comparison again."
+                  : "Concluímos a auditoria do seu site. Confira o endereço do concorrente e tente comparar de novo."}
+              </p>
+            </div>
+          </section>
+        )}
+
         {report.competitor && (
           <section className="r-sec" aria-labelledby="comp-title">
             <div className="r-sec-head">
