@@ -223,7 +223,8 @@ export function homeUrlsOf(crawl: CrawlResult): string[] {
  */
 export function buildReport(crawl: CrawlResult, rawIssues: Issue[], business: BusinessInput = {}, lang: Lang = "pt"): AuditReport {
   const pages = crawl.pages.length;
-  const htmlPages = crawl.pages.filter((p) => p.isHtml && p.fetch.status >= 200 && p.fetch.status < 300).length;
+  const crawledHtml = crawl.pages.filter((p) => p.isHtml && p.fetch.status >= 200 && p.fetch.status < 300);
+  const htmlPages = crawledHtml.length;
   const homeUrls = homeUrlsOf(crawl);
   const { score, categories } = scoreReport(rawIssues, pages, { homeUrls });
   const fixCtx = createFixContext(crawl, lang);
@@ -242,10 +243,12 @@ export function buildReport(crawl: CrawlResult, rawIssues: Issue[], business: Bu
     const evidence = issue.evidence ?? evidenceFor(issue, crawl);
     return { ...issue, ...(fix && { fix }), impact, ...(loss && { loss }), ...(evidence && { evidence }) };
   }).sort((a, b) => byPriority(a, b, htmlPages));
+  const linkGraph = buildInternalLinkGraph(crawl);
   return {
     url: crawl.startUrl,
     scannedAt: new Date().toISOString(),
     pagesCrawled: crawl.pages.length,
+    auditedHtmlUrls: [...new Set(crawledHtml.map((p) => p.fetch.finalUrl))],
     coverage: {
       crawled: htmlPages,
       sitemapUrls: new Set(crawl.sitemap.urls).size,
@@ -271,7 +274,7 @@ export function buildReport(crawl: CrawlResult, rawIssues: Issue[], business: Bu
     geo: buildGeo(crawl, lang),
     planAdvice: planAdvice({ issues, loss: total, pagesCrawled: crawl.pages.length }, lang),
     lang,
-    ...(buildInternalLinkGraph(crawl) && { linkGraph: buildInternalLinkGraph(crawl) }),
+    ...(linkGraph && { linkGraph }),
   };
 }
 

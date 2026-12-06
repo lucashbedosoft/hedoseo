@@ -218,6 +218,8 @@ export interface AuditReport {
   loss?: ReportLoss;
   /** Quanto do site foi analisado: páginas rastreadas, URLs conhecidas (sitemap) e o limite do plano. */
   coverage?: CrawlCoverage;
+  /** Endereços finais das páginas HTML lidas com sucesso, para comparar auditorias. */
+  auditedHtmlUrls?: string[];
   /** quantas verificações rodaram nesta auditoria (para a tela: "verificamos N pontos") */
   checksRun?: number;
   checksTotal?: number;

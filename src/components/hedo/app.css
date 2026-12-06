@@ -536,3 +536,20 @@
 @media (max-width: 760px) { .hp .comp-cards, .hp .comp-lists { grid-template-columns: 1fr; } }
 .hp .field-comp { display: grid; gap: 6px; margin-top: 12px; max-width: 420px; }
 .hp .field-comp input { min-height: 42px; padding: 0 12px; border: 1px solid var(--hair-2); background: var(--surface); color: var(--ivory); font-size: 14px; }
+
+.hp .audit-progress { margin-top: 20px; }
+.hp .audit-progress .diff-scope { margin-top: 6px; color: var(--text-2); font-size: 14px; line-height: 1.55; }
+.hp .audit-progress .changes { grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); }
+.hp .audit-progress .change { min-width: 0; border-radius: 8px; }
+.hp .audit-progress .change h3 { display: flex; justify-content: space-between; gap: 12px; margin: 0 0 8px; font: 650 15px/1.35 var(--body); }
+.hp .audit-progress .change summary { margin-top: 8px; min-height: 36px; padding: 6px 0; color: var(--ivory); cursor: pointer; }
+.hp .audit-progress .diff-pages li { display: flex; justify-content: space-between; gap: 12px; }
+.hp .audit-progress .diff-pages span { min-width: 0; overflow-wrap: anywhere; }
+.hp .audit-progress .diff-pages b { flex: none; font-variant-numeric: tabular-nums; }
+.hp .r-badges li { font-size: 12px; letter-spacing: 0.02em; text-transform: none; border-radius: 4px; }
+.hp .audit-progress .changes:empty { display: none; }
+.hp .audit-progress .diff-stats b { font: 650 clamp(17px, 2.2vw, 26px)/1.2 var(--body); font-variant-numeric: tabular-nums; }
+.hp .audit-progress .diff-stats span { font-size: 12px; letter-spacing: normal; text-transform: none; }
+@media (max-width: 680px) {
+  .hp .audit-progress .diff-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

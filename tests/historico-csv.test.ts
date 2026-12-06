@@ -19,6 +19,7 @@ const report = (score: number, issues: Issue[]): AuditReport => ({
   url: "https://a.com/",
   scannedAt: "2026-12-01T00:00:00.000Z",
   pagesCrawled: 10,
+  auditedHtmlUrls: ["https://a.com/0", "https://a.com/1", "https://a.com/2"],
   score,
   categories: [],
   issues,
@@ -36,6 +37,19 @@ describe("diffAudits", () => {
     expect(d.newIssues.map((i) => i.id)).toEqual(["broken-links"]);
     expect(d.fixedIssues.map((i) => i.id)).toEqual(["no-hsts"]);
     expect(d.stillOpen).toBe(2);
+  });
+
+  it("só confirma correções em URLs que foram lidas nas duas auditorias", () => {
+    const a = { ...report(71, [issue("title-missing"), issue("no-hsts", 2)]), engineVersion: 3 };
+    const b = { ...report(83, []), engineVersion: 3, auditedHtmlUrls: ["https://a.com/0"] };
+    const d = diffAudits(a, b);
+    expect(d.fixedIssues.map((i) => i.id)).toEqual(["title-missing"]);
+    expect(d.unverifiedIssues.map((i) => i.id)).toEqual(["no-hsts"]);
+    expect(d.improvedPages).toEqual([{ url: "https://a.com/0", previousCount: 2, currentCount: 0 }]);
+    expect(d.commonPages).toBe(1);
+    expect(diffAudits(a, { ...b, auditedHtmlUrls: undefined }).unverifiedIssues).toHaveLength(2);
+    expect(diffAudits(a, { ...b, checksFailed: 1 }).improvedPages).toEqual([]);
+    expect(diffAudits(a, { ...b, engineVersion: 4 }).fixedIssues).toEqual([]);
   });
 
   it("silenciados saem dos novos, dos corrigidos e dos abertos", () => {
