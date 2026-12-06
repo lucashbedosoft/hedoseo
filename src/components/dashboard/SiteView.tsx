@@ -15,6 +15,7 @@ import { getCurrentUser } from "@/lib/supabase/server";
 import { AuditForm, BrandPrint, DeleteSiteButton, ShareReportButton, SiteToggles } from "./components";
 import { Delta, fmtDate, hostOf, scoreTone } from "./format";
 import { planOf } from "./plan";
+import { AuditProgress } from "./AuditProgress";
 
 type HistoryRow = Omit<AuditRow, "report">;
 
@@ -29,25 +30,14 @@ const COPY = {
     overTime: "Nota ao longo do tempo",
     lastOn: (d: string) => `Última auditoria em ${d}`,
     chart: "Evolução da nota",
-    newT: "Novos",
-    worse: "Pioraram",
-    vsPrev: "Comparado com a auditoria anterior",
-    scoreChange: "Nota",
-    nNew: (n: number) => (n === 1 ? "novo problema" : "novos problemas"),
-    nFixed: (n: number) => (n === 1 ? "corrigido" : "corrigidos"),
-    stillOpen: "ainda abertos",
     exportCsv: "Exportar CSV",
     exportPages: "CSV por página",
     exportLocked: "A exportação em CSV faz parte dos planos pagos.",
     exportUpgrade: "Assinar para exportar",
-    pages: "páginas",
-    resolved: "Resolvidos",
     history: "Histórico",
     cols: ["Data", "Nota", "Críticos", "Atenção", "Páginas", "Origem"],
     weekly: "semanal",
     manual: "manual",
-    nothing: "Nada",
-    others: (n: number) => `+ ${n} outros`,
   },
   en: {
     back: "← My sites",
@@ -59,25 +49,14 @@ const COPY = {
     overTime: "Score over time",
     lastOn: (d: string) => `Last audit on ${d}`,
     chart: "Score over time",
-    newT: "New",
-    worse: "Got worse",
-    vsPrev: "Compared with the previous audit",
-    scoreChange: "Score",
-    nNew: (n: number) => (n === 1 ? "new issue" : "new issues"),
-    nFixed: () => "fixed",
-    stillOpen: "still open",
     exportCsv: "Export CSV",
     exportPages: "CSV by page",
     exportLocked: "CSV export is part of the paid plans.",
     exportUpgrade: "Upgrade to export",
-    pages: "pages",
-    resolved: "Resolved",
     history: "History",
     cols: ["Date", "Score", "Critical", "Warnings", "Pages", "Source"],
     weekly: "weekly",
     manual: "manual",
-    nothing: "Nothing",
-    others: (n: number) => `+ ${n} more`,
   },
 };
 
@@ -187,41 +166,7 @@ export async function SiteView({ id, lang }: { id: string; lang: Lang }) {
             <ScoreChart points={[...rows].reverse().map((r) => ({ score: r.score, at: r.created_at }))} lang={lang} />
           </div>
 
-          {comparison && (
-            <div className="panel diff">
-              <p className="vlabel">{t.vsPrev}</p>
-              <ul className="diff-stats">
-                <li className={comparison.scoreDelta >= 0 ? "good" : "bad"}>
-                  <b>
-                    {comparison.previousScore} → {comparison.currentScore} <Delta value={comparison.scoreDelta} />
-                  </b>
-                  <span>{t.scoreChange}</span>
-                </li>
-                <li className="bad">
-                  <b>{comparison.newIssues.length}</b>
-                  <span>{t.nNew(comparison.newIssues.length)}</span>
-                </li>
-                <li className="good">
-                  <b>{comparison.fixedIssues.length}</b>
-                  <span>{t.nFixed(comparison.fixedIssues.length)}</span>
-                </li>
-                <li>
-                  <b>{comparison.stillOpen}</b>
-                  <span>{t.stillOpen}</span>
-                </li>
-              </ul>
-              <div className="changes">
-                <Box lang={lang} tone="bad" title={t.newT} items={comparison.newIssues.map((i) => issueLine(i, t.pages))} />
-                <Box
-                  lang={lang}
-                  tone="mid"
-                  title={t.worse}
-                  items={comparison.worsened.map((w) => `${w.issue.id} · ${w.issue.title}: ${w.previousCount} → ${w.issue.affectedUrls.length} ${t.pages}`)}
-                />
-                <Box lang={lang} tone="good" title={t.resolved} items={comparison.fixedIssues.map((i) => issueLine(i, t.pages))} />
-              </div>
-            </div>
-          )}
+          {comparison && <AuditProgress comparison={comparison} lang={lang} />}
 
           {PLANS[plan].limits.whiteLabel && <BrandPrint site={hostOf(site.url)} date={fmtDate(last.created_at, lang)} initialBrand={initialBrand} lang={lang} />}
 
@@ -279,25 +224,5 @@ export async function SiteView({ id, lang }: { id: string; lang: Lang }) {
         </>
       )}
     </section>
-  );
-}
-
-const issueLine = (i: { id: string; title: string; affectedUrls: string[] }, pages: string) =>
-  `${i.id} · ${i.title} (${i.affectedUrls.length} ${pages})`;
-
-function Box({ title, items, tone, lang }: { title: string; items: string[]; tone: "good" | "mid" | "bad"; lang: Lang }) {
-  return (
-    <div className={`panel change ${tone}`}>
-      <p className="vlabel">
-        {title} <b>{items.length}</b>
-      </p>
-      <ul>
-        {items.slice(0, 8).map((t, i) => (
-          <li key={i}>{t}</li>
-        ))}
-        {items.length === 0 && <li className="muted">{COPY[lang].nothing}</li>}
-        {items.length > 8 && <li className="muted">{COPY[lang].others(items.length - 8)}</li>}
-      </ul>
-    </div>
   );
 }
